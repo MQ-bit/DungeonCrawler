@@ -15,7 +15,6 @@
 void UWarriorBagWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	SetIsFocusable(true);
 
 	UWidgetTree& Tree = *WidgetTree;
 	UVerticalBox* Panel = WarriorUI::MakeCenteredPanel(Tree);

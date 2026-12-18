@@ -229,6 +229,7 @@ void AWarriorHeroController::ShowRunResult()
 
 void AWarriorHeroController::ShowUIScreen(UUserWidget* Screen)
 {
+	Screen->SetIsFocusable(true);
 	Screen->AddToViewport();
 	FInputModeUIOnly InputMode;
 	InputMode.SetWidgetToFocus(Screen->TakeWidget());

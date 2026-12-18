@@ -16,7 +16,6 @@
 void UWarriorItemCardWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	SetIsFocusable(true);
 
 	UWidgetTree& Tree = *WidgetTree;
 	UVerticalBox* Panel = WarriorUI::MakeCenteredPanel(Tree);
