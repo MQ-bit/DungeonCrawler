@@ -27,6 +27,8 @@ public:
 	UWarriorAttributeSet();
 
 	virtual void PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data) override;
+	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
+	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Health")
 	FGameplayAttributeData CurrentHealth;
@@ -55,7 +57,25 @@ public:
 		UPROPERTY(BlueprintReadOnly, Category = "Damage")
 	FGameplayAttributeData DamageTaken;
 	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, DamageTaken)
-	
+
+	/** 배율. 1.0 = 기본 이동 속도 */
+	UPROPERTY(BlueprintReadOnly, Category = "Speed")
+	FGameplayAttributeData MovementSpeed;
+	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, MovementSpeed)
+
+	/** 배율. 1.0 = 기본 공격 몽타주 속도 */
+	UPROPERTY(BlueprintReadOnly, Category = "Speed")
+	FGameplayAttributeData AttackSpeed;
+	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, AttackSpeed)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Mana")
+	FGameplayAttributeData CurrentMana;
+	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, CurrentMana)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Mana")
+	FGameplayAttributeData MaxMana;
+	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, MaxMana)
+
 private:
 	TWeakInterfacePtr<IPawnUIInterface> CachedPawnUIInterface;
 };

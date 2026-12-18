@@ -3,6 +3,7 @@
 
 #include "AbilitySystem/GEExecCalc/GEExecCalc_DamageTaken.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
+#include "AbilitySystem/WarriorDamageMath.h"
 #include "WarriorGameplayTags.h"
 #include "WarriorDebugHelper.h"
 
@@ -92,23 +93,17 @@ void UGEExecCalc_DamageTaken::Execute_Implementation(const FGameplayEffectCustom
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(GetWarriorDamageCapture().DefensePowerDef, EvaluateParameters, TargetDefensePower);
 	//Debug::Print(TEXT("TargetDefensePower"), TargetDefensePower);
 
+	float ComboMultiplier = 1.f;
 	if (UsedLightAttckComboCount != 0)
 	{
-		const float DamageIncreasePercentLight = (UsedLightAttckComboCount - 1) * 0.05 + 1.f;
-
-		BaseDamage *= DamageIncreasePercentLight;
-		//Debug::Print(TEXT("ScaledBaseDamageLight"), BaseDamage);
+		ComboMultiplier *= (UsedLightAttckComboCount - 1) * 0.05f + 1.f;
 	}
-
 	if (UsedHeavyAttackComboCount != 0)
 	{
-		const float DamageIncreasePercentHeavy = UsedHeavyAttackComboCount * 0.15f + 1.f;
-
-		BaseDamage *= DamageIncreasePercentHeavy;
-		//Debug::Print(TEXT("ScaledBaseDamageHeavy"), BaseDamage);
+		ComboMultiplier *= UsedHeavyAttackComboCount * 0.15f + 1.f;
 	}
 
-	const float FinalDamageDone = BaseDamage * SourceAttackPower / TargetDefensePower;
+	const float FinalDamageDone = WarriorDamageMath::ComputeFinalDamage(BaseDamage, SourceAttackPower, ComboMultiplier, TargetDefensePower);
 	//Debug::Print(TEXT("FinalDamageDone"), FinalDamageDone);
 
 	if (FinalDamageDone > 0.f)

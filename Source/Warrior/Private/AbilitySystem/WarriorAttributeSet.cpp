@@ -19,6 +19,54 @@ UWarriorAttributeSet::UWarriorAttributeSet()
 	InitMaxRage(1.f);
 	InitAttackPower(1.f);
 	InitDefensePower(1.f);
+	InitMovementSpeed(1.f);
+	InitAttackSpeed(1.f);
+	InitCurrentMana(0.f);
+	InitMaxMana(0.f);
+}
+
+void UWarriorAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
+{
+	Super::PreAttributeChange(Attribute, NewValue);
+
+	if (Attribute == GetMovementSpeedAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.5f, 1.5f);
+	}
+	else if (Attribute == GetAttackSpeedAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.5f, 2.f);
+	}
+	else if (Attribute == GetDefensePowerAttribute())
+	{
+		NewValue = FMath::Max(NewValue, 0.f);
+	}
+}
+
+void UWarriorAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
+{
+	Super::PostAttributeChange(Attribute, OldValue, NewValue);
+
+	if (Attribute != GetMaxHealthAttribute())
+	{
+		return;
+	}
+
+	// 장비 GE는 Infinite라 PostGameplayEffectExecute를 거치지 않으므로, 최대 체력이 줄 때 현재 체력을 여기서 맞춘다.
+	if (GetCurrentHealth() > NewValue)
+	{
+		SetCurrentHealth(FMath::Max(NewValue, 1.f));
+	}
+
+	if (!CachedPawnUIInterface.IsValid())
+	{
+		const UAbilitySystemComponent* OwningASC = GetOwningAbilitySystemComponent();
+		CachedPawnUIInterface = TWeakInterfacePtr<IPawnUIInterface>(OwningASC ? OwningASC->GetAvatarActor() : nullptr);
+	}
+	if (UPawnUIComponent* PawnUIComponent = CachedPawnUIInterface.IsValid() ? CachedPawnUIInterface->GetPawnUIComponent() : nullptr)
+	{
+		PawnUIComponent->OnCurrentHealthChanged.Broadcast(NewValue > 0.f ? GetCurrentHealth() / NewValue : 0.f);
+	}
 }
 
 void UWarriorAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)

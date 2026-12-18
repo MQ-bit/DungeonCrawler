@@ -16,7 +16,6 @@
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/UI/HeroUIComponent.h"
 #include "AbilitySystemBlueprintLibrary.h"
-#include "GameModes/WarriorBaseGameMode.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -73,33 +72,9 @@ void AWarriorHeroCharacter::PossessedBy(AController* NewController)
 	{
 		if (UDataAsset_StartUpDataBase* LoadedData = CharacterStartUpData.LoadSynchronous())
 		{	
-			int32 AbilityApplyLevel = 1;
+			// 난이도는 적 레벨로만 반영한다. 주인공 스탯은 장비로 오른다.
+			const int32 AbilityApplyLevel = 1;
 
-			if (AWarriorBaseGameMode* BaseGameMode = GetWorld()->GetAuthGameMode<AWarriorBaseGameMode>())
-			{
-				switch (BaseGameMode->GetCurrentGameDifficulty())
-				{
-				case EWarriorGameDifficulty::Easy:
-					AbilityApplyLevel = 4;
-					break;
-
-				case EWarriorGameDifficulty::Normal:
-					AbilityApplyLevel = 3;
-					break;
-
-				case EWarriorGameDifficulty::Hard:
-					AbilityApplyLevel = 2;
-					break;
-
-				case EWarriorGameDifficulty::Challenge:
-					AbilityApplyLevel = 1;
-					break;
-
-				default:
-					break;
-				}
-			}
-			
 			LoadedData->GiveToAbilitySystemComponent(WarriorAbilitySystemComponent,AbilityApplyLevel);
 		}
 	}
