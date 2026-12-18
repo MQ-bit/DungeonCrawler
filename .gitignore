@@ -1,0 +1,49 @@
+# Unreal Engine generated folders
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Temp/
+
+# IDE and local tooling
+.vs/
+.vscode/
+vc-ue-extensions/
+.ignore
+
+# Generated project files
+*.VC.db
+*.VC.opendb
+*.opensdf
+*.sdf
+*.sln
+*.suo
+*.tmp
+
+# Build outputs
+*.pdb
+*.obj
+*.o
+*.lib
+*.exp
+*.dll
+*.exe
+
+# Logs and local metadata
+*.log
+*.cache
+
+# Rider / VS Code generated
+.idea/
+*.DotSettings.user
+*.code-workspace
+
+# Third-party content: course and marketplace packs may not be redistributed in a public repo.
+# Keep them locally only (see README "에셋 안내").
+Content/Assets/
+Content/Medieval_Sewer_Dungeon/
+Content/ThirdPerson/
+Content/Lighting/
+Content/__ExternalActors__/AncientTempleRuins/
+Content/__ExternalActors__/ThirdPerson/
+Content/__ExternalObjects__/ThirdPerson/
