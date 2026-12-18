@@ -6,6 +6,11 @@
 #include "Items/WarriorItemDisplay.h"
 #include "Widgets/WarriorStashSelection.h"
 #include "WarriorGameplayTags.h"
+#include "Tests/WarriorTestRig.h"
+#include "Tests/WarriorTestEnemy.h"
+#include "Tests/WarriorTestPercentListener.h"
+#include "Components/UI/EnemyUIComponent.h"
+#include "Widgets/WarriorWidgetBase.h"
 
 namespace
 {
@@ -16,6 +21,27 @@ namespace
 		Item.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, DefinitionName);
 		return Item;
 	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUILateEnemyWidgetGetsHealthTest, "DungeonCrawler.UI.LateEnemyWidgetGetsCurrentHealth",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUILateEnemyWidgetGetsHealthTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWarriorTestEnemyCharacter* Enemy = Rig.World->SpawnActor<AWarriorTestEnemyCharacter>(FVector(500.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+	UAbilitySystemComponent* ASC = Enemy->GetAbilitySystemComponent();
+	ASC->InitAbilityActorInfo(Enemy, Enemy);
+	ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxHealthAttribute(), 200.f);
+	ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 150.f);
+
+	UWarriorTestPercentListener* Listener = NewObject<UWarriorTestPercentListener>();
+	Enemy->GetEnemyUIComponent()->OnCurrentHealthChanged.AddDynamic(Listener, &UWarriorTestPercentListener::OnPercentChanged);
+
+	NewObject<UWarriorWidgetBase>(GetTransientPackage())->InitEnemyCreatedWidget(Enemy);
+	TestEqual(TEXT("widget created after health was set still gets it"), Listener->LastPercent, 0.75f);
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUIDescribeStatsTextTest, "DungeonCrawler.UI.DescribeStatsText",

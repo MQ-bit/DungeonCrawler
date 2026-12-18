@@ -6,6 +6,13 @@
 #include "Tests/WarriorTestEnemy.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
+#include "Controllers/WarriorAIController.h"
+#include "AbilitySystemComponent.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "BehaviorTree/BlackboardData.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISense_Sight.h"
 
 namespace
 {
@@ -44,6 +51,44 @@ namespace
 			Hero->GetWarriorAbilitySystemComponent()->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), Value);
 		}
 	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEnemyTargetAcquiredEventTest, "DungeonCrawler.Enemy.TargetAcquiredEventOnce",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEnemyTargetAcquiredEventTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWarriorTestEnemyCharacter* Enemy = Rig.World->SpawnActor<AWarriorTestEnemyCharacter>(FVector(500.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+	AWarriorAIController* Controller = Rig.World->SpawnActor<AWarriorAIController>();
+	Controller->SetPawn(Enemy);
+
+	// CreateWorld는 에디터 월드에만 AI 시스템을 만들어서, 없으면 블랙보드가 초기화되지 않는다
+	Rig.World->CreateAISystem();
+	UBlackboardData* Blackboard = NewObject<UBlackboardData>(GetTransientPackage());
+	Blackboard->UpdatePersistentKey<UBlackboardKeyType_Object>(FName("TargetActor"));
+	UBlackboardComponent* BlackboardComponent = nullptr;
+	if (!TestTrue(TEXT("blackboard ready"), Controller->UseBlackboard(Blackboard, BlackboardComponent)))
+	{
+		return false;
+	}
+
+	int32 Events = 0;
+	Enemy->GetAbilitySystemComponent()->GenericGameplayEventCallbacks.FindOrAdd(WarriorGameplayTags::Enemy_Event_TargetAcquired)
+		.AddLambda([&Events](const FGameplayEventData*) { ++Events; });
+
+	UAIPerceptionComponent* Perception = Controller->FindComponentByClass<UAIPerceptionComponent>();
+	const UAISense& Sight = *GetDefault<UAISense_Sight>();
+	const FVector HeroLocation = Rig.Hero->GetActorLocation();
+	Perception->OnTargetPerceptionUpdated.Broadcast(Rig.Hero, FAIStimulus(Sight, 1.f, HeroLocation, Enemy->GetActorLocation(), FAIStimulus::SensingFailed));
+	TestEqual(TEXT("no event while unseen"), Events, 0);
+
+	Perception->OnTargetPerceptionUpdated.Broadcast(Rig.Hero, FAIStimulus(Sight, 1.f, HeroLocation, Enemy->GetActorLocation()));
+	Perception->OnTargetPerceptionUpdated.Broadcast(Rig.Hero, FAIStimulus(Sight, 1.f, HeroLocation, Enemy->GetActorLocation()));
+	TestEqual(TEXT("one event on first sight"), Events, 1);
+	TestTrue(TEXT("hero targeted"), BlackboardComponent->GetValueAsObject(FName("TargetActor")) == Rig.Hero);
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorSpawnerSpawnsWithinRangeTest, "DungeonCrawler.Spawner.SpawnsWithinRange",
