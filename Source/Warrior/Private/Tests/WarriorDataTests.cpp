@@ -1,0 +1,51 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Engine/AssetManager.h"
+#include "GameModes/WarriorDungeonGameMode.h"
+#include "Items/WarriorItemDefinition.h"
+#include "WarriorGameplayTags.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataLootPoolDefinitionsLoadTest, "DungeonCrawler.Data.LootPoolDefinitionsLoad",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
+{
+	const TArray<FPrimaryAssetId>& Pool = GetDefault<AWarriorDungeonGameMode>()->LootSettings.ItemPool;
+	TestEqual(TEXT("pool size"), Pool.Num(), 8);
+
+	for (const FPrimaryAssetId& Id : Pool)
+	{
+		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Id);
+		if (!TestNotNull(*Id.ToString(), Definition))
+		{
+			continue;
+		}
+		TestTrue(Id.ToString() + TEXT(" has a slot"), Definition->SlotTag.IsValid());
+		TestTrue(Id.ToString() + TEXT(" fits a warrior"), Definition->AllowedClasses.HasTagExact(WarriorGameplayTags::Class_Warrior));
+		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
+		{
+			TestFalse(Id.ToString() + TEXT(" has a weapon class"), Definition->WeaponClass.IsNull());
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataTestItemsNeverCookTest, "DungeonCrawler.Data.TestItemsNeverCook",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorDataTestItemsNeverCookTest::RunTest(const FString& Parameters)
+{
+	const UAssetManager& AssetManager = UAssetManager::Get();
+	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Test"), TEXT("DA_Item_Legs_Test"), TEXT("DA_Item_Robe_MageOnly"), TEXT("DA_Item_Weapon_Test"), TEXT("DA_Item_Weapon_Test_Heavy") })
+	{
+		const FPrimaryAssetId Id(UWarriorItemDefinition::ItemAssetType, Name);
+		TestTrue(Id.ToString() + TEXT(" never cooks"), AssetManager.GetPrimaryAssetRules(Id).CookRule == EPrimaryAssetCookRule::NeverCook);
+	}
+	for (const FPrimaryAssetId& Id : GetDefault<AWarriorDungeonGameMode>()->LootSettings.ItemPool)
+	{
+		TestTrue(Id.ToString() + TEXT(" always cooks"), AssetManager.GetPrimaryAssetRules(Id).CookRule == EPrimaryAssetCookRule::AlwaysCook);
+	}
+	return true;
+}
+
+#endif
