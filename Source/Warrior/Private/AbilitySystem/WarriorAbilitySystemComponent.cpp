@@ -124,14 +124,18 @@ float UWarriorAbilitySystemComponent::PlayMontage(UGameplayAbility* AnimatingAbi
 
 float UWarriorAbilitySystemComponent::GetAttackMontagePlayRate(const FGameplayTagContainer& AbilityTags, float InPlayRate) const
 {
-	static const FGameplayTagContainer AttackAbilityTags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
-		WarriorGameplayTags::Player_Ability_Attack,
-		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Light,
-		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Heavy});
-
-	if (!AbilityTags.HasAny(AttackAbilityTags))
+	if (!AbilityTags.HasAny(GetAttackAbilityTags()))
 	{
 		return InPlayRate;
 	}
 	return InPlayRate * GetNumericAttribute(UWarriorAttributeSet::GetAttackSpeedAttribute());
+}
+
+const FGameplayTagContainer& UWarriorAbilitySystemComponent::GetAttackAbilityTags()
+{
+	static const FGameplayTagContainer AttackAbilityTags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
+		WarriorGameplayTags::Player_Ability_Attack,
+		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Light,
+		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Heavy});
+	return AttackAbilityTags;
 }

@@ -33,4 +33,7 @@ public:
 	virtual float PlayMontage(UGameplayAbility* AnimatingAbility, FGameplayAbilityActivationInfo ActivationInfo, UAnimMontage* Montage, float InPlayRate, FName StartSectionName = NAME_None, float StartTimeSeconds = 0.0f) override;
 
 	float GetAttackMontagePlayRate(const FGameplayTagContainer& AbilityTags, float InPlayRate) const;
+
+	/** 공격과 무기 특수 능력의 AssetTags. 공격 속도와 장비 교체 금지가 같은 묶음을 쓴다. */
+	static const FGameplayTagContainer& GetAttackAbilityTags();
 };

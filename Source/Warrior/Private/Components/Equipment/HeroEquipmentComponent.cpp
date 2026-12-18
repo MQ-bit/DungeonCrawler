@@ -1,6 +1,7 @@
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "AbilitySystem/GE_HeroEquipment.h"
 #include "Algo/Find.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
@@ -152,18 +153,27 @@ bool UHeroEquipmentComponent::IsBusy() const
 		return false;
 	}
 
-	FGameplayTagContainer BusyTags;
-	BusyTags.AddTag(WarriorGameplayTags::Player_Status_Rolling);
-	BusyTags.AddTag(WarriorGameplayTags::Player_Status_Blocking);
-	BusyTags.AddTag(WarriorGameplayTags::Shared_Status_HitReact);
-	if (ASC->HasAnyMatchingGameplayTags(BusyTags))
+	static const FGameplayTagContainer BusyStatusTags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
+		WarriorGameplayTags::Player_Status_Rolling,
+		WarriorGameplayTags::Player_Status_Blocking});
+	if (ASC->HasAnyMatchingGameplayTags(BusyStatusTags))
 	{
 		return true;
 	}
 
-	TArray<FGameplayAbilitySpec*> AttackSpecs;
-	ASC->GetActivatableGameplayAbilitySpecsByAllMatchingTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Attack), AttackSpecs, false);
-	return AttackSpecs.ContainsByPredicate([](const FGameplayAbilitySpec* Spec) { return Spec->IsActive(); });
+	// 피격 반응과 공격 능력은 상태 태그를 붙이지 않아서 켜진 능력의 AssetTags로 본다.
+	static const FGameplayTagContainer BusyAbilityTags = []
+	{
+		FGameplayTagContainer Tags = UWarriorAbilitySystemComponent::GetAttackAbilityTags();
+		Tags.AddTag(WarriorGameplayTags::Shared_Ability_HitReact);
+		Tags.AddTag(WarriorGameplayTags::Player_Ability_Equip_Axe);
+		Tags.AddTag(WarriorGameplayTags::Player_Ability_Unequip_Axe);
+		return Tags;
+	}();
+	return ASC->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(BusyAbilityTags);
+	});
 }
 
 bool UHeroEquipmentComponent::IsWeaponDrawn() const

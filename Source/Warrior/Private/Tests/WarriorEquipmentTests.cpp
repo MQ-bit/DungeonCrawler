@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Tests/WarriorTestRig.h"
+#include "Tests/WarriorTestAbilities.h"
 #include "AbilitySystem/GE_HeroEquipment.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Items/WarriorItemDefinition.h"
@@ -161,12 +162,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentBusyTest, "DungeonCrawler.Equi
 bool FWarriorEquipmentBusyTest::RunTest(const FString& Parameters)
 {
 	const FEquipmentTestRig Rig;
-	AddExpectedMessage(TEXT("Equip rejected"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
+	AddExpectedMessage(TEXT("Equip rejected"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 
 	const FGameplayTag BusyTags[] = {
 		WarriorGameplayTags::Player_Status_Rolling,
-		WarriorGameplayTags::Player_Status_Blocking,
-		WarriorGameplayTags::Shared_Status_HitReact_Front
+		WarriorGameplayTags::Player_Status_Blocking
 	};
 	for (const FGameplayTag& BusyTag : BusyTags)
 	{
@@ -206,6 +206,23 @@ bool FWarriorEquipmentUnequipLowersHealthTest::RunTest(const FString& Parameters
 	TestTrue(TEXT("Unequip helm"), Rig.Equipment->Unequip(WarriorGameplayTags::Item_Slot_Head));
 	TestEqual(TEXT("MaxHealth"), Rig.Get(UWarriorAttributeSet::GetMaxHealthAttribute()), 100.f);
 	TestEqual(TEXT("CurrentHealth cut to the new max"), Rig.Get(UWarriorAttributeSet::GetCurrentHealthAttribute()), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentHitReactTest, "DungeonCrawler.Equipment.ActiveHitReactAbilityRejectsEquip",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentHitReactTest::RunTest(const FString& Parameters)
+{
+	const FEquipmentTestRig Rig;
+	AddExpectedMessage(TEXT("Equip rejected"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FGameplayAbilitySpecHandle HitReact = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestHitReactAbility::StaticClass()));
+	if (!TestTrue(TEXT("Hit react ability active"), Rig.ASC->TryActivateAbility(HitReact)))
+	{
+		return true;
+	}
+
+	TestFalse(TEXT("Rejected while hit-reacting"), Rig.Equipment->Equip(MakeCommonItem(HelmName)));
+	TestEqual(TEXT("No equipment effect"), Rig.EquipmentEffectCount(), 0);
 	return true;
 }
 
