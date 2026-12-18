@@ -28,11 +28,13 @@ public:
 
 	bool Unequip(FGameplayTag SlotTag);
 
-	/** 모두 입힌 뒤 현재 체력을 최대 체력으로 채운다. */
-	void InitializeLoadout(TConstArrayView<FWarriorItemInstance> Items);
+	/** 모두 입힌 뒤 현재 체력을 최대 체력으로 채운다. 입히지 못한 아이템을 돌려준다. */
+	TArray<FWarriorItemInstance> InitializeLoadout(TConstArrayView<FWarriorItemInstance> Items);
 
 	void SetClassTag(FGameplayTag InClassTag) { ClassTag = InClassTag; }
 	const FWarriorItemInstance* FindEquippedItem(FGameplayTag SlotTag) const { return EquippedItems.Find(SlotTag); }
+
+	TArray<FWarriorItemInstance> GetEquippedItems() const;
 
 private:
 	const UWarriorItemDefinition* FindEquippableDefinition(const FWarriorItemInstance& Item) const;

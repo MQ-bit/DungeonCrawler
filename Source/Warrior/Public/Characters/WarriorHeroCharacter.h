@@ -15,6 +15,7 @@ struct FOnAttributeChangeData;
 class UHeroCombatComponent;
 class UHeroUIComponent;
 class UHeroEquipmentComponent;
+class UHeroInventoryComponent;
 UCLASS()
 class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 {
@@ -70,6 +71,9 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (AllowPrivateAccess = "true"))
 	UHeroEquipmentComponent* HeroEquipmentComponent;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory", meta = (AllowPrivateAccess = "true"))
+	UHeroInventoryComponent* HeroInventoryComponent;
+
 #pragma endregion
 
 #pragma region Inputs
@@ -95,4 +99,5 @@ private:
 public:
 	FORCEINLINE UHeroCombatComponent* GetHeroCombatComponent() const { return HeroCombatComponent; }
 	FORCEINLINE UHeroEquipmentComponent* GetHeroEquipmentComponent() const { return HeroEquipmentComponent; }
+	FORCEINLINE UHeroInventoryComponent* GetHeroInventoryComponent() const { return HeroInventoryComponent; }
 };

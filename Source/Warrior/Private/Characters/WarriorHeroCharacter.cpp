@@ -17,6 +17,7 @@
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/UI/HeroUIComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "AbilitySystemBlueprintLibrary.h"
 
 #include "WarriorDebugHelper.h"
@@ -50,6 +51,8 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	HeroUIComponent = CreateDefaultSubobject<UHeroUIComponent>(TEXT("HeroUIComponent"));
 
 	HeroEquipmentComponent = CreateDefaultSubobject<UHeroEquipmentComponent>(TEXT("HeroEquipmentComponent"));
+
+	HeroInventoryComponent = CreateDefaultSubobject<UHeroInventoryComponent>(TEXT("HeroInventoryComponent"));
 }
 
 

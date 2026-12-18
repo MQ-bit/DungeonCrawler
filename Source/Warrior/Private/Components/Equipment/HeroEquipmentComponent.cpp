@@ -82,7 +82,12 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 		ASC->RemoveActiveGameplayEffect(*OldHandle);
 	}
 	EquippedEffectHandles.Add(Definition->SlotTag, NewHandle);
-	EquippedItems.Add(Definition->SlotTag, Item);
+	FWarriorItemInstance& Stored = EquippedItems.Add(Definition->SlotTag, Item);
+	// 시작 장비처럼 데이터 에셋에서 온 아이템은 GUID가 비어 있다. 창고와 가방은 GUID로 찾는다.
+	if (!Stored.InstanceId.IsValid())
+	{
+		Stored.InstanceId = FGuid::NewGuid();
+	}
 
 	if (NewWeapon)
 	{
@@ -114,11 +119,22 @@ bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 	return true;
 }
 
-void UHeroEquipmentComponent::InitializeLoadout(TConstArrayView<FWarriorItemInstance> Items)
+TArray<FWarriorItemInstance> UHeroEquipmentComponent::GetEquippedItems() const
 {
+	TArray<FWarriorItemInstance> Items;
+	EquippedItems.GenerateValueArray(Items);
+	return Items;
+}
+
+TArray<FWarriorItemInstance> UHeroEquipmentComponent::InitializeLoadout(TConstArrayView<FWarriorItemInstance> Items)
+{
+	TArray<FWarriorItemInstance> Rejected;
 	for (const FWarriorItemInstance& Item : Items)
 	{
-		Equip(Item);
+		if (!Equip(Item))
+		{
+			Rejected.Add(Item);
+		}
 	}
 
 	if (UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent())
@@ -126,6 +142,7 @@ void UHeroEquipmentComponent::InitializeLoadout(TConstArrayView<FWarriorItemInst
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(),
 			ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxHealthAttribute()));
 	}
+	return Rejected;
 }
 
 const UWarriorItemDefinition* UHeroEquipmentComponent::FindEquippableDefinition(const FWarriorItemInstance& Item) const
