@@ -51,3 +51,12 @@ enum class EWarriorInputMode : uint8
 	GameOnly,
 	UIOnly
 };
+
+/** 던전 방의 깊이. 드롭 등급 비율을 고른다. */
+UENUM(BlueprintType)
+enum class EWarriorDungeonZone : uint8
+{
+	Shallow,
+	Middle,
+	Deep
+};
