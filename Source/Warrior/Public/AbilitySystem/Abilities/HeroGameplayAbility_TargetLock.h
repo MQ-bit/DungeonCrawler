@@ -82,8 +82,5 @@ private:
 
 	UPROPERTY()
 	FVector2D TargetLockWidgetSize = FVector2D::ZeroVector;
-
-	UPROPERTY()
-	float CachedDefaultMaxWalkSpeed = 0.f;
 	
 };

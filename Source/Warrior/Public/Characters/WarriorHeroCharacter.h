@@ -11,6 +11,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class UDataAsset_InputConfig;
 struct FInputActionValue;
+struct FOnAttributeChangeData;
 class UHeroCombatComponent;
 class UHeroUIComponent;
 class UHeroEquipmentComponent;
@@ -31,13 +32,26 @@ public:
 	virtual UPawnUIComponent* GetPawnUIComponent() const override;
 	virtual UHeroUIComponent* GetHeroUIComponent() const override;
 	//~ End IPawnUIInterface Interface
+
+	/** 타겟 락처럼 걷기 속도 기준을 바꾸는 쪽이 부른다. 장비의 이동 속도 배율은 그 위에 곱해진다. */
+	void SetWalkSpeedBase(float NewBase);
+	void ResetWalkSpeedBase();
+
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void BeginPlay() override;
 
 
 private:
+	UPROPERTY(EditDefaultsOnly, Category = "Movement")
+	float DefaultWalkSpeedBase = 400.f;
+
+	float CurrentWalkSpeedBase = 400.f;
+
+	void RefreshMaxWalkSpeed();
+	void OnMovementSpeedChanged(const FOnAttributeChangeData& Data);
 
 #pragma region Components
 

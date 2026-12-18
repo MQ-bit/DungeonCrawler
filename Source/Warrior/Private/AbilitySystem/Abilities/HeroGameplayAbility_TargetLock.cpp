@@ -13,7 +13,6 @@
 #include "WarriorFunctionLibrary.h"
 #include "WarriorGameplayTags.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "EnhancedInputSubsystems.h"
 
 #include "WarriorDebugHelper.h"
@@ -287,14 +286,10 @@ void UHeroGameplayAbility_TargetLock::SetTargetLockWidgetPosition()
 
 void UHeroGameplayAbility_TargetLock::InitTargetLockMovement()
 {
-	AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo();
-	if (!HeroCharacter || !HeroCharacter->GetCharacterMovement())
+	if (AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo())
 	{
-		return;
+		HeroCharacter->SetWalkSpeedBase(TargetLockMaxWalkSpeed);
 	}
-
-	CachedDefaultMaxWalkSpeed = HeroCharacter->GetCharacterMovement()->MaxWalkSpeed;
-	HeroCharacter->GetCharacterMovement()->MaxWalkSpeed = TargetLockMaxWalkSpeed;
 }
 
 void UHeroGameplayAbility_TargetLock::InitTargetLockMappingContext()
@@ -344,16 +339,13 @@ void UHeroGameplayAbility_TargetLock::CleanUp()
 	DrawnTargetLockWidget = nullptr;
 
 	TargetLockWidgetSize = FVector2D::ZeroVector;
-
-	CachedDefaultMaxWalkSpeed = 0.f;
 }
 
 void UHeroGameplayAbility_TargetLock::ResetTargetLockMovement()
 {
-	AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo();
-	if (CachedDefaultMaxWalkSpeed > 0.f && HeroCharacter && HeroCharacter->GetCharacterMovement())
+	if (AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo())
 	{
-		HeroCharacter->GetCharacterMovement()->MaxWalkSpeed = CachedDefaultMaxWalkSpeed;
+		HeroCharacter->ResetWalkSpeedBase();
 	}
 }
 

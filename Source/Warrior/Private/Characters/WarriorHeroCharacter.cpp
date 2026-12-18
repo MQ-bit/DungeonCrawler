@@ -12,6 +12,7 @@
 #include "Components/Input/WarriorInputComponent.h"
 #include "WarriorGameplayTags.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
+#include "AbilitySystem/WarriorAttributeSet.h"
 #include "DataAssets/StartUpData/DataAsset_HeroStartUpData.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/UI/HeroUIComponent.h"
@@ -65,6 +66,38 @@ UPawnUIComponent* AWarriorHeroCharacter::GetPawnUIComponent() const
 UHeroUIComponent* AWarriorHeroCharacter::GetHeroUIComponent() const
 {
 	return HeroUIComponent;
+}
+
+void AWarriorHeroCharacter::SetWalkSpeedBase(float NewBase)
+{
+	CurrentWalkSpeedBase = NewBase;
+	RefreshMaxWalkSpeed();
+}
+
+void AWarriorHeroCharacter::ResetWalkSpeedBase()
+{
+	SetWalkSpeedBase(DefaultWalkSpeedBase);
+}
+
+void AWarriorHeroCharacter::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	// 시작 장비 GE가 PossessedBy에서 붙으므로 그보다 먼저 묶는다.
+	WarriorAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UWarriorAttributeSet::GetMovementSpeedAttribute())
+		.AddUObject(this, &ThisClass::OnMovementSpeedChanged);
+	ResetWalkSpeedBase();
+}
+
+void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
+{
+	GetCharacterMovement()->MaxWalkSpeed =
+		CurrentWalkSpeedBase * WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute());
+}
+
+void AWarriorHeroCharacter::OnMovementSpeedChanged(const FOnAttributeChangeData& Data)
+{
+	RefreshMaxWalkSpeed();
 }
 
 void AWarriorHeroCharacter::PossessedBy(AController* NewController)

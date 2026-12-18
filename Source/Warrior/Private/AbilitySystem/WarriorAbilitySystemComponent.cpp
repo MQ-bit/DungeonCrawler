@@ -3,6 +3,7 @@
 
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "AbilitySystem/Abilities/WarriorHeroGameplayAbility.h"
+#include "AbilitySystem/WarriorAttributeSet.h"
 #include "WarriorGameplayTags.h"
 
 void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& InInputTag)
@@ -114,4 +115,23 @@ bool UWarriorAbilitySystemComponent::TryActivateAbilityByTag(FGameplayTag Abilit
 	}
 
 	return false;
+}
+float UWarriorAbilitySystemComponent::PlayMontage(UGameplayAbility* AnimatingAbility, FGameplayAbilityActivationInfo ActivationInfo, UAnimMontage* Montage, float InPlayRate, FName StartSectionName, float StartTimeSeconds)
+{
+	const float PlayRate = AnimatingAbility ? GetAttackMontagePlayRate(AnimatingAbility->GetAssetTags(), InPlayRate) : InPlayRate;
+	return Super::PlayMontage(AnimatingAbility, ActivationInfo, Montage, PlayRate, StartSectionName, StartTimeSeconds);
+}
+
+float UWarriorAbilitySystemComponent::GetAttackMontagePlayRate(const FGameplayTagContainer& AbilityTags, float InPlayRate) const
+{
+	static const FGameplayTagContainer AttackAbilityTags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
+		WarriorGameplayTags::Player_Ability_Attack,
+		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Light,
+		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Heavy});
+
+	if (!AbilityTags.HasAny(AttackAbilityTags))
+	{
+		return InPlayRate;
+	}
+	return InPlayRate * GetNumericAttribute(UWarriorAttributeSet::GetAttackSpeedAttribute());
 }
