@@ -102,4 +102,22 @@ namespace WarriorGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG(GameData_SaveGame_Slot_1,"GameData.SaveGame.Slot.1");
 
+	/** Item tags **/
+	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Weapon,"Item.Slot.Weapon");
+	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Head,"Item.Slot.Head");
+	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Chest,"Item.Slot.Chest");
+	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Legs,"Item.Slot.Legs");
+
+	/** Stat tags **/
+	UE_DEFINE_GAMEPLAY_TAG(Stat_MaxHealth,"Stat.MaxHealth");
+	UE_DEFINE_GAMEPLAY_TAG(Stat_AttackPower,"Stat.AttackPower");
+	UE_DEFINE_GAMEPLAY_TAG(Stat_DefensePower,"Stat.DefensePower");
+	UE_DEFINE_GAMEPLAY_TAG(Stat_MovementSpeed,"Stat.MovementSpeed");
+	UE_DEFINE_GAMEPLAY_TAG(Stat_AttackSpeed,"Stat.AttackSpeed");
+
+	/** Class tags **/
+	UE_DEFINE_GAMEPLAY_TAG(Class_Warrior,"Class.Warrior");
+	UE_DEFINE_GAMEPLAY_TAG(Class_Ranger,"Class.Ranger");
+	UE_DEFINE_GAMEPLAY_TAG(Class_Mage,"Class.Mage");
+
 }
