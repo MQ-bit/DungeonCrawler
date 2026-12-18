@@ -99,6 +99,8 @@ void UWarriorStashWidget::SellSelected(int32 RowIndex)
 	UWarriorStash* Stash = GetStash();
 	if (Choice.IsSet() && Stash && Stash->SellItem(Choice->InstanceId))
 	{
+		// 다음 아이템이 골라진 채로 남으면 더블클릭의 두 번째 클릭이 그것까지 판다
+		Rows[RowIndex].Index = 0;
 		RefreshOptions();
 	}
 }
