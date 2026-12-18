@@ -7,6 +7,7 @@
 #include "Items/WarriorItemTypes.h"
 #include "HeroEquipmentComponent.generated.h"
 
+class AWarriorHeroWeapon;
 class UAbilitySystemComponent;
 class UGameplayEffect;
 class UWarriorItemDefinition;
@@ -31,20 +32,18 @@ public:
 	void InitializeLoadout(TConstArrayView<FWarriorItemInstance> Items);
 
 	void SetClassTag(FGameplayTag InClassTag) { ClassTag = InClassTag; }
-	const TArray<FWarriorItemInstance>& GetDefaultLoadout() const { return DefaultLoadout; }
 	const FWarriorItemInstance* FindEquippedItem(FGameplayTag SlotTag) const { return EquippedItems.Find(SlotTag); }
 
 private:
 	const UWarriorItemDefinition* FindEquippableDefinition(const FWarriorItemInstance& Item) const;
 	bool IsBusy() const;
+	bool IsWeaponDrawn() const;
+	AWarriorHeroWeapon* SpawnHolsteredWeapon(const UWarriorItemDefinition& Definition) const;
+	void ReplaceCarriedWeapon(AWarriorHeroWeapon* NewWeapon) const;
 	UAbilitySystemComponent* GetOwnerAbilitySystemComponent() const;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
 	TSubclassOf<UGameplayEffect> EquipmentEffectClass;
-
-	// shortcut: ② 출정 준비가 장비 목록을 넘기기 전까지 쓰는 시작 장비
-	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
-	TArray<FWarriorItemInstance> DefaultLoadout;
 
 	UPROPERTY()
 	TMap<FGameplayTag, FWarriorItemInstance> EquippedItems;

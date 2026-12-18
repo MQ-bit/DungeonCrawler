@@ -84,3 +84,12 @@ void UPawnCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldEnab
 void UPawnCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)
 {
 }
+void UPawnCombatComponent::UnregisterSpawnedWeapon(FGameplayTag InWeaponTag)
+{
+	CharacterCarriedWeaponMap.Remove(InWeaponTag);
+
+	if (CurrentEquippedWeaponTag == InWeaponTag)
+	{
+		CurrentEquippedWeaponTag = FGameplayTag();
+	}
+}

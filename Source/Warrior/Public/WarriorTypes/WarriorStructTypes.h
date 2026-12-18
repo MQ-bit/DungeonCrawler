@@ -56,4 +56,8 @@ struct FWarriorHeroWeaponData
 
 	UPROPERTY(EditDefaultsOnly,BlueprintReadOnly)
 	TSoftObjectPtr<UTexture2D> SoftWeaponIconTexture;
+
+	// shortcut: 무기가 도끼뿐이라 도끼 소켓을 기본값으로 둔다. 다른 무기가 생기면 무기 BP마다 지정
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FName HolsteredSocketName = TEXT("AxeBackSocket");
 };

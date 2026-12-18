@@ -20,6 +20,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData")
 	FWarriorHeroWeaponData HeroWeaponData;
 
+	/** 장비 컴포넌트가 스폰할 때 아이템 정의의 WeaponBaseDamage를 넣는다. */
+	UPROPERTY(BlueprintReadOnly, Category = "WeaponData")
+	float ItemBaseDamage = 0.f;
+
 	UFUNCTION(BlueprintCallable)
 	void AssignGrantedAbilitySpecHandles(const TArray<FGameplayAbilitySpecHandle>& InSpecHandles);
 

@@ -4,8 +4,18 @@
 #include "AbilitySystem/WarriorAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Combat/HeroCombatComponent.h"
+#include "Engine/World.h"
+#include "Items/Weapons/WarriorHeroWeapon.h"
 #include "Items/WarriorItemDefinition.h"
 #include "WarriorGameplayTags.h"
+
+namespace
+{
+	// shortcut: 무기가 도끼뿐이라 꺼내기·넣기 GA가 찾는 도끼 태그에 등록한다. 다른 무기가 생기면 Player.Weapon.Primary로 바꾼다
+	FGameplayTag GetPrimaryWeaponTag() { return WarriorGameplayTags::Player_Weapon_Axe; }
+}
 
 UHeroEquipmentComponent::UHeroEquipmentComponent()
 {
@@ -21,10 +31,18 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 {
 	UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent();
 	const UWarriorItemDefinition* Definition = FindEquippableDefinition(Item);
-	if (!ASC || !EquipmentEffectClass || !Definition || IsBusy())
+	const bool bIsWeapon = Definition && Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon;
+	if (!ASC || !EquipmentEffectClass || !Definition || IsBusy() || (bIsWeapon && IsWeaponDrawn()))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Equip rejected: %s (no ability system, unknown item, class or slot not allowed, or hero busy)"),
+		UE_LOG(LogTemp, Warning, TEXT("Equip rejected: %s (no ability system, unknown item, class or slot not allowed, hero busy, or weapon drawn)"),
 			*Item.DefinitionId.ToString());
+		return false;
+	}
+
+	AWarriorHeroWeapon* NewWeapon = bIsWeapon ? SpawnHolsteredWeapon(*Definition) : nullptr;
+	if (bIsWeapon && !NewWeapon)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Equip rejected: %s could not spawn its weapon"), *Item.DefinitionId.ToString());
 		return false;
 	}
 
@@ -64,11 +82,23 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 	}
 	EquippedEffectHandles.Add(Definition->SlotTag, NewHandle);
 	EquippedItems.Add(Definition->SlotTag, Item);
+
+	if (NewWeapon)
+	{
+		ReplaceCarriedWeapon(NewWeapon);
+	}
 	return true;
 }
 
 bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 {
+	// shortcut: 꺼내기·넣기 GA가 무기 없는 상태를 처리하지 못해 무기 슬롯은 비우지 않는다. 그 GA를 일반화할 때 허용
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon slot cannot be emptied yet"));
+		return false;
+	}
+
 	FActiveGameplayEffectHandle Handle;
 	if (!EquippedEffectHandles.RemoveAndCopyValue(SlotTag, Handle))
 	{
@@ -134,6 +164,46 @@ bool UHeroEquipmentComponent::IsBusy() const
 	TArray<FGameplayAbilitySpec*> AttackSpecs;
 	ASC->GetActivatableGameplayAbilitySpecsByAllMatchingTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Attack), AttackSpecs, false);
 	return AttackSpecs.ContainsByPredicate([](const FGameplayAbilitySpec* Spec) { return Spec->IsActive(); });
+}
+
+bool UHeroEquipmentComponent::IsWeaponDrawn() const
+{
+	const AWarriorHeroCharacter* Hero = GetOwner<AWarriorHeroCharacter>();
+	return Hero && Hero->GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid();
+}
+
+AWarriorHeroWeapon* UHeroEquipmentComponent::SpawnHolsteredWeapon(const UWarriorItemDefinition& Definition) const
+{
+	AWarriorHeroCharacter* Hero = GetOwner<AWarriorHeroCharacter>();
+	// shortcut: 동기 로드, 무기를 바꾸는 일은 드물다. 드롭을 자주 줍게 되면 비동기로
+	UClass* WeaponClass = Definition.WeaponClass.LoadSynchronous();
+	if (!Hero || !WeaponClass)
+	{
+		return nullptr;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = Hero;
+	SpawnParams.Instigator = Hero;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWarriorHeroWeapon* Weapon = GetWorld()->SpawnActor<AWarriorHeroWeapon>(WeaponClass, SpawnParams);
+	if (Weapon)
+	{
+		Weapon->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, Weapon->HeroWeaponData.HolsteredSocketName);
+		Weapon->ItemBaseDamage = Definition.WeaponBaseDamage;
+	}
+	return Weapon;
+}
+
+void UHeroEquipmentComponent::ReplaceCarriedWeapon(AWarriorHeroWeapon* NewWeapon) const
+{
+	UHeroCombatComponent* Combat = GetOwner<AWarriorHeroCharacter>()->GetHeroCombatComponent();
+	if (AWarriorWeaponBase* OldWeapon = Combat->GetCharacterCarriedWeaponByTag(GetPrimaryWeaponTag()))
+	{
+		Combat->UnregisterSpawnedWeapon(GetPrimaryWeaponTag());
+		OldWeapon->Destroy();
+	}
+	Combat->RegisterSpawnedWeapon(GetPrimaryWeaponTag(), NewWeapon, false);
 }
 
 UAbilitySystemComponent* UHeroEquipmentComponent::GetOwnerAbilitySystemComponent() const

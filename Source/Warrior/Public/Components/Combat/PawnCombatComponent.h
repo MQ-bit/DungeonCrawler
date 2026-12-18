@@ -30,6 +30,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Warrior|Combat")
 	AWarriorWeaponBase* GetCharacterCarriedWeaponByTag(FGameplayTag InWeaponTagToGet) const;
 
+	/** 맵에서 빼고, 그 무기를 들고 있었다면 CurrentEquippedWeaponTag도 비운다. 액터는 부르는 쪽이 없앤다. */
+	UFUNCTION(BlueprintCallable, Category = "Warrior|Combat")
+	void UnregisterSpawnedWeapon(FGameplayTag InWeaponTag);
+
 	UPROPERTY(BlueprintReadWrite, Category = "Warrior|Combat")
 	FGameplayTag CurrentEquippedWeaponTag;
 

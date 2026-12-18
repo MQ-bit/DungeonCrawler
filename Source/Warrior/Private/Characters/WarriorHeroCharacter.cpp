@@ -83,8 +83,8 @@ void AWarriorHeroCharacter::PossessedBy(AController* NewController)
 			if (const UDataAsset_HeroStartUpData* HeroStartUpData = Cast<UDataAsset_HeroStartUpData>(LoadedData))
 			{
 				HeroEquipmentComponent->SetClassTag(HeroStartUpData->GetClassTag());
+				HeroEquipmentComponent->InitializeLoadout(HeroStartUpData->GetStartingLoadout());
 			}
-			HeroEquipmentComponent->InitializeLoadout(HeroEquipmentComponent->GetDefaultLoadout());
 		}
 	}
 }
