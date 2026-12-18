@@ -1,0 +1,30 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "WarriorRunHUDWidget.generated.h"
+
+class UProgressBar;
+class UTextBlock;
+class UVerticalBox;
+
+/** 판 HUD: 가방 개수, 출구에서 버티는 진행 막대 */
+UCLASS()
+class WARRIOR_API UWarriorRunHUDWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeOnInitialized() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UTextBlock> BagText;
+
+	UPROPERTY()
+	TObjectPtr<UVerticalBox> ExtractionGroup;
+
+	UPROPERTY()
+	TObjectPtr<UProgressBar> ExtractionBar;
+};

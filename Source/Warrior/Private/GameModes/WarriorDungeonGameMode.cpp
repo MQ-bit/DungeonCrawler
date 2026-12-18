@@ -14,19 +14,6 @@
 #include "WarriorGameInstance.h"
 #include "WarriorGameplayTags.h"
 
-namespace
-{
-	FWarriorRarityWeights MakeWeights(float Common, float Uncommon, float Rare, float Epic)
-	{
-		FWarriorRarityWeights Weights;
-		Weights.Common = Common;
-		Weights.Uncommon = Uncommon;
-		Weights.Rare = Rare;
-		Weights.Epic = Epic;
-		return Weights;
-	}
-}
-
 AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 {
 	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Leather"), TEXT("DA_Item_Helm_Iron"), TEXT("DA_Item_Chest_Padded"), TEXT("DA_Item_Chest_Plate"),
@@ -43,6 +30,15 @@ AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 	AddDropChance(TEXT("/Game/EnemyCharacter/Gruntling/Glaicer/BP_Gruntling_Glacer.BP_Gruntling_Glacer_C"), 0.25f);
 	AddDropChance(TEXT("/Game/EnemyCharacter/FrostGiant/BP_FrostGiant.BP_FrostGiant_C"), 1.f);
 
+	auto MakeWeights = [](float Common, float Uncommon, float Rare, float Epic)
+	{
+		FWarriorRarityWeights Weights;
+		Weights.Common = Common;
+		Weights.Uncommon = Uncommon;
+		Weights.Rare = Rare;
+		Weights.Epic = Epic;
+		return Weights;
+	};
 	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Shallow, MakeWeights(70.f, 25.f, 5.f, 0.f));
 	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Middle, MakeWeights(50.f, 35.f, 13.f, 2.f));
 	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Deep, MakeWeights(30.f, 40.f, 24.f, 6.f));

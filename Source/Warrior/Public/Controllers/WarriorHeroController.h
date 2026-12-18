@@ -7,6 +7,11 @@
 #include "GenericTeamAgentInterface.h"
 #include "WarriorHeroController.generated.h"
 
+class AWarriorDungeonGameMode;
+class AWarriorItemPickup;
+class UUserWidget;
+enum class EWarriorRunState : uint8;
+
 /**
  * 
  */
@@ -30,7 +35,50 @@ public:
 	void DebugUnequipSlot(FName SlotTagName);
 	//~ End IGenericTeamAgentInterface Interface
 
+	/** 던전 판이 진행 중이고 카드나 가방이 열려 있지 않을 때만 연다. */
+	void OpenItemCard(AWarriorItemPickup* Pickup);
+
+	void ToggleBag();
+
+	/** 카드나 가방을 닫고 게임 입력으로 돌린다. */
+	void CloseGameplayScreen();
+
+	/** 창고 화면 없이 빈 장비로 출정한다. */
+	UFUNCTION(Exec)
+	void DebugStartRun();
+
+	/** 예: DebugSpawnLoot 2 (등급 0=일반 ~ 3=영웅). 주인공 앞에 떨어뜨린다. */
+	UFUNCTION(Exec)
+	void DebugSpawnLoot(int32 RarityIndex);
+
+	UFUNCTION(Exec)
+	void DebugExtract();
+
+protected:
+	virtual void BeginPlay() override;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	float DeathResultDelay = 3.f;
+
 private:
+	AWarriorDungeonGameMode* GetDungeonGameMode() const;
+	void HandleRunStateChanged(EWarriorRunState NewState);
+	void ShowRunResult();
+	void ShowUIScreen(UUserWidget* Screen);
+	void ReturnToGameInput();
+
 	FGenericTeamId HeroTeamID;
+
+	/** 카드나 가방. 한 번에 하나만 연다. */
+	UPROPERTY()
+	TObjectPtr<UUserWidget> GameplayScreen;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> StashScreen;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> RunHUD;
+
+	FTimerHandle DeathResultTimer;
 	
 };

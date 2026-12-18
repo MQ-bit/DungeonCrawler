@@ -18,6 +18,7 @@
 #include "Components/UI/HeroUIComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Controllers/WarriorHeroController.h"
 #include "AbilitySystemBlueprintLibrary.h"
 
 #include "WarriorDebugHelper.h"
@@ -149,6 +150,7 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_SwitchTarget, ETriggerEvent::Completed, this, &ThisClass::Input_SwitchTargetCompleted);
 
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset,WarriorGameplayTags::InputTag_PickUp_Potion,ETriggerEvent::Started,this,&ThisClass::Input_PickUpPotionStarted);
+	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Inventory, ETriggerEvent::Started, this, &ThisClass::Input_ToggleInventory);
 	WarriorInputComponent->BindAbilityInputAction(InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
 }
 
@@ -225,6 +227,20 @@ void AWarriorHeroCharacter::Input_PickUpPotionStarted(const FInputActionValue& I
 		WarriorGameplayTags::Player_Event_ConsumePotion,
 		Data
 	);
+
+	AWarriorHeroController* HeroController = GetController<AWarriorHeroController>();
+	if (AWarriorItemPickup* Pickup = HeroInventoryComponent->FindNearestPickup(); Pickup && HeroController)
+	{
+		HeroController->OpenItemCard(Pickup);
+	}
+}
+
+void AWarriorHeroCharacter::Input_ToggleInventory(const FInputActionValue& InputActionValue)
+{
+	if (AWarriorHeroController* HeroController = GetController<AWarriorHeroController>())
+	{
+		HeroController->ToggleBag();
+	}
 }
 
 

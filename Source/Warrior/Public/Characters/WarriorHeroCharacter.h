@@ -91,6 +91,7 @@ private:
 	void Input_SwitchTargetCompleted(const FInputActionValue& InputActionValue);
 
 	void Input_PickUpPotionStarted(const FInputActionValue& InputActionValue);
+	void Input_ToggleInventory(const FInputActionValue& InputActionValue);
 
 	void Input_AbilityInputPressed(FGameplayTag InInputTag);
 	void Input_AbilityInputReleased(FGameplayTag InInputTag);
