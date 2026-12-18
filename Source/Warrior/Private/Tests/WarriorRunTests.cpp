@@ -1,0 +1,204 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Tests/WarriorTestRig.h"
+#include "Tests/WarriorTestEnemy.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
+#include "Dungeon/WarriorDungeonEnemySpawner.h"
+#include "Dungeon/WarriorExtractionZone.h"
+#include "GameModes/WarriorDungeonGameMode.h"
+#include "Items/PickUps/WarriorItemPickup.h"
+#include "Items/WarriorItemDefinition.h"
+#include "Items/WarriorStash.h"
+#include "Kismet/GameplayStatics.h"
+#include "WarriorGameInstance.h"
+
+namespace
+{
+	const TCHAR* RunTestSlot = TEXT("DungeonCrawlerTestSlot");
+
+	/** 실제 세이브 슬롯을 건드리지 않도록 테스트 슬롯을 앞뒤로 지운다. 리그보다 먼저 만들어지고 나중에 사라지게 첫 번째 부모로 둔다. */
+	struct FRunTestSlotGuard
+	{
+		FRunTestSlotGuard() { UGameplayStatics::DeleteGameInSlot(RunTestSlot, 0); }
+		~FRunTestSlotGuard() { UGameplayStatics::DeleteGameInSlot(RunTestSlot, 0); }
+	};
+
+	FWarriorItemInstance MakeRunItem(const TCHAR* DefinitionName)
+	{
+		FWarriorItemInstance Item;
+		Item.InstanceId = FGuid::NewGuid();
+		Item.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, DefinitionName);
+		return Item;
+	}
+
+	bool HasItem(TConstArrayView<FWarriorItemInstance> Items, const FGuid& Id)
+	{
+		return Items.ContainsByPredicate([&Id](const FWarriorItemInstance& Item) { return Item.InstanceId == Id; });
+	}
+
+	struct FRunTestRig : FRunTestSlotGuard, WarriorTests::FHeroTestRig
+	{
+		UWarriorGameInstance* GameInstance = nullptr;
+		AWarriorDungeonGameMode* GameMode = nullptr;
+		TArray<EWarriorRunState> States;
+
+		FRunTestRig()
+		{
+			GameInstance = NewObject<UWarriorGameInstance>();
+			World->SetGameInstance(GameInstance);
+			GameInstance->GetStash()->LoadFromSlot(RunTestSlot);
+
+			GameMode = World->SpawnActor<AWarriorDungeonGameMode>();
+			GameMode->OnRunStateChanged.AddLambda([this](EWarriorRunState State) { States.Add(State); });
+		}
+
+		UHeroInventoryComponent* Inventory() const { return Hero->GetHeroInventoryComponent(); }
+
+		/** 창고에 넣는 공개 경로는 탈출뿐이라 그 길로 채운다. */
+		FWarriorItemInstance PutInStash(const TCHAR* DefinitionName) const
+		{
+			const FWarriorItemInstance Item = MakeRunItem(DefinitionName);
+			GameInstance->GetStash()->CompleteRun(true, { Item });
+			return Item;
+		}
+
+		TArray<FWarriorItemInstance> ReloadStashItems() const
+		{
+			UWarriorStash* Reloaded = NewObject<UWarriorStash>();
+			Reloaded->LoadFromSlot(RunTestSlot);
+			return Reloaded->GetItems();
+		}
+
+		FGuid EquippedId(const FGameplayTag& SlotTag) const
+		{
+			const FWarriorItemInstance* Item = Equipment()->FindEquippedItem(SlotTag);
+			return Item ? Item->InstanceId : FGuid();
+		}
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunStartRunTakesLoadoutTest, "DungeonCrawler.Run.StartRunTakesLoadout",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunStartRunTakesLoadoutTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	const FWarriorItemInstance Helm = Rig.PutInStash(TEXT("DA_Item_Helm_Test"));
+
+	TestTrue(TEXT("started"), Rig.GameMode->StartRun({ Helm.InstanceId }));
+	TestEqual(TEXT("helm equipped"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Head), Helm.InstanceId);
+	TestFalse(TEXT("helm left the saved stash"), HasItem(Rig.ReloadStashItems(), Helm.InstanceId));
+	TestTrue(TEXT("in progress"), Rig.GameMode->GetRunState() == EWarriorRunState::InProgress);
+
+	TestFalse(TEXT("second start rejected"), Rig.GameMode->StartRun({}));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunStartRunRejectedGoesToBagTest, "DungeonCrawler.Run.StartRunRejectedGoesToBag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunStartRunRejectedGoesToBagTest::RunTest(const FString& Parameters)
+{
+	AddExpectedMessage(TEXT("Equip rejected"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	FRunTestRig Rig;
+	const FWarriorItemInstance Robe = Rig.PutInStash(TEXT("DA_Item_Robe_MageOnly"));
+
+	TestTrue(TEXT("started"), Rig.GameMode->StartRun({ Robe.InstanceId }));
+	TestTrue(TEXT("robe in bag"), HasItem(Rig.Inventory()->GetBagItems(), Robe.InstanceId));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunExtractStoresCarriedTest, "DungeonCrawler.Run.ExtractStoresCarried",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunExtractStoresCarriedTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	const FWarriorItemInstance Helm = Rig.PutInStash(TEXT("DA_Item_Helm_Test"));
+	Rig.GameMode->StartRun({ Helm.InstanceId });
+	const FWarriorItemInstance Legs = MakeRunItem(TEXT("DA_Item_Legs_Test"));
+	Rig.Inventory()->AddToBag(Legs);
+
+	Rig.GameMode->ExtractRun();
+
+	const TArray<FWarriorItemInstance> Saved = Rig.ReloadStashItems();
+	TestTrue(TEXT("helm saved"), HasItem(Saved, Helm.InstanceId));
+	TestTrue(TEXT("legs saved"), HasItem(Saved, Legs.InstanceId));
+	TestTrue(TEXT("extracted"), Rig.GameMode->GetRunState() == EWarriorRunState::Extracted);
+	TestTrue(TEXT("state order"), Rig.States == TArray<EWarriorRunState>({ EWarriorRunState::InProgress, EWarriorRunState::Extracted }));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunDeathLosesCarriedTest, "DungeonCrawler.Run.DeathLosesCarried",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunDeathLosesCarriedTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	const FWarriorItemInstance Helm = Rig.PutInStash(TEXT("DA_Item_Helm_Test"));
+	Rig.GameMode->StartRun({ Helm.InstanceId });
+
+	Rig.Hero->GetWarriorAbilitySystemComponent()->AddLooseGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
+
+	TestTrue(TEXT("died"), Rig.GameMode->GetRunState() == EWarriorRunState::Died);
+	TestFalse(TEXT("helm lost"), HasItem(Rig.ReloadStashItems(), Helm.InstanceId));
+	TestTrue(TEXT("helm listed as lost"), HasItem(Rig.GameMode->GetRunResultItems(), Helm.InstanceId));
+
+	Rig.GameMode->ExtractRun();
+	TestTrue(TEXT("still died"), Rig.GameMode->GetRunState() == EWarriorRunState::Died);
+	TestFalse(TEXT("extract after death stores nothing"), HasItem(Rig.ReloadStashItems(), Helm.InstanceId));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunZoneCompletionExtractsTest, "DungeonCrawler.Run.ZoneCompletionExtracts",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunZoneCompletionExtractsTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	AWarriorExtractionZone* Zone = Rig.World->SpawnActor<AWarriorExtractionZone>(Rig.Hero->GetActorLocation(), FRotator::ZeroRotator);
+	Rig.GameMode->StartRun({});
+
+	Zone->AdvanceHold(3.1f);
+
+	TestTrue(TEXT("extracted"), Rig.GameMode->GetRunState() == EWarriorRunState::Extracted);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunEnemyKillDropsLootTest, "DungeonCrawler.Run.EnemyKillDropsLoot",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunEnemyKillDropsLootTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	FWarriorDungeonLootSettings& Loot = Rig.GameMode->LootSettings;
+	Loot.ItemPool = { FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Helm_Test")) };
+	Loot.DropChanceByEnemyClass = { { TSoftClassPtr<AWarriorEnemyCharacter>(AWarriorEnemyCharacter::StaticClass()), 1.f } };
+	Loot.RarityWeightsByZone = { { EWarriorDungeonZone::Shallow, FWarriorRarityWeights() } };
+
+	AWarriorDungeonEnemySpawner* Spawner = Rig.World->SpawnActor<AWarriorDungeonEnemySpawner>(FVector(1000.f, 0.f, 0.f), FRotator::ZeroRotator);
+	FWarriorEnemyWaveSpawnerInfo& Info = Spawner->Enemies.AddDefaulted_GetRef();
+	Info.SoftEnemyClassToSpawn = AWarriorTestEnemyCharacter::StaticClass();
+	Info.MinPerSpawnCount = 1;
+	Info.MaxPerSpawnCount = 1;
+
+	Rig.GameMode->StartRun({});
+	TActorIterator<AWarriorTestEnemyCharacter> EnemyIt(Rig.World);
+	if (!TestTrue(TEXT("enemy spawned"), static_cast<bool>(EnemyIt)))
+	{
+		return false;
+	}
+	const FVector KilledAt = EnemyIt->GetActorLocation();
+	EnemyIt->Destroy();
+
+	TArray<AWarriorItemPickup*> Pickups;
+	for (TActorIterator<AWarriorItemPickup> It(Rig.World); It; ++It)
+	{
+		Pickups.Add(*It);
+	}
+	if (TestEqual(TEXT("one drop"), Pickups.Num(), 1))
+	{
+		TestTrue(TEXT("helm test"), Pickups[0]->GetItem().DefinitionId == Loot.ItemPool[0]);
+		TestTrue(TEXT("common"), Pickups[0]->GetItem().Rarity == EWarriorItemRarity::Common);
+		TestTrue(TEXT("at the kill"), FVector::Dist(Pickups[0]->GetActorLocation(), KilledAt) < 1.f);
+	}
+	return true;
+}
+
+#endif

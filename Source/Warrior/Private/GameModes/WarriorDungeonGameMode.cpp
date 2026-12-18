@@ -1,0 +1,190 @@
+#include "GameModes/WarriorDungeonGameMode.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
+#include "Characters/WarriorEnemyCharacter.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
+#include "Dungeon/WarriorDungeonEnemySpawner.h"
+#include "Dungeon/WarriorExtractionZone.h"
+#include "EngineUtils.h"
+#include "Items/PickUps/WarriorItemPickup.h"
+#include "Items/WarriorItemDefinition.h"
+#include "Items/WarriorStash.h"
+#include "WarriorFunctionLibrary.h"
+#include "WarriorGameInstance.h"
+#include "WarriorGameplayTags.h"
+
+namespace
+{
+	FWarriorRarityWeights MakeWeights(float Common, float Uncommon, float Rare, float Epic)
+	{
+		FWarriorRarityWeights Weights;
+		Weights.Common = Common;
+		Weights.Uncommon = Uncommon;
+		Weights.Rare = Rare;
+		Weights.Epic = Epic;
+		return Weights;
+	}
+}
+
+AWarriorDungeonGameMode::AWarriorDungeonGameMode()
+{
+	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Leather"), TEXT("DA_Item_Helm_Iron"), TEXT("DA_Item_Chest_Padded"), TEXT("DA_Item_Chest_Plate"),
+		TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift") })
+	{
+		LootSettings.ItemPool.Emplace(UWarriorItemDefinition::ItemAssetType, Name);
+	}
+
+	auto AddDropChance = [this](const TCHAR* ClassPath, float Chance)
+	{
+		LootSettings.DropChanceByEnemyClass.Add(TSoftClassPtr<AWarriorEnemyCharacter>(FSoftObjectPath(ClassPath)), Chance);
+	};
+	AddDropChance(TEXT("/Game/EnemyCharacter/Gruntling/Guardian/BP_Gruntling_Guardian.BP_Gruntling_Guardian_C"), 0.15f);
+	AddDropChance(TEXT("/Game/EnemyCharacter/Gruntling/Glaicer/BP_Gruntling_Glacer.BP_Gruntling_Glacer_C"), 0.25f);
+	AddDropChance(TEXT("/Game/EnemyCharacter/FrostGiant/BP_FrostGiant.BP_FrostGiant_C"), 1.f);
+
+	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Shallow, MakeWeights(70.f, 25.f, 5.f, 0.f));
+	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Middle, MakeWeights(50.f, 35.f, 13.f, 2.f));
+	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Deep, MakeWeights(30.f, 40.f, 24.f, 6.f));
+}
+
+void AWarriorDungeonGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	EWarriorGameDifficulty SavedGameDifficulty;
+	if (UWarriorFunctionLibrary::TryLoadSavedGameDifficulty(SavedGameDifficulty))
+	{
+		CurrentGameDifficulty = SavedGameDifficulty;
+	}
+}
+
+bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
+{
+	if (RunState != EWarriorRunState::Preparing)
+	{
+		return false;
+	}
+
+	AWarriorHeroCharacter* Hero = FindHero();
+	UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>();
+	if (!Hero || !GameInstance)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("StartRun needs a hero and a UWarriorGameInstance"));
+		return false;
+	}
+
+	const TArray<FWarriorItemInstance> Taken = GameInstance->GetStash()->TakeItemsForRun(LoadoutItemIds);
+	UHeroEquipmentComponent* Equipment = Hero->GetHeroEquipmentComponent();
+	Equipment->InitializeLoadout(Taken);
+	// 거절된 것뿐 아니라 같은 부위끼리 겹쳐 밀려난 것도 창고에서 이미 빠졌으므로 가방으로 보낸다.
+	const TArray<FWarriorItemInstance> Equipped = Equipment->GetEquippedItems();
+	for (const FWarriorItemInstance& Item : Taken)
+	{
+		if (!Equipped.ContainsByPredicate([&Item](const FWarriorItemInstance& Worn) { return Worn.InstanceId == Item.InstanceId; }))
+		{
+			Hero->GetHeroInventoryComponent()->AddToBag(Item);
+		}
+	}
+
+	Hero->GetWarriorAbilitySystemComponent()->RegisterGameplayTagEvent(WarriorGameplayTags::Shared_Status_Dead, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &ThisClass::HandleHeroDeadTagChanged);
+
+	LootStream.Initialize(FMath::Rand());
+	for (TActorIterator<AWarriorDungeonEnemySpawner> It(GetWorld()); It; ++It)
+	{
+		It->OnEnemyKilled.AddUObject(this, &ThisClass::HandleEnemyKilled);
+		It->SpawnEnemies();
+	}
+	for (TActorIterator<AWarriorExtractionZone> It(GetWorld()); It; ++It)
+	{
+		It->OnExtractionCompleted.AddUObject(this, &ThisClass::ExtractRun);
+	}
+	SetZonesActive(true);
+
+	RunResultItems.Reset();
+	SetRunState(EWarriorRunState::InProgress);
+	return true;
+}
+
+void AWarriorDungeonGameMode::ExtractRun()
+{
+	if (RunState == EWarriorRunState::InProgress)
+	{
+		FinishRun(true);
+	}
+}
+
+float AWarriorDungeonGameMode::GetDropChance(const UClass* EnemyClass) const
+{
+	for (const UClass* Class = EnemyClass; Class; Class = Class->GetSuperClass())
+	{
+		if (const float* Chance = LootSettings.DropChanceByEnemyClass.Find(TSoftClassPtr<AWarriorEnemyCharacter>(Class)))
+		{
+			return *Chance;
+		}
+	}
+	return 0.f;
+}
+
+AWarriorHeroCharacter* AWarriorDungeonGameMode::FindHero() const
+{
+	// 싱글플레이라 주인공은 하나다.
+	TActorIterator<AWarriorHeroCharacter> It(GetWorld());
+	return It ? *It : nullptr;
+}
+
+void AWarriorDungeonGameMode::FinishRun(bool bExtracted)
+{
+	const AWarriorHeroCharacter* Hero = FindHero();
+	const TArray<FWarriorItemInstance> Carried = Hero ? Hero->GetHeroInventoryComponent()->GetCarriedItems() : TArray<FWarriorItemInstance>();
+	RunResultItems = Carried.FilterByPredicate([](const FWarriorItemInstance& Item) { return Item.DefinitionId != UWarriorStash::StarterWeaponId; });
+
+	if (UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>())
+	{
+		GameInstance->GetStash()->CompleteRun(bExtracted, Carried);
+	}
+	SetZonesActive(false);
+	SetRunState(bExtracted ? EWarriorRunState::Extracted : EWarriorRunState::Died);
+}
+
+void AWarriorDungeonGameMode::SetRunState(EWarriorRunState NewState)
+{
+	RunState = NewState;
+	OnRunStateChanged.Broadcast(RunState);
+}
+
+void AWarriorDungeonGameMode::SetZonesActive(bool bActive) const
+{
+	for (TActorIterator<AWarriorExtractionZone> It(GetWorld()); It; ++It)
+	{
+		It->SetZoneActive(bActive);
+	}
+}
+
+void AWarriorDungeonGameMode::HandleHeroDeadTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (NewCount > 0 && RunState == EWarriorRunState::InProgress)
+	{
+		FinishRun(false);
+	}
+}
+
+void AWarriorDungeonGameMode::HandleEnemyKilled(AActor* Enemy, EWarriorDungeonZone Zone, const FVector& Location)
+{
+	if (RunState != EWarriorRunState::InProgress || !Enemy)
+	{
+		return;
+	}
+
+	const FWarriorRarityWeights* Weights = LootSettings.RarityWeightsByZone.Find(Zone);
+	const UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>();
+	const TConstArrayView<FWarriorAffixRangeRow> AffixRanges = GameInstance ? TConstArrayView<FWarriorAffixRangeRow>(GameInstance->GetAffixRanges()) : TConstArrayView<FWarriorAffixRangeRow>();
+
+	const TOptional<FWarriorItemInstance> Drop = WarriorLoot::RollDrop(GetDropChance(Enemy->GetClass()), Weights ? *Weights : FWarriorRarityWeights(),
+		LootSettings.ItemPool, AffixRanges, LootStream);
+	if (Drop.IsSet())
+	{
+		AWarriorItemPickup::SpawnPickup(GetWorld(), Drop.GetValue(), Location);
+	}
+}
