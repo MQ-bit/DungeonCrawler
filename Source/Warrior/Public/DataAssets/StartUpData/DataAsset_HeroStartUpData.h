@@ -20,7 +20,12 @@ class WARRIOR_API UDataAsset_HeroStartUpData : public UDataAsset_StartUpDataBase
 public:
 	virtual void GiveToAbilitySystemComponent(UWarriorAbilitySystemComponent* InASCToGive, int32 ApplyLevel = 1) override;
 
+	FGameplayTag GetClassTag() const { return ClassTag; }
+
 private:
+	UPROPERTY(EditDefaultsOnly, Category = "Class", meta = (Categories = "Class"))
+	FGameplayTag ClassTag;
+
 	UPROPERTY(EditDefaultsOnly, Category = "StartUpData", meta = (TitleProperty = "InputTag"))
 	TArray<FWarriorHeroAbilitySet> HeroStartUpAbilitySets;
 	

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
 #include "GameplayTagContainer.h"
+#include "Items/WarriorItemTypes.h"
 #include "WarriorGameInstance.generated.h"
 
 
@@ -35,6 +36,8 @@ class WARRIOR_API UWarriorGameInstance : public UGameInstance
 	GENERATED_BODY()
 
 public:
+	UWarriorGameInstance();
+
 	virtual void Init() override;
 
 protected:
@@ -44,8 +47,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly,BlueprintReadOnly)
 	TArray<FWarriorGameLevelSet> GameLevelSets;
 
+	// shortcut: 에셋 단계 전까지 옵션 범위를 C++ 기본값으로 둔다. 기획 조정이 잦아지면 DataTable로
+	UPROPERTY(EditDefaultsOnly, Category = "Items")
+	TArray<FWarriorAffixRangeRow> AffixRanges;
+
 public:
 	UFUNCTION(BlueprintPure, meta =(GameplayTagFilter = "GameData.Level"))
 	TSoftObjectPtr<UWorld> GetGameLevelByTag(FGameplayTag InTag) const;
+
+	const TArray<FWarriorAffixRangeRow>& GetAffixRanges() const { return AffixRanges; }
 
 };

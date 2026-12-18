@@ -47,13 +47,13 @@ void UWarriorAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribu
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
-	if (Attribute != GetMaxHealthAttribute())
+	if (Attribute != GetMaxHealthAttribute() && Attribute != GetCurrentHealthAttribute())
 	{
 		return;
 	}
 
 	// 장비 GE는 Infinite라 PostGameplayEffectExecute를 거치지 않으므로, 최대 체력이 줄 때 현재 체력을 여기서 맞춘다.
-	if (GetCurrentHealth() > NewValue)
+	if (Attribute == GetMaxHealthAttribute() && GetCurrentHealth() > NewValue)
 	{
 		SetCurrentHealth(FMath::Max(NewValue, 1.f));
 	}
@@ -65,7 +65,8 @@ void UWarriorAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribu
 	}
 	if (UPawnUIComponent* PawnUIComponent = CachedPawnUIInterface.IsValid() ? CachedPawnUIInterface->GetPawnUIComponent() : nullptr)
 	{
-		PawnUIComponent->OnCurrentHealthChanged.Broadcast(NewValue > 0.f ? GetCurrentHealth() / NewValue : 0.f);
+		const float MaxHealthValue = GetMaxHealth();
+		PawnUIComponent->OnCurrentHealthChanged.Broadcast(MaxHealthValue > 0.f ? GetCurrentHealth() / MaxHealthValue : 0.f);
 	}
 }
 

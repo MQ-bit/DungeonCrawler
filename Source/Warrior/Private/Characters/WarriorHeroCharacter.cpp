@@ -15,6 +15,7 @@
 #include "DataAssets/StartUpData/DataAsset_HeroStartUpData.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/UI/HeroUIComponent.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
 #include "AbilitySystemBlueprintLibrary.h"
 
 #include "WarriorDebugHelper.h"
@@ -46,6 +47,8 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	HeroCombatComponent = CreateDefaultSubobject<UHeroCombatComponent>(TEXT("HeroCombatComponent"));
 
 	HeroUIComponent = CreateDefaultSubobject<UHeroUIComponent>(TEXT("HeroUIComponent"));
+
+	HeroEquipmentComponent = CreateDefaultSubobject<UHeroEquipmentComponent>(TEXT("HeroEquipmentComponent"));
 }
 
 
@@ -76,6 +79,12 @@ void AWarriorHeroCharacter::PossessedBy(AController* NewController)
 			const int32 AbilityApplyLevel = 1;
 
 			LoadedData->GiveToAbilitySystemComponent(WarriorAbilitySystemComponent,AbilityApplyLevel);
+
+			if (const UDataAsset_HeroStartUpData* HeroStartUpData = Cast<UDataAsset_HeroStartUpData>(LoadedData))
+			{
+				HeroEquipmentComponent->SetClassTag(HeroStartUpData->GetClassTag());
+			}
+			HeroEquipmentComponent->InitializeLoadout(HeroEquipmentComponent->GetDefaultLoadout());
 		}
 	}
 }
