@@ -8,6 +8,8 @@
 #include "Items/WarriorItemTypes.h"
 #include "WarriorGameInstance.generated.h"
 
+class UWarriorStash;
+
 
 USTRUCT(BlueprintType)
 struct FWarriorGameLevelSet
@@ -56,5 +58,12 @@ public:
 	TSoftObjectPtr<UWorld> GetGameLevelByTag(FGameplayTag InTag) const;
 
 	const TArray<FWarriorAffixRangeRow>& GetAffixRanges() const { return AffixRanges; }
+
+	/** 처음 부를 때 만들고 기본 세이브 슬롯에서 불러온다. */
+	UWarriorStash* GetStash();
+
+private:
+	UPROPERTY(Transient)
+	TObjectPtr<UWarriorStash> Stash;
 
 };

@@ -4,6 +4,8 @@
 #include "WarriorGameInstance.h"
 #include "MoviePlayer.h"
 #include "WarriorGameplayTags.h"
+#include "Items/WarriorStash.h"
+#include "SaveGame/WarriorSaveGame.h"
 
 namespace
 {
@@ -65,4 +67,14 @@ TSoftObjectPtr<UWorld> UWarriorGameInstance::GetGameLevelByTag(FGameplayTag InTa
 	}
 
 	return TSoftObjectPtr<UWorld>();
+}
+
+UWarriorStash* UWarriorGameInstance::GetStash()
+{
+	if (!Stash)
+	{
+		Stash = NewObject<UWarriorStash>(this);
+		Stash->LoadFromSlot(UWarriorSaveGame::GetDefaultSlotName());
+	}
+	return Stash;
 }

@@ -257,16 +257,7 @@ void UWarriorFunctionLibrary::ToggleInputMode(const UObject* WorldContextObject,
 
 void UWarriorFunctionLibrary::SaveCurrentGameDifficulty(EWarriorGameDifficulty InDifficultyToSave)
 {
-    USaveGame* SaveGameObject = UGameplayStatics::CreateSaveGameObject(UWarriorSaveGame::StaticClass());
-
-    if (UWarriorSaveGame* WarriorSaveGameObject = Cast<UWarriorSaveGame>(SaveGameObject))
-    {
-        WarriorSaveGameObject->SavedCurrentGameDifficulty = InDifficultyToSave;
-
-        const bool bWasSaved = UGameplayStatics::SaveGameToSlot(WarriorSaveGameObject,WarriorGameplayTags::GameData_SaveGame_Slot_1.GetTag().ToString(),0);
-
-        
-    }
+    UWarriorSaveGame::SaveDifficultyToSlot(InDifficultyToSave, UWarriorSaveGame::GetDefaultSlotName());
 }
 
 bool UWarriorFunctionLibrary::TryLoadSavedGameDifficulty(EWarriorGameDifficulty& OutSavedDifficulty)

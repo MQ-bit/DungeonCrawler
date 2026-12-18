@@ -1,0 +1,88 @@
+#include "Items/WarriorStash.h"
+#include "Items/WarriorItemDefinition.h"
+#include "Kismet/GameplayStatics.h"
+#include "SaveGame/WarriorSaveGame.h"
+
+const FPrimaryAssetId UWarriorStash::StarterWeaponId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Axe_Starter"));
+
+void UWarriorStash::LoadFromSlot(const FString& InSlotName)
+{
+	SlotName = InSlotName;
+	const UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(SlotName);
+	Items = Save->StashItems;
+	Gold = Save->Gold;
+}
+
+bool UWarriorStash::Save() const
+{
+	if (SlotName.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Stash has no save slot; call LoadFromSlot first"));
+		return false;
+	}
+	UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(SlotName);
+	Save->StashItems = Items;
+	Save->Gold = Gold;
+	return UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
+}
+
+bool UWarriorStash::IsStarterWeapon(const FWarriorItemInstance& Item) const
+{
+	return Item.DefinitionId == StarterWeaponId;
+}
+
+TArray<FWarriorItemInstance> UWarriorStash::TakeItemsForRun(TConstArrayView<FGuid> ItemIds)
+{
+	TArray<FWarriorItemInstance> Taken;
+	for (const FGuid& Id : ItemIds)
+	{
+		const int32 Index = Items.IndexOfByPredicate([&Id](const FWarriorItemInstance& Item) { return Item.InstanceId == Id; });
+		if (Index != INDEX_NONE)
+		{
+			Taken.Add(Items[Index]);
+			Items.RemoveAt(Index);
+		}
+	}
+	Save();
+	return Taken;
+}
+
+void UWarriorStash::CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems)
+{
+	if (!bExtracted)
+	{
+		return;
+	}
+	for (const FWarriorItemInstance& Item : CarriedItems)
+	{
+		if (Item.IsValid() && !IsStarterWeapon(Item))
+		{
+			Items.Add(Item);
+		}
+	}
+	Save();
+}
+
+bool UWarriorStash::SellItem(const FGuid& ItemId)
+{
+	const int32 Index = Items.IndexOfByPredicate([&ItemId](const FWarriorItemInstance& Item) { return Item.InstanceId == ItemId; });
+	if (Index == INDEX_NONE)
+	{
+		return false;
+	}
+	Gold += GetSellPrice(Items[Index].Rarity);
+	Items.RemoveAt(Index);
+	Save();
+	return true;
+}
+
+int32 UWarriorStash::GetSellPrice(EWarriorItemRarity Rarity)
+{
+	switch (Rarity)
+	{
+	case EWarriorItemRarity::Uncommon: return 25;
+	case EWarriorItemRarity::Rare:     return 60;
+	case EWarriorItemRarity::Epic:     return 150;
+	default:                           return 10;
+	}
+}
