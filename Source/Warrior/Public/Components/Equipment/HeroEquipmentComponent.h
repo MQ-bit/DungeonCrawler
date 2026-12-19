@@ -4,6 +4,7 @@
 #include "Components/PawnExtensionComponentBase.h"
 #include "ActiveGameplayEffectHandle.h"
 #include "GameplayTagContainer.h"
+#include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemTypes.h"
 #include "HeroEquipmentComponent.generated.h"
 
@@ -36,7 +37,12 @@ public:
 
 	TArray<FWarriorItemInstance> GetEquippedItems() const;
 
+protected:
+	virtual void BeginPlay() override;
+
 private:
+	/** 그 부위에 입은 아이템의 갑옷 부위를, 없으면 기본 부위를 주인공 부위 메시에 넣는다. */
+	void ApplySlotAppearance(FGameplayTag SlotTag) const;
 	const UWarriorItemDefinition* FindEquippableDefinition(const FWarriorItemInstance& Item) const;
 	bool IsBusy() const;
 	bool IsWeaponDrawn() const;
@@ -46,6 +52,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
 	TSubclassOf<UGameplayEffect> EquipmentEffectClass;
+
+	/** 그 부위를 벗었을 때 보일 부위. 주인공의 부위 메시 컴포넌트 순서대로 대응한다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Appearance", meta = (Categories = "Item.Slot"))
+	TMap<FGameplayTag, FWarriorArmorPartList> DefaultArmorParts;
 
 	UPROPERTY()
 	TMap<FGameplayTag, FWarriorItemInstance> EquippedItems;

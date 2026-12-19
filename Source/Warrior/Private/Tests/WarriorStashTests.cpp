@@ -5,7 +5,10 @@
 #include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemTypes.h"
 #include "Items/WarriorStash.h"
+#include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "SaveGame/WarriorSaveGame.h"
 #include "WarriorGameplayTags.h"
 
@@ -91,6 +94,42 @@ bool FWarriorStashSaveLoadRoundTripTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("legs found"), ContainsItem(Loaded, Legs.InstanceId));
 	TestEqual(TEXT("gold"), Loaded->GetGold(), 60);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStashUnreadableSaveIsBackedUpTest, "DungeonCrawler.Stash.UnreadableSaveIsBackedUp",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStashUnreadableSaveIsBackedUpTest::RunTest(const FString& Parameters)
+{
+	FStashTestSlotGuard Guard;
+	const FString SaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames");
+	const FString BackupPattern = SaveDir / FString(StashTestSlot) + TEXT(".corrupt-*.sav");
+	const auto DeleteBackups = [&SaveDir, &BackupPattern]()
+	{
+		TArray<FString> Found;
+		IFileManager::Get().FindFiles(Found, *BackupPattern, true, false);
+		for (const FString& Name : Found)
+		{
+			IFileManager::Get().Delete(*(SaveDir / Name));
+		}
+	};
+	DeleteBackups();
+
+	const FString Garbage = TEXT("not a save game");
+	TestTrue(TEXT("unreadable slot written"), FFileHelper::SaveStringToFile(Garbage, *(SaveDir / FString(StashTestSlot) + TEXT(".sav"))));
+	AddExpectedMessage(TEXT("could not be read"), EAutomationExpectedErrorFlags::Contains, 1);
+
+	UWarriorSaveGame::LoadOrCreate(StashTestSlot);
+
+	TArray<FString> Backups;
+	IFileManager::Get().FindFiles(Backups, *BackupPattern, true, false);
+	if (TestEqual(TEXT("one copy kept"), Backups.Num(), 1))
+	{
+		FString Copied;
+		FFileHelper::LoadFileToString(Copied, *(SaveDir / Backups[0]));
+		TestEqual(TEXT("copy holds the unreadable bytes"), Copied, Garbage);
+	}
+	DeleteBackups();
 	return true;
 }
 

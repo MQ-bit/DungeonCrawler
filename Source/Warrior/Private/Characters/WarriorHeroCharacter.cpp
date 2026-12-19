@@ -3,6 +3,7 @@
 
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -20,6 +21,8 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Controllers/WarriorHeroController.h"
 #include "AbilitySystemBlueprintLibrary.h"
+#include "Materials/MaterialInterface.h"
+#include "TimerManager.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -54,6 +57,26 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	HeroEquipmentComponent = CreateDefaultSubobject<UHeroEquipmentComponent>(TEXT("HeroEquipmentComponent"));
 
 	HeroInventoryComponent = CreateDefaultSubobject<UHeroInventoryComponent>(TEXT("HeroInventoryComponent"));
+
+	AppearanceLeaderMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AppearanceLeaderMesh"));
+	AppearanceLeaderMesh->SetupAttachment(GetMesh());
+	AppearanceLeaderMesh->SetVisibility(false);
+	// 숨긴 컴포넌트도 포즈를 계산해야 부위 메시가 따라 움직인다
+	AppearanceLeaderMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	AppearanceLeaderMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	const auto MakeArmorPart = [this](FName Name)
+	{
+		USkeletalMeshComponent* Part = CreateDefaultSubobject<USkeletalMeshComponent>(Name);
+		Part->SetupAttachment(AppearanceLeaderMesh);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return Part;
+	};
+	HelmetMesh = MakeArmorPart(TEXT("HelmetMesh"));
+	ChestMesh = MakeArmorPart(TEXT("ChestMesh"));
+	GauntletsMesh = MakeArmorPart(TEXT("GauntletsMesh"));
+	PantsMesh = MakeArmorPart(TEXT("PantsMesh"));
+	BootsMesh = MakeArmorPart(TEXT("BootsMesh"));
 }
 
 
@@ -72,6 +95,23 @@ UHeroUIComponent* AWarriorHeroCharacter::GetHeroUIComponent() const
 	return HeroUIComponent;
 }
 
+TArray<USkeletalMeshComponent*> AWarriorHeroCharacter::GetArmorPartComponents(FGameplayTag SlotTag) const
+{
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Head)
+	{
+		return { HelmetMesh };
+	}
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Chest)
+	{
+		return { ChestMesh, GauntletsMesh };
+	}
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Legs)
+	{
+		return { PantsMesh, BootsMesh };
+	}
+	return {};
+}
+
 void AWarriorHeroCharacter::SetWalkSpeedBase(float NewBase)
 {
 	CurrentWalkSpeedBase = NewBase;
@@ -87,10 +127,38 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
+	for (USkeletalMeshComponent* Part : { HelmetMesh, ChestMesh, GauntletsMesh, PantsMesh, BootsMesh })
+	{
+		Part->SetLeaderPoseComponent(AppearanceLeaderMesh);
+	}
+	WarriorAbilitySystemComponent->GenericGameplayEventCallbacks.FindOrAdd(WarriorGameplayTags::Shared_Event_HitReact)
+		.AddUObject(this, &ThisClass::OnHitReactEvent);
+
 	// 시작 장비 GE가 PossessedBy에서 붙으므로 그보다 먼저 묶는다.
 	WarriorAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UWarriorAttributeSet::GetMovementSpeedAttribute())
 		.AddUObject(this, &ThisClass::OnMovementSpeedChanged);
 	ResetWalkSpeedBase();
+}
+
+void AWarriorHeroCharacter::OnHitReactEvent(const FGameplayEventData* Payload)
+{
+	if (!HitFlashOverlayMaterial)
+	{
+		return;
+	}
+	for (USkeletalMeshComponent* Part : { HelmetMesh, ChestMesh, GauntletsMesh, PantsMesh, BootsMesh })
+	{
+		Part->SetOverlayMaterial(HitFlashOverlayMaterial);
+	}
+	GetWorldTimerManager().SetTimer(HitFlashTimerHandle, this, &ThisClass::ClearHitFlash, HitFlashDuration);
+}
+
+void AWarriorHeroCharacter::ClearHitFlash()
+{
+	for (USkeletalMeshComponent* Part : { HelmetMesh, ChestMesh, GauntletsMesh, PantsMesh, BootsMesh })
+	{
+		Part->SetOverlayMaterial(nullptr);
+	}
 }
 
 void AWarriorHeroCharacter::RefreshMaxWalkSpeed()

@@ -85,6 +85,8 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 
 	Hero->GetWarriorAbilitySystemComponent()->RegisterGameplayTagEvent(WarriorGameplayTags::Shared_Status_Dead, EGameplayTagEventType::NewOrRemoved)
 		.AddUObject(this, &ThisClass::HandleHeroDeadTagChanged);
+	// 맵 틈으로 떨어져 KillZ에서 Destroy되면 사망 태그 없이 사라진다
+	Hero->OnDestroyed.AddUniqueDynamic(this, &ThisClass::HandleHeroDestroyed);
 
 	LootStream.Initialize(FMath::Rand());
 	for (TActorIterator<AWarriorDungeonEnemySpawner> It(GetWorld()); It; ++It)
@@ -134,7 +136,7 @@ void AWarriorDungeonGameMode::FinishRun(bool bExtracted)
 {
 	const AWarriorHeroCharacter* Hero = FindHero();
 	const TArray<FWarriorItemInstance> Carried = Hero ? Hero->GetHeroInventoryComponent()->GetCarriedItems() : TArray<FWarriorItemInstance>();
-	RunResultItems = Carried.FilterByPredicate([](const FWarriorItemInstance& Item) { return Item.DefinitionId != UWarriorStash::StarterWeaponId; });
+	RunResultItems = Carried.FilterByPredicate([](const FWarriorItemInstance& Item) { return Item.DefinitionId != UWarriorStash::GetStarterWeaponId(); });
 
 	if (UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>())
 	{
@@ -161,6 +163,14 @@ void AWarriorDungeonGameMode::SetZonesActive(bool bActive) const
 void AWarriorDungeonGameMode::HandleHeroDeadTagChanged(const FGameplayTag Tag, int32 NewCount)
 {
 	if (NewCount > 0 && RunState == EWarriorRunState::InProgress)
+	{
+		FinishRun(false);
+	}
+}
+
+void AWarriorDungeonGameMode::HandleHeroDestroyed(AActor* DestroyedActor)
+{
+	if (RunState == EWarriorRunState::InProgress)
 	{
 		FinishRun(false);
 	}

@@ -148,6 +148,23 @@ bool FWarriorRunDeathLosesCarriedTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunHeroDestroyedEndsRunTest, "DungeonCrawler.Run.HeroDestroyedEndsRun",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunHeroDestroyedEndsRunTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	const FWarriorItemInstance Helm = Rig.PutInStash(TEXT("DA_Item_Helm_Test"));
+	Rig.GameMode->StartRun({ Helm.InstanceId });
+
+	// KillZ 아래로 떨어진 폰은 사망 태그 없이 Destroy된다
+	Rig.Hero->Destroy();
+
+	TestTrue(TEXT("died"), Rig.GameMode->GetRunState() == EWarriorRunState::Died);
+	TestFalse(TEXT("helm lost"), HasItem(Rig.ReloadStashItems(), Helm.InstanceId));
+	TestTrue(TEXT("helm listed as lost"), HasItem(Rig.GameMode->GetRunResultItems(), Helm.InstanceId));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunZoneCompletionExtractsTest, "DungeonCrawler.Run.ZoneCompletionExtracts",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorRunZoneCompletionExtractsTest::RunTest(const FString& Parameters)

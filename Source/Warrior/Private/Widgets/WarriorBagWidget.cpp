@@ -4,6 +4,8 @@
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/HorizontalBox.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/ScrollBox.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Controllers/WarriorHeroController.h"
@@ -22,10 +24,17 @@ void UWarriorBagWidget::NativeOnInitialized()
 	BagList = Tree.ConstructWidget<UVerticalBox>();
 	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, FLinearColor(1.f, 0.35f, 0.35f));
 
+	// 가방은 줄 수에 제한이 없어서, 높이를 묶지 않으면 아래 줄과 안내 문구가 화면 밖으로 잘린다
+	UScrollBox* BagScroll = Tree.ConstructWidget<UScrollBox>();
+	BagScroll->AddChild(BagList);
+	USizeBox* BagBox = Tree.ConstructWidget<USizeBox>();
+	BagBox->SetMaxDesiredHeight(360.f);
+	BagBox->SetContent(BagScroll);
+
 	WarriorUI::AddPadded(Panel, WarriorUI::MakeText(Tree, INVTEXT("입은 장비"), 20));
 	WarriorUI::AddPadded(Panel, EquippedList);
 	WarriorUI::AddPadded(Panel, WarriorUI::MakeText(Tree, INVTEXT("가방"), 20));
-	WarriorUI::AddPadded(Panel, BagList);
+	WarriorUI::AddPadded(Panel, BagBox);
 	WarriorUI::AddPadded(Panel, MessageText);
 	WarriorUI::AddPadded(Panel, WarriorUI::MakeText(Tree, INVTEXT("Tab: 닫기"), 12, FLinearColor(0.6f, 0.6f, 0.6f)));
 }

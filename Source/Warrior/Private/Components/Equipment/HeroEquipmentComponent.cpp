@@ -7,7 +7,10 @@
 #include "AbilitySystemGlobals.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
 #include "Items/WarriorItemDefinition.h"
 #include "WarriorGameplayTags.h"
@@ -21,6 +24,65 @@ namespace
 UHeroEquipmentComponent::UHeroEquipmentComponent()
 {
 	EquipmentEffectClass = UGE_HeroEquipment::StaticClass();
+}
+
+void UHeroEquipmentComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	const FGameplayTag ArmorSlots[] = { WarriorGameplayTags::Item_Slot_Head, WarriorGameplayTags::Item_Slot_Chest, WarriorGameplayTags::Item_Slot_Legs };
+	for (const FGameplayTag& SlotTag : ArmorSlots)
+	{
+		ApplySlotAppearance(SlotTag);
+	}
+}
+
+void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
+{
+	// 장비 테스트처럼 주인공이 아닌 폰에 붙으면 겉모습이 없다
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner());
+	if (!Hero)
+	{
+		return;
+	}
+
+	const TArray<FWarriorArmorPart>* Parts = nullptr;
+	if (const FWarriorItemInstance* Item = EquippedItems.Find(SlotTag))
+	{
+		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item->DefinitionId);
+		if (Definition && !Definition->ArmorParts.IsEmpty())
+		{
+			Parts = &Definition->ArmorParts;
+		}
+	}
+	if (!Parts)
+	{
+		if (const FWarriorArmorPartList* Defaults = DefaultArmorParts.Find(SlotTag))
+		{
+			Parts = &Defaults->Parts;
+		}
+	}
+
+	const TArray<USkeletalMeshComponent*> Components = Hero->GetArmorPartComponents(SlotTag);
+	for (int32 Index = 0; Index < Components.Num(); ++Index)
+	{
+		USkeletalMeshComponent* Component = Components[Index];
+		const FWarriorArmorPart* Part = Parts && Parts->IsValidIndex(Index) ? &(*Parts)[Index] : nullptr;
+		// shortcut: 부위 메시와 재질을 동기 로드한다. 갈아입을 때 끊김이 보이면 비동기 로드로 바꾼다
+		USkeletalMesh* Mesh = Part ? Part->Mesh.LoadSynchronous() : nullptr;
+		UMaterialInterface* Material = Part ? Part->Material.LoadSynchronous() : nullptr;
+
+		Component->SetSkeletalMeshAsset(Mesh);
+		Component->EmptyOverrideMaterials();
+		if (Material)
+		{
+			for (int32 MaterialIndex = 0; MaterialIndex < Component->GetNumMaterials(); ++MaterialIndex)
+			{
+				Component->SetMaterial(MaterialIndex, Material);
+			}
+		}
+		Component->SetVisibility(Mesh != nullptr);
+	}
 }
 
 bool UHeroEquipmentComponent::CanEquip(const FWarriorItemInstance& Item) const
@@ -93,6 +155,7 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 	{
 		ReplaceCarriedWeapon(NewWeapon);
 	}
+	ApplySlotAppearance(Definition->SlotTag);
 	return true;
 }
 
@@ -116,6 +179,7 @@ bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 	{
 		ASC->RemoveActiveGameplayEffect(Handle);
 	}
+	ApplySlotAppearance(SlotTag);
 	return true;
 }
 

@@ -74,6 +74,10 @@ private:
 	void SetRunState(EWarriorRunState NewState);
 	void SetZonesActive(bool bActive) const;
 	void HandleHeroDeadTagChanged(const FGameplayTag Tag, int32 NewCount);
+
+	UFUNCTION()
+	void HandleHeroDestroyed(AActor* DestroyedActor);
+
 	void HandleEnemyKilled(AActor* Enemy, EWarriorDungeonZone Zone, const FVector& Location);
 
 	EWarriorRunState RunState = EWarriorRunState::Preparing;

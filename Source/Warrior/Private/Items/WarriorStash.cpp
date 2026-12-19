@@ -3,7 +3,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "SaveGame/WarriorSaveGame.h"
 
-const FPrimaryAssetId UWarriorStash::StarterWeaponId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Axe_Starter"));
+FPrimaryAssetId UWarriorStash::GetStarterWeaponId()
+{
+	// 정적 상수로 두면 다른 파일의 ItemAssetType보다 먼저 초기화될 수 있어서(유니티 빌드 묶음에 따라) 처음 부를 때 만든다
+	static const FPrimaryAssetId Id(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Axe_Starter"));
+	return Id;
+}
 
 void UWarriorStash::LoadFromSlot(const FString& InSlotName)
 {
@@ -28,7 +33,7 @@ bool UWarriorStash::Save() const
 
 bool UWarriorStash::IsStarterWeapon(const FWarriorItemInstance& Item) const
 {
-	return Item.DefinitionId == StarterWeaponId;
+	return Item.DefinitionId == GetStarterWeaponId();
 }
 
 TArray<FWarriorItemInstance> UWarriorStash::TakeItemsForRun(TConstArrayView<FGuid> ItemIds)

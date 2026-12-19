@@ -33,7 +33,7 @@ public:
 
 	static int32 GetSellPrice(EWarriorItemRarity Rarity);
 
-	static const FPrimaryAssetId StarterWeaponId;
+	static FPrimaryAssetId GetStarterWeaponId();
 
 private:
 	FString SlotName;

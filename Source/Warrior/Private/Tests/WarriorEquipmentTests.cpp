@@ -10,12 +10,20 @@
 #include "Items/WarriorItemRolling.h"
 #include "WarriorGameInstance.h"
 #include "WarriorGameplayTags.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "Materials/MaterialInterface.h"
+#include "TimerManager.h"
 
 namespace
 {
 	// Content/Items/Definitions의 테스트용 정의: 투구(Head, Warrior, MaxHealth 20, DefensePower 5), 로브(Chest, Mage, MaxHealth 10)
 	const TCHAR* HelmName = TEXT("DA_Item_Helm_Test");
 	const TCHAR* RobeName = TEXT("DA_Item_Robe_MageOnly");
+	// 테스트 투구와 다리의 ArmorParts가 가리키는 엔진 메시. 서드파티 메시 없이도 돈다.
+	const TCHAR* ArmorTestMeshPath = TEXT("/Engine/EngineMeshes/SkeletalCube.SkeletalCube");
 
 	FWarriorItemInstance MakeCommonItem(const TCHAR* DefinitionName)
 	{
@@ -223,6 +231,83 @@ bool FWarriorEquipmentHitReactTest::RunTest(const FString& Parameters)
 
 	TestFalse(TEXT("Rejected while hit-reacting"), Rig.Equipment->Equip(MakeCommonItem(HelmName)));
 	TestEqual(TEXT("No equipment effect"), Rig.EquipmentEffectCount(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentArmorPartsFollowEquipTest, "DungeonCrawler.Equipment.ArmorPartsFollowEquip",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentArmorPartsFollowEquipTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	const TArray<USkeletalMeshComponent*> HeadParts = Rig.Hero->GetArmorPartComponents(WarriorGameplayTags::Item_Slot_Head);
+	if (!TestEqual(TEXT("one head part"), HeadParts.Num(), 1))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("helm equipped"), Rig.Equipment()->Equip(MakeCommonItem(HelmName)));
+	TestTrue(TEXT("helm mesh shown"), HeadParts[0]->GetSkeletalMeshAsset() == LoadObject<USkeletalMesh>(nullptr, ArmorTestMeshPath));
+	TestTrue(TEXT("helm part visible"), HeadParts[0]->IsVisible());
+
+	TestTrue(TEXT("helm unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Head));
+	TestNull(TEXT("back to the default, none in a bare hero"), HeadParts[0]->GetSkeletalMeshAsset());
+	TestFalse(TEXT("empty part hidden"), HeadParts[0]->IsVisible());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentArmorPartsClearUnusedTest, "DungeonCrawler.Equipment.ArmorPartsClearUnusedSlotParts",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentArmorPartsClearUnusedTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	const TArray<USkeletalMeshComponent*> LegParts = Rig.Hero->GetArmorPartComponents(WarriorGameplayTags::Item_Slot_Legs);
+	if (!TestEqual(TEXT("two leg parts"), LegParts.Num(), 2))
+	{
+		return false;
+	}
+
+	// 다리 테스트 아이템은 부위가 하나뿐이다
+	TestTrue(TEXT("legs equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Legs_Test"))));
+	TestTrue(TEXT("first part gets the mesh"), LegParts[0]->GetSkeletalMeshAsset() == LoadObject<USkeletalMesh>(nullptr, ArmorTestMeshPath));
+	TestNull(TEXT("second part has no mesh"), LegParts[1]->GetSkeletalMeshAsset());
+	TestFalse(TEXT("second part hidden"), LegParts[1]->IsVisible());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentHitFlashTest, "DungeonCrawler.Equipment.HitReactFlashesArmorParts",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentHitFlashTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	UMaterialInterface* Flash = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/DefaultMaterial.DefaultMaterial"));
+	FObjectProperty* FlashProperty = FindFProperty<FObjectProperty>(AWarriorHeroCharacter::StaticClass(), TEXT("HitFlashOverlayMaterial"));
+	if (!TestNotNull(TEXT("flash material property"), FlashProperty) || !TestNotNull(TEXT("engine material"), Flash))
+	{
+		return false;
+	}
+	FlashProperty->SetObjectPropertyValue_InContainer(Rig.Hero, Flash);
+
+	TArray<USkeletalMeshComponent*> Parts;
+	for (const FGameplayTag& SlotTag : { FGameplayTag(WarriorGameplayTags::Item_Slot_Head), FGameplayTag(WarriorGameplayTags::Item_Slot_Chest), FGameplayTag(WarriorGameplayTags::Item_Slot_Legs) })
+	{
+		Parts.Append(Rig.Hero->GetArmorPartComponents(SlotTag));
+	}
+
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Rig.Hero, WarriorGameplayTags::Shared_Event_HitReact, FGameplayEventData());
+	for (const USkeletalMeshComponent* Part : Parts)
+	{
+		TestTrue(FString::Printf(TEXT("%s flashes on hit"), *Part->GetName()), Part->GetOverlayMaterial() == Flash);
+	}
+
+	// 첫 진행 전에 건 타이머는 대기 상태라 첫 Tick은 활성화만 하고, 같은 프레임의 두 번째 Tick은 건너뛴다
+	FTimerManager& Timers = Rig.World->GetTimerManager();
+	Timers.Tick(0.f);
+	++GFrameCounter;
+	Timers.Tick(1.f);
+	for (const USkeletalMeshComponent* Part : Parts)
+	{
+		TestNull(FString::Printf(TEXT("%s flash cleared"), *Part->GetName()), Part->GetOverlayMaterial());
+	}
 	return true;
 }
 

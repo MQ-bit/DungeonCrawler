@@ -6,8 +6,31 @@
 #include "WarriorItemDefinition.generated.h"
 
 class AWarriorHeroWeapon;
+class UMaterialInterface;
 class USkeletalMesh;
 class UTexture2D;
+
+/** 갑옷 부위 하나. 재질이 비면 메시의 원래 재질을 쓴다. */
+USTRUCT(BlueprintType)
+struct FWarriorArmorPart
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Armor")
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Armor")
+	TSoftObjectPtr<UMaterialInterface> Material;
+};
+
+USTRUCT(BlueprintType)
+struct FWarriorArmorPartList
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Armor")
+	TArray<FWarriorArmorPart> Parts;
+};
 
 UCLASS(BlueprintType)
 class WARRIOR_API UWarriorItemDefinition : public UPrimaryDataAsset
@@ -38,8 +61,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftClassPtr<AWarriorHeroWeapon> WeaponClass;
 
+	/** 주인공의 그 부위 메시 컴포넌트 순서대로 대응한다(몸통: 갑옷, 건틀릿 / 다리: 바지, 장화). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Armor")
-	TSoftObjectPtr<USkeletalMesh> ArmorMesh;
+	TArray<FWarriorArmorPart> ArmorParts;
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 

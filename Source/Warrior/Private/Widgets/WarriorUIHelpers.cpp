@@ -64,6 +64,7 @@ namespace WarriorUI
 
 	bool IsCloseKey(const FKeyEvent& KeyEvent)
 	{
-		return KeyEvent.GetKey() == EKeys::Tab || KeyEvent.GetKey() == EKeys::Escape;
+		// 꾹 누른 Tab의 반복 입력이 닫힌 뒤 게임 입력으로 넘어가 가방을 다시 연다
+		return !KeyEvent.IsRepeat() && (KeyEvent.GetKey() == EKeys::Tab || KeyEvent.GetKey() == EKeys::Escape);
 	}
 }

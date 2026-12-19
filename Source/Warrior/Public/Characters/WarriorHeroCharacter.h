@@ -12,6 +12,8 @@ class UCameraComponent;
 class UDataAsset_InputConfig;
 struct FInputActionValue;
 struct FOnAttributeChangeData;
+struct FGameplayEventData;
+class UMaterialInterface;
 class UHeroCombatComponent;
 class UHeroUIComponent;
 class UHeroEquipmentComponent;
@@ -34,6 +36,9 @@ public:
 	virtual UHeroUIComponent* GetHeroUIComponent() const override;
 	//~ End IPawnUIInterface Interface
 
+	/** 머리는 투구, 몸통은 갑옷과 건틀릿, 다리는 바지와 장화. 다른 부위는 빈 배열 */
+	TArray<USkeletalMeshComponent*> GetArmorPartComponents(FGameplayTag SlotTag) const;
+
 	/** 타겟 락처럼 걷기 속도 기준을 바꾸는 쪽이 부른다. 장비의 이동 속도 배율은 그 위에 곱해진다. */
 	void SetWalkSpeedBase(float NewBase);
 	void ResetWalkSpeedBase();
@@ -52,6 +57,17 @@ private:
 	float CurrentWalkSpeedBase = 400.f;
 
 	void RefreshMaxWalkSpeed();
+	void OnHitReactEvent(const FGameplayEventData* Payload);
+	void ClearHitFlash();
+
+	/** 맞았을 때 부위 메시 위에 잠깐 덮는 재질. 피격 능력의 HitFxSwitch는 숨긴 강의 메시에만 걸린다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Appearance")
+	TObjectPtr<UMaterialInterface> HitFlashOverlayMaterial;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Appearance", meta = (ClampMin = "0.0"))
+	float HitFlashDuration = 0.15f;
+
+	FTimerHandle HitFlashTimerHandle;
 	void OnMovementSpeedChanged(const FOnAttributeChangeData& Data);
 
 #pragma region Components
@@ -73,6 +89,25 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory", meta = (AllowPrivateAccess = "true"))
 	UHeroInventoryComponent* HeroInventoryComponent;
+
+	/** 숨긴 채 강의 메시의 포즈를 리타깃해 받고, 부위 메시들이 이 포즈를 따른다. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* AppearanceLeaderMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* HelmetMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* ChestMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* GauntletsMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* PantsMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* BootsMesh;
 
 #pragma endregion
 

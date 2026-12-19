@@ -11,6 +11,7 @@
 #include "Tests/WarriorTestPercentListener.h"
 #include "Components/UI/EnemyUIComponent.h"
 #include "Widgets/WarriorWidgetBase.h"
+#include "Widgets/WarriorUIHelpers.h"
 
 namespace
 {
@@ -41,6 +42,16 @@ bool FWarriorUILateEnemyWidgetGetsHealthTest::RunTest(const FString& Parameters)
 
 	NewObject<UWarriorWidgetBase>(GetTransientPackage())->InitEnemyCreatedWidget(Enemy);
 	TestEqual(TEXT("widget created after health was set still gets it"), Listener->LastPercent, 0.75f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUICloseKeyIgnoresRepeatTest, "DungeonCrawler.UI.CloseKeyIgnoresRepeat",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUICloseKeyIgnoresRepeatTest::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("tab press closes"), WarriorUI::IsCloseKey(FKeyEvent(EKeys::Tab, FModifierKeysState(), 0, false, 0, 0)));
+	TestTrue(TEXT("escape press closes"), WarriorUI::IsCloseKey(FKeyEvent(EKeys::Escape, FModifierKeysState(), 0, false, 0, 0)));
+	TestFalse(TEXT("held tab repeat does not close"), WarriorUI::IsCloseKey(FKeyEvent(EKeys::Tab, FModifierKeysState(), 0, true, 0, 0)));
 	return true;
 }
 
