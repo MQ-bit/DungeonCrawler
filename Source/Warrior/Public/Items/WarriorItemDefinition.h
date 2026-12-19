@@ -70,6 +70,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shield")
 	TSoftObjectPtr<UStaticMesh> ShieldMesh;
 
+	/** 주인공 방패 소켓(MagicShieldSocket) 기준 변환. 방패 메시마다 중심, 크기, 정면 축이 달라서 아이템마다 둔다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shield")
+	FTransform ShieldMeshTransform;
+
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 
 	bool IsEquippableBy(FGameplayTag ClassTag) const;

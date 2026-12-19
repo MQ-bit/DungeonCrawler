@@ -17,7 +17,8 @@
 AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 {
 	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Leather"), TEXT("DA_Item_Helm_Iron"), TEXT("DA_Item_Chest_Padded"), TEXT("DA_Item_Chest_Plate"),
-		TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift") })
+		TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift"),
+		TEXT("DA_Item_Shield_Round"), TEXT("DA_Item_Shield_Runes"), TEXT("DA_Item_Shield_Eagle") })
 	{
 		LootSettings.ItemPool.Emplace(UWarriorItemDefinition::ItemAssetType, Name);
 	}

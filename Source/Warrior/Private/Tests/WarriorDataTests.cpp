@@ -12,7 +12,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataLootPoolDefinitionsLoadTest, "Dunge
 bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 {
 	const TArray<FPrimaryAssetId>& Pool = GetDefault<AWarriorDungeonGameMode>()->LootSettings.ItemPool;
-	TestEqual(TEXT("pool size"), Pool.Num(), 8);
+	TestEqual(TEXT("pool size"), Pool.Num(), 11);
 
 	for (const FPrimaryAssetId& Id : Pool)
 	{
@@ -26,6 +26,10 @@ bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
 		{
 			TestFalse(Id.ToString() + TEXT(" has a weapon class"), Definition->WeaponClass.IsNull());
+		}
+		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield)
+		{
+			TestFalse(Id.ToString() + TEXT(" has a shield mesh"), Definition->ShieldMesh.IsNull());
 		}
 	}
 	return true;

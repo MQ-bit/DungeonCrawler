@@ -349,9 +349,12 @@ bool FWarriorEquipmentShieldItemMeshTest::RunTest(const FString& Parameters)
 	UStaticMesh* Expected = LoadObject<UStaticMesh>(nullptr, ShieldTestMeshPath);
 	TestNotNull(TEXT("test mesh loads"), Expected);
 	TestTrue(TEXT("item shield mesh shown"), Shield->GetStaticMesh() == Expected);
+	// 테스트 방패의 ShieldMeshTransform은 크기 2배다
+	TestEqual(TEXT("item shield transform applied"), Shield->GetRelativeScale3D(), FVector(2.0));
 
 	TestTrue(TEXT("shield unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
 	TestNull(TEXT("shield mesh cleared"), Shield->GetStaticMesh().Get());
+	TestEqual(TEXT("shield transform reset"), Shield->GetRelativeScale3D(), FVector(1.0));
 	return true;
 }
 
