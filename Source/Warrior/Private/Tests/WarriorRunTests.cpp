@@ -218,4 +218,20 @@ bool FWarriorRunEnemyKillDropsLootTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunPlacedPickupRollsItemTest, "DungeonCrawler.Run.PlacedPickupRollsItem",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunPlacedPickupRollsItemTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	AWarriorItemPickup* Pickup = Rig.World->SpawnActor<AWarriorItemPickup>();
+	Pickup->PlacedDefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Helm_Test"));
+	Pickup->PlacedRarity = EWarriorItemRarity::Rare;
+	Pickup->DispatchBeginPlay();
+
+	TestTrue(TEXT("instance made"), Pickup->GetItem().InstanceId.IsValid());
+	TestTrue(TEXT("placed definition"), Pickup->GetItem().DefinitionId == Pickup->PlacedDefinitionId);
+	TestTrue(TEXT("placed rarity"), Pickup->GetItem().Rarity == EWarriorItemRarity::Rare);
+	return true;
+}
+
 #endif

@@ -50,6 +50,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Loot")
 	FWarriorDungeonLootSettings LootSettings;
 
+	/** 켜면 창고를 거치지 않고 기본 검만 든 채 바로 판을 시작한다. 데모 맵 같은 확인용 맵에서 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Run")
+	bool bStartRunOnBeginPlay = false;
+
 	FOnRunStateChanged OnRunStateChanged;
 
 	EWarriorRunState GetRunState() const { return RunState; }
@@ -67,6 +71,7 @@ public:
 
 protected:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+	virtual void StartPlay() override;
 
 private:
 	AWarriorHeroCharacter* FindHero() const;

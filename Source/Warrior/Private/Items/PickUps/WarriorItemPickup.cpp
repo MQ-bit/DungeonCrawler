@@ -5,9 +5,12 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemDisplay.h"
+#include "Items/WarriorItemRolling.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
+#include "WarriorGameInstance.h"
 
 AWarriorItemPickup::AWarriorItemPickup()
 {
@@ -55,6 +58,26 @@ void AWarriorItemPickup::SetItem(const FWarriorItemInstance& InItem)
 	{
 		Material->SetVectorParameterValue(TEXT("Color"), WarriorItemDisplay::GetRarityColor(Item.Rarity));
 	}
+}
+
+void AWarriorItemPickup::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (!PlacedDefinitionId.IsValid())
+	{
+		return;
+	}
+	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(PlacedDefinitionId);
+	if (!Definition)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s: no item definition %s"), *GetName(), *PlacedDefinitionId.ToString());
+		return;
+	}
+	const UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>();
+	FRandomStream Stream(FMath::Rand());
+	SetItem(WarriorItemRolling::MakeItemInstance(*Definition, PlacedRarity,
+		GameInstance ? TConstArrayView<FWarriorAffixRangeRow>(GameInstance->GetAffixRanges()) : TConstArrayView<FWarriorAffixRangeRow>(), Stream));
 }
 
 void AWarriorItemPickup::OnPickUpCollisionSphereBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)

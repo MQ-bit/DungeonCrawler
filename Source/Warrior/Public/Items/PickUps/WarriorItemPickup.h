@@ -23,7 +23,16 @@ public:
 
 	const FWarriorItemInstance& GetItem() const { return Item; }
 
+	/** 레벨에 직접 놓을 때 정한다. 비어 있지 않으면 시작할 때 이 정의와 등급으로 아이템을 굴린다. */
+	UPROPERTY(EditInstanceOnly, Category = "Placed Item", meta = (AllowedTypes = "WarriorItem"))
+	FPrimaryAssetId PlacedDefinitionId;
+
+	UPROPERTY(EditInstanceOnly, Category = "Placed Item")
+	EWarriorItemRarity PlacedRarity = EWarriorItemRarity::Common;
+
 protected:
+	virtual void BeginPlay() override;
+
 	virtual void OnPickUpCollisionSphereBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult) override;
 
 	UFUNCTION()

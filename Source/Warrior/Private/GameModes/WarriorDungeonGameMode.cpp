@@ -56,6 +56,16 @@ void AWarriorDungeonGameMode::InitGame(const FString& MapName, const FString& Op
 	}
 }
 
+void AWarriorDungeonGameMode::StartPlay()
+{
+	Super::StartPlay();
+
+	if (bStartRunOnBeginPlay)
+	{
+		StartRun({});
+	}
+}
+
 bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 {
 	if (RunState != EWarriorRunState::Preparing)
