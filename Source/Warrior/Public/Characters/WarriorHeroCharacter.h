@@ -14,6 +14,7 @@ struct FInputActionValue;
 struct FOnAttributeChangeData;
 struct FGameplayEventData;
 class UMaterialInterface;
+class UStaticMeshComponent;
 class UHeroCombatComponent;
 class UHeroUIComponent;
 class UHeroEquipmentComponent;
@@ -39,6 +40,8 @@ public:
 	/** 머리는 투구, 몸통은 갑옷과 건틀릿, 다리는 바지와 장화. 다른 부위는 빈 배열 */
 	TArray<USkeletalMeshComponent*> GetArmorPartComponents(FGameplayTag SlotTag) const;
 
+	FORCEINLINE UStaticMeshComponent* GetShieldMesh() const { return ShieldMesh; }
+
 	/** 타겟 락처럼 걷기 속도 기준을 바꾸는 쪽이 부른다. 장비의 이동 속도 배율은 그 위에 곱해진다. */
 	void SetWalkSpeedBase(float NewBase);
 	void ResetWalkSpeedBase();
@@ -59,6 +62,7 @@ private:
 	void RefreshMaxWalkSpeed();
 	void OnHitReactEvent(const FGameplayEventData* Payload);
 	void ClearHitFlash();
+	void OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount);
 
 	/** 맞았을 때 부위 메시 위에 잠깐 덮는 재질. 피격 능력의 HitFxSwitch는 숨긴 강의 메시에만 걸린다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Appearance")
@@ -108,6 +112,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
 	USkeletalMeshComponent* BootsMesh;
+
+	/** 막는 동안만 보이는 물리 방패. 마법 방패 큐와 함께 나온다. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
+	UStaticMeshComponent* ShieldMesh;
 
 #pragma endregion
 

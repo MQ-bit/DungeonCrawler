@@ -16,6 +16,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
+#include "Components/StaticMeshComponent.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
 
 namespace
 {
@@ -308,6 +310,27 @@ bool FWarriorEquipmentHitFlashTest::RunTest(const FString& Parameters)
 	{
 		TestNull(FString::Printf(TEXT("%s flash cleared"), *Part->GetName()), Part->GetOverlayMaterial());
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentShieldWhileBlockingTest, "DungeonCrawler.Equipment.ShieldShownWhileBlocking",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentShieldWhileBlockingTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	UStaticMeshComponent* Shield = Rig.Hero->GetShieldMesh();
+	if (!TestNotNull(TEXT("shield component"), Shield))
+	{
+		return false;
+	}
+	TestFalse(TEXT("hidden before blocking"), Shield->IsVisible());
+
+	UWarriorAbilitySystemComponent* ASC = Rig.Hero->GetWarriorAbilitySystemComponent();
+	ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
+	TestTrue(TEXT("shown while blocking"), Shield->IsVisible());
+
+	ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
+	TestFalse(TEXT("hidden after blocking"), Shield->IsVisible());
 	return true;
 }
 
