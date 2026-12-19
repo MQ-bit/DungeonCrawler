@@ -316,9 +316,9 @@ bool FWarriorEquipmentHitFlashTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentShieldWhileBlockingTest, "DungeonCrawler.Equipment.ShieldShownWhileBlocking",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentShieldWithoutBlockingTest, "DungeonCrawler.Equipment.ShieldShownWithoutBlocking",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FWarriorEquipmentShieldWhileBlockingTest::RunTest(const FString& Parameters)
+bool FWarriorEquipmentShieldWithoutBlockingTest::RunTest(const FString& Parameters)
 {
 	WarriorTests::FHeroTestRig Rig;
 	UStaticMeshComponent* Shield = Rig.Hero->GetShieldMesh();
@@ -326,14 +326,13 @@ bool FWarriorEquipmentShieldWhileBlockingTest::RunTest(const FString& Parameters
 	{
 		return false;
 	}
-	TestFalse(TEXT("hidden before blocking"), Shield->IsVisible());
+	TestTrue(TEXT("shield equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test"))));
+	TestTrue(TEXT("shown without blocking"), Shield->IsVisible());
 
 	UWarriorAbilitySystemComponent* ASC = Rig.Hero->GetWarriorAbilitySystemComponent();
 	ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
-	TestTrue(TEXT("shown while blocking"), Shield->IsVisible());
-
 	ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
-	TestFalse(TEXT("hidden after blocking"), Shield->IsVisible());
+	TestTrue(TEXT("still shown after blocking"), Shield->IsVisible());
 	return true;
 }
 

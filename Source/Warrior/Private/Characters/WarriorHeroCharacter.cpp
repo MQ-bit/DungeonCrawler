@@ -82,7 +82,6 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	ShieldMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShieldMesh"));
 	ShieldMesh->SetupAttachment(GetMesh(), TEXT("MagicShieldSocket"));
 	ShieldMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	ShieldMesh->SetVisibility(false);
 }
 
 
@@ -139,8 +138,6 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 	}
 	WarriorAbilitySystemComponent->GenericGameplayEventCallbacks.FindOrAdd(WarriorGameplayTags::Shared_Event_HitReact)
 		.AddUObject(this, &ThisClass::OnHitReactEvent);
-	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Player_Status_Blocking, EGameplayTagEventType::NewOrRemoved)
-		.AddUObject(this, &ThisClass::OnBlockingTagChanged);
 
 	// 시작 장비 GE가 PossessedBy에서 붙으므로 그보다 먼저 묶는다.
 	WarriorAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UWarriorAttributeSet::GetMovementSpeedAttribute())
@@ -159,11 +156,6 @@ void AWarriorHeroCharacter::OnHitReactEvent(const FGameplayEventData* Payload)
 		Part->SetOverlayMaterial(HitFlashOverlayMaterial);
 	}
 	GetWorldTimerManager().SetTimer(HitFlashTimerHandle, this, &ThisClass::ClearHitFlash, HitFlashDuration);
-}
-
-void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount)
-{
-	ShieldMesh->SetVisibility(NewCount > 0);
 }
 
 void AWarriorHeroCharacter::ClearHitFlash()

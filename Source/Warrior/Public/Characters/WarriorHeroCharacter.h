@@ -62,7 +62,6 @@ private:
 	void RefreshMaxWalkSpeed();
 	void OnHitReactEvent(const FGameplayEventData* Payload);
 	void ClearHitFlash();
-	void OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount);
 
 	/** 맞았을 때 부위 메시 위에 잠깐 덮는 재질. 피격 능력의 HitFxSwitch는 숨긴 강의 메시에만 걸린다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Appearance")
@@ -113,7 +112,7 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
 	USkeletalMeshComponent* BootsMesh;
 
-	/** 막는 동안만 보이는 물리 방패. 마법 방패 큐와 함께 나온다. */
+	/** 입은 방패 아이템의 메시. 비어 있으면 아무것도 그리지 않는다. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
 	UStaticMeshComponent* ShieldMesh;
 
