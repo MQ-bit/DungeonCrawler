@@ -87,7 +87,7 @@ void UWarriorBagWidget::Rebuild()
 
 	const UHeroEquipmentComponent* Equipment = Hero->GetHeroEquipmentComponent();
 	for (const FGameplayTag& SlotTag : { WarriorGameplayTags::Item_Slot_Head.GetTag(), WarriorGameplayTags::Item_Slot_Chest.GetTag(),
-		WarriorGameplayTags::Item_Slot_Legs.GetTag(), WarriorGameplayTags::Item_Slot_Weapon.GetTag() })
+		WarriorGameplayTags::Item_Slot_Legs.GetTag(), WarriorGameplayTags::Item_Slot_Shield.GetTag(), WarriorGameplayTags::Item_Slot_Weapon.GetTag() })
 	{
 		const FWarriorItemInstance* Worn = Equipment->FindEquippedItem(SlotTag);
 		UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();

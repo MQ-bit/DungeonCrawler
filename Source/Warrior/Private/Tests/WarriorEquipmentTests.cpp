@@ -17,6 +17,7 @@
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 
 namespace
@@ -26,6 +27,8 @@ namespace
 	const TCHAR* RobeName = TEXT("DA_Item_Robe_MageOnly");
 	// 테스트 투구와 다리의 ArmorParts가 가리키는 엔진 메시. 서드파티 메시 없이도 돈다.
 	const TCHAR* ArmorTestMeshPath = TEXT("/Engine/EngineMeshes/SkeletalCube.SkeletalCube");
+	// 테스트 방패(DA_Item_Shield_Test)의 ShieldMesh가 가리키는 엔진 메시
+	const TCHAR* ShieldTestMeshPath = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
 
 	FWarriorItemInstance MakeCommonItem(const TCHAR* DefinitionName)
 	{
@@ -331,6 +334,24 @@ bool FWarriorEquipmentShieldWhileBlockingTest::RunTest(const FString& Parameters
 
 	ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
 	TestFalse(TEXT("hidden after blocking"), Shield->IsVisible());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentShieldItemMeshTest, "DungeonCrawler.Equipment.ShieldItemSetsShieldMesh",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentShieldItemMeshTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	UStaticMeshComponent* Shield = Rig.Hero->GetShieldMesh();
+	TestNull(TEXT("no shield mesh before equipping"), Shield->GetStaticMesh().Get());
+
+	TestTrue(TEXT("shield equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test"))));
+	UStaticMesh* Expected = LoadObject<UStaticMesh>(nullptr, ShieldTestMeshPath);
+	TestNotNull(TEXT("test mesh loads"), Expected);
+	TestTrue(TEXT("item shield mesh shown"), Shield->GetStaticMesh() == Expected);
+
+	TestTrue(TEXT("shield unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestNull(TEXT("shield mesh cleared"), Shield->GetStaticMesh().Get());
 	return true;
 }
 

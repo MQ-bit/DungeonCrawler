@@ -8,6 +8,8 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
@@ -43,6 +45,15 @@ void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
 	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner());
 	if (!Hero)
 	{
+		return;
+	}
+
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Shield)
+	{
+		const FWarriorItemInstance* Item = EquippedItems.Find(SlotTag);
+		const UWarriorItemDefinition* Definition = Item ? UWarriorItemDefinition::LoadDefinition(Item->DefinitionId) : nullptr;
+		// shortcut: 방패 메시를 동기 로드한다. 갈아 낄 때 끊김이 보이면 비동기 로드로 바꾼다
+		Hero->GetShieldMesh()->SetStaticMesh(Definition ? Definition->ShieldMesh.LoadSynchronous() : nullptr);
 		return;
 	}
 
@@ -221,7 +232,8 @@ const UWarriorItemDefinition* UHeroEquipmentComponent::FindEquippableDefinition(
 		WarriorGameplayTags::Item_Slot_Weapon,
 		WarriorGameplayTags::Item_Slot_Head,
 		WarriorGameplayTags::Item_Slot_Chest,
-		WarriorGameplayTags::Item_Slot_Legs
+		WarriorGameplayTags::Item_Slot_Legs,
+		WarriorGameplayTags::Item_Slot_Shield
 	};
 	return Algo::Find(Slots, Definition->SlotTag) ? Definition : nullptr;
 }

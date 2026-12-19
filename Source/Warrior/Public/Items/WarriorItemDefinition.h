@@ -8,6 +8,7 @@
 class AWarriorHeroWeapon;
 class UMaterialInterface;
 class USkeletalMesh;
+class UStaticMesh;
 class UTexture2D;
 
 /** 갑옷 부위 하나. 재질이 비면 메시의 원래 재질을 쓴다. */
@@ -64,6 +65,10 @@ public:
 	/** 주인공의 그 부위 메시 컴포넌트 순서대로 대응한다(몸통: 갑옷, 건틀릿 / 다리: 바지, 장화). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Armor")
 	TArray<FWarriorArmorPart> ArmorParts;
+
+	/** 방패 부위 아이템이 막을 때 보여 줄 메시 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shield")
+	TSoftObjectPtr<UStaticMesh> ShieldMesh;
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 
