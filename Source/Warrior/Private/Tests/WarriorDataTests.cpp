@@ -12,7 +12,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataLootPoolDefinitionsLoadTest, "Dunge
 bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 {
 	const TArray<FPrimaryAssetId>& Pool = GetDefault<AWarriorDungeonGameMode>()->LootSettings.ItemPool;
-	TestEqual(TEXT("pool size"), Pool.Num(), 11);
+	TestEqual(TEXT("pool size"), Pool.Num(), 13);
 
 	for (const FPrimaryAssetId& Id : Pool)
 	{
