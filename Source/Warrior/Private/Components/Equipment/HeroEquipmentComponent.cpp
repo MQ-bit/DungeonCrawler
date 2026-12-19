@@ -17,7 +17,7 @@
 
 namespace
 {
-	// shortcut: 무기가 도끼뿐이라 꺼내기·넣기 GA가 찾는 도끼 태그에 등록한다. 다른 무기가 생기면 Player.Weapon.Primary로 바꾼다
+	// shortcut: 무기 종류가 검 하나이고 도끼용 꺼내기·넣기 GA를 그대로 써서 그 GA가 찾는 도끼 태그에 등록한다. 다른 무기 종류가 생기면 Player.Weapon.Primary로 바꾼다
 	FGameplayTag GetPrimaryWeaponTag() { return WarriorGameplayTags::Player_Weapon_Axe; }
 }
 
