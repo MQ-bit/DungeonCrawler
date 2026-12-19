@@ -26,7 +26,7 @@ public:
 	/** 찾은 아이템만 빼서 돌려주고 저장한다. 없는 ID는 건너뛴다. */
 	TArray<FWarriorItemInstance> TakeItemsForRun(TConstArrayView<FGuid> ItemIds);
 
-	/** 탈출이면 기본 도끼와 무효 아이템을 뺀 나머지를 넣고 저장한다. 사망이면 바꿀 것이 없다. */
+	/** 탈출이면 기본 무기와 무효 아이템을 뺀 나머지를 넣고 저장한다. 사망이면 바꿀 것이 없다. */
 	void CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems);
 
 	bool SellItem(const FGuid& ItemId);

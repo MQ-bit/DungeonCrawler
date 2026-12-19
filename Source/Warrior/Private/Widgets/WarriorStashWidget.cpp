@@ -70,7 +70,7 @@ void UWarriorStashWidget::RefreshRow(FSlotRow& Row) const
 	UTextBlock* SellLabel = Cast<UTextBlock>(Row.SellButton->GetContent());
 	if (!Choice.IsSet())
 	{
-		Row.ItemText->SetText(Row.SlotTag == WarriorGameplayTags::Item_Slot_Weapon ? INVTEXT("기본 도끼") : INVTEXT("없음"));
+		Row.ItemText->SetText(Row.SlotTag == WarriorGameplayTags::Item_Slot_Weapon ? INVTEXT("기본 검") : INVTEXT("없음"));
 		Row.ItemText->SetColorAndOpacity(FSlateColor(FLinearColor(0.7f, 0.7f, 0.7f)));
 		Row.SellButton->SetIsEnabled(false);
 		SellLabel->SetText(INVTEXT("팔기"));

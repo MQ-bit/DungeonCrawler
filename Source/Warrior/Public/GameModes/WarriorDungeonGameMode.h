@@ -60,7 +60,7 @@ public:
 	/** 진행 중일 때만 된다. 들고 있는 것을 창고에 넣는다. */
 	void ExtractRun();
 
-	/** 탈출이면 가져온 것, 사망이면 잃은 것. 기본 도끼는 뺀다. */
+	/** 탈출이면 가져온 것, 사망이면 잃은 것. 기본 무기는 뺀다. */
 	const TArray<FWarriorItemInstance>& GetRunResultItems() const { return RunResultItems; }
 
 	float GetDropChance(const UClass* EnemyClass) const;
