@@ -1,0 +1,107 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Tests/WarriorTestAbilities.h"
+#include "Tests/WarriorTestEnemy.h"
+#include "Tests/WarriorTestRig.h"
+#include "WarriorFunctionLibrary.h"
+
+namespace
+{
+	AWarriorTestEnemyCharacter* SpawnEnemy(UWorld* World, const FVector& Location)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AWarriorTestEnemyCharacter* Enemy = World->SpawnActor<AWarriorTestEnemyCharacter>(Location, FRotator::ZeroRotator, Params);
+		Enemy->GetAbilitySystemComponent()->InitAbilityActorInfo(Enemy, Enemy);
+		return Enemy;
+	}
+
+	/** 주인공이 +X를 보고 서 있고, 정면 200에 적이 있다. 스태미나 100, 마나 0/100. */
+	struct FBlockRig : WarriorTests::FHeroTestRig
+	{
+		UAbilitySystemComponent* ASC = nullptr;
+		AWarriorTestEnemyCharacter* Enemy = nullptr;
+
+		FBlockRig()
+		{
+			ASC = Hero->GetAbilitySystemComponent();
+			ASC->InitAbilityActorInfo(Hero, Hero);
+			ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxStaminaAttribute(), 100.f);
+			ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), 100.f);
+			ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxManaAttribute(), 100.f);
+			Enemy = SpawnEnemy(World, FVector(200.f, 0.f, 0.f));
+		}
+
+		/** 월드 시각 10초에 막기를 켜고 SecondsLater초 뒤로 시계를 옮긴다 */
+		void StartBlock(float SecondsLater) const
+		{
+			World->TimeSeconds = 10.f;
+			ASC->TryActivateAbility(ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestBlockAbility::StaticClass())));
+			World->TimeSeconds = 10.f + SecondsLater;
+		}
+
+		float Get(const FGameplayAttribute& Attribute) const { return ASC->GetNumericAttribute(Attribute); }
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockPositionTest, "DungeonCrawler.Block.ValidBlockUsesAttackerPosition",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockPositionTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	const auto IsBlockedFrom = [&Rig](float Degrees)
+	{
+		const float Radians = FMath::DegreesToRadians(Degrees);
+		// 공격자도 주인공과 같은 쪽(+X)을 보게 둬서, 바라보는 방향이 아니라 위치로 판정하는지 본다
+		AActor* Attacker = SpawnEnemy(Rig.World, FVector(FMath::Cos(Radians), FMath::Sin(Radians), 0.f) * 300.f);
+		return UWarriorFunctionLibrary::IsValidBlock(Attacker, Rig.Hero);
+	};
+	TestTrue(TEXT("straight ahead"), IsBlockedFrom(0.f));
+	TestTrue(TEXT("50 degrees off"), IsBlockedFrom(50.f));
+	TestFalse(TEXT("70 degrees off"), IsBlockedFrom(70.f));
+	TestFalse(TEXT("from behind"), IsBlockedFrom(180.f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockCostTest, "DungeonCrawler.Block.BlockCostsStamina",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockCostTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	Rig.StartBlock(0.5f);
+	TestTrue(TEXT("blocked"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Blocked);
+	TestEqual(TEXT("stamina pays the hit"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 70.f);
+	TestTrue(TEXT("still blocking"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockParryTest, "DungeonCrawler.Block.EarlyBlockParries",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockParryTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	Rig.StartBlock(0.1f);
+	TestTrue(TEXT("parried"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Parried);
+	TestEqual(TEXT("parry is free"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 100.f);
+	TestEqual(TEXT("parry gives mana"), Rig.Get(UWarriorAttributeSet::GetCurrentManaAttribute()), 15.f);
+	TestTrue(TEXT("attacker staggered"), Rig.Enemy->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Staggered));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockGuardBreakTest, "DungeonCrawler.Block.EmptyStaminaBreaksGuard",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockGuardBreakTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	Rig.ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), 10.f);
+	Rig.StartBlock(0.5f);
+	TestTrue(TEXT("guard broken"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::GuardBroken);
+	TestEqual(TEXT("stamina empty"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 0.f);
+	TestTrue(TEXT("guard broken status"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_GuardBroken));
+	TestFalse(TEXT("block ability cancelled"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking));
+	return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

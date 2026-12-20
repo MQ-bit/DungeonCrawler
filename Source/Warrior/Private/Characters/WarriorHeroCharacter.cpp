@@ -24,6 +24,8 @@
 #include "Components/Stamina/HeroStaminaComponent.h"
 #include "Controllers/WarriorHeroController.h"
 #include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemGlobals.h"
+#include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
 
@@ -146,6 +148,8 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 	// 시작 장비 GE가 PossessedBy에서 붙으므로 그보다 먼저 묶는다.
 	WarriorAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UWarriorAttributeSet::GetMovementSpeedAttribute())
 		.AddUObject(this, &ThisClass::OnMovementSpeedChanged);
+	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Player_Status_Blocking)
+		.AddUObject(this, &ThisClass::OnBlockingTagChanged);
 	ResetWalkSpeedBase();
 }
 
@@ -183,6 +187,75 @@ void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 		Scale *= WarriorStaminaMath::BlockingSpeedScale;
 	}
 	GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeedBase * Scale;
+}
+
+namespace
+{
+	constexpr float ParryWindowSeconds = 0.25f;
+	constexpr float ParryMana = 15.f;
+	constexpr float ParryStaggerSeconds = 1.2f;
+	constexpr float MinBlockStaminaCost = 5.f;
+	constexpr float GuardBreakSeconds = 1.f;
+
+	// 상태 태그를 잠깐 붙이는 효과라 에셋 대신 코드로 만든다
+	void ApplyTimedStatus(UAbilitySystemComponent& ASC, const FGameplayTag& StatusTag, float Seconds)
+	{
+		UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage());
+		Effect->DurationPolicy = EGameplayEffectDurationType::HasDuration;
+		Effect->DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(Seconds));
+		FInheritedTagContainer GrantedTags;
+		GrantedTags.Added.AddTag(StatusTag);
+		Effect->FindOrAddComponent<UTargetTagsGameplayEffectComponent>().SetAndApplyTargetTagChanges(GrantedTags);
+		ASC.ApplyGameplayEffectToSelf(Effect, 1.f, ASC.MakeEffectContext());
+	}
+
+	void SendHitReact(AActor* Target, AActor* Instigator)
+	{
+		FGameplayEventData Data;
+		Data.Instigator = Instigator;
+		Data.Target = Target;
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Target, WarriorGameplayTags::Shared_Event_HitReact, Data);
+	}
+}
+
+EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage)
+{
+	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
+	if (GetWorld()->GetTimeSeconds() - BlockStartTime <= ParryWindowSeconds)
+	{
+		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()) + ParryMana;
+		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentManaAttribute(),
+			FMath::Min(Mana, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxManaAttribute())));
+		if (UAbilitySystemComponent* AttackerASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Attacker))
+		{
+			ApplyTimedStatus(*AttackerASC, WarriorGameplayTags::Enemy_Status_Staggered, ParryStaggerSeconds);
+			SendHitReact(Attacker, this);
+		}
+		return EWarriorBlockResult::Parried;
+	}
+
+	const float ShieldDefense = HeroEquipmentComponent->GetSlotStat(WarriorGameplayTags::Item_Slot_Shield, WarriorGameplayTags::Stat_DefensePower);
+	const float Cost = FMath::Max(MinBlockStaminaCost, StaminaDamage - ShieldDefense);
+	const float Remaining = FMath::Max(0.f, ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentStaminaAttribute()) - Cost);
+	ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Remaining);
+	if (Remaining > 0.f)
+	{
+		return EWarriorBlockResult::Blocked;
+	}
+
+	const FGameplayTagContainer BlockAbilityTags(WarriorGameplayTags::Player_Ability_Block);
+	ASC->CancelAbilities(&BlockAbilityTags);
+	ApplyTimedStatus(*ASC, WarriorGameplayTags::Player_Status_GuardBroken, GuardBreakSeconds);
+	SendHitReact(this, Attacker);
+	return EWarriorBlockResult::GuardBroken;
+}
+
+void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (NewCount > 0)
+	{
+		BlockStartTime = GetWorld()->GetTimeSeconds();
+	}
 }
 
 void AWarriorHeroCharacter::OnMovementSpeedChanged(const FOnAttributeChangeData& Data)

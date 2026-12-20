@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Characters/WarriorBaseCharacter.h"
 #include "GameplayTagContainer.h"
+#include "WarriorTypes/WarriorEnumTypes.h"
 #include "WarriorHeroCharacter.generated.h"
 
 class USpringArmComponent;
@@ -50,6 +51,9 @@ public:
 	/** 기준 속도 × 장비 배율 × 달리기·막기 배율. 달리기나 막기 상태가 바뀌면 다시 부른다. */
 	void RefreshMaxWalkSpeed();
 
+	/** 막기가 유효한 공격마다 부른다. 패링이면 비용 없이 적을 경직시키고 마나를 채운다. */
+	EWarriorBlockResult ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage);
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
@@ -75,6 +79,10 @@ private:
 
 	FTimerHandle HitFlashTimerHandle;
 	void OnMovementSpeedChanged(const FOnAttributeChangeData& Data);
+	void OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount);
+
+	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각 */
+	float BlockStartTime = -1000.f;
 
 #pragma region Components
 

@@ -3,6 +3,7 @@
 #include "WarriorGameplayTags.h"
 #include "WarriorFunctionLibrary.h"
 #include "Characters/WarriorEnemyCharacter.h"
+#include "Characters/WarriorHeroCharacter.h"
 #include "Components/BoxComponent.h"
 
 #include "WarriorDebugHelper.h"
@@ -32,6 +33,11 @@ void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 
 	if (bIsValidBlock)
 	{
+		if (AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(HitActor))
+		{
+			const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(GetOwningPawn());
+			Hero->ReceiveBlockedAttack(GetOwningPawn(), Enemy ? Enemy->GetBlockStaminaDamage() : 20.f);
+		}
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 			HitActor,
 			WarriorGameplayTags::Player_Event_SuccessfulBlock,

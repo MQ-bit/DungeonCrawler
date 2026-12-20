@@ -1,6 +1,14 @@
 #pragma once
 
 UENUM()
+enum class EWarriorBlockResult : uint8
+{
+	Blocked,
+	Parried,
+	GuardBroken
+};
+
+UENUM()
 enum class EWarriorConfirmType : uint8
 {
 	Yes,

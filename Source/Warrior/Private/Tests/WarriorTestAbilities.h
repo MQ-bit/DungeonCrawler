@@ -17,3 +17,18 @@ public:
 		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Shared_Ability_HitReact));
 	}
 };
+
+/** 자동 테스트 전용: 켜져 있는 동안 막기 상태 태그를 붙이는 막기 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestBlockAbility : public UGameplayAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestBlockAbility()
+	{
+		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Block));
+		ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Blocking);
+		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	}
+};

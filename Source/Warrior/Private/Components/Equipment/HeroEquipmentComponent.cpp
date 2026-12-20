@@ -196,6 +196,25 @@ bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 	return true;
 }
 
+float UHeroEquipmentComponent::GetSlotStat(FGameplayTag SlotTag, FGameplayTag StatTag) const
+{
+	const FWarriorItemInstance* Item = EquippedItems.Find(SlotTag);
+	const UWarriorItemDefinition* Definition = Item ? FindEquippableDefinition(*Item) : nullptr;
+	if (!Definition)
+	{
+		return 0.f;
+	}
+	float Total = Definition->BaseStats.FindRef(StatTag);
+	for (const FWarriorItemAffix& Affix : Item->Affixes)
+	{
+		if (Affix.StatTag == StatTag)
+		{
+			Total += Affix.Value;
+		}
+	}
+	return Total;
+}
+
 TArray<FWarriorItemInstance> UHeroEquipmentComponent::GetEquippedItems() const
 {
 	TArray<FWarriorItemInstance> Items;

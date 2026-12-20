@@ -7,6 +7,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "WarriorFunctionLibrary.h"
 #include "WarriorGameplayTags.h"
+#include "Characters/WarriorHeroCharacter.h"
 #include "AbilitySystemBlueprintLibrary.h"
 
 #include "WarriorDebugHelper.h"
@@ -80,6 +81,10 @@ void AWarriorProjectileBase::OnProjectileHit(UPrimitiveComponent* HitComponent, 
 
 	if (bIsValidBlock)
 	{
+		if (AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(HitPawn))
+		{
+			Hero->ReceiveBlockedAttack(this, BlockStaminaDamage);
+		}
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 			HitPawn,
 			WarriorGameplayTags::Player_Event_SuccessfulBlock,

@@ -37,6 +37,9 @@ public:
 
 	TArray<FWarriorItemInstance> GetEquippedItems() const;
 
+	/** 그 부위에 입은 아이템의 기본 능력치와 접사 합. 없으면 0 */
+	float GetSlotStat(FGameplayTag SlotTag, FGameplayTag StatTag) const;
+
 protected:
 	virtual void BeginPlay() override;
 

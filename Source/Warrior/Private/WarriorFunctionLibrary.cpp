@@ -135,13 +135,10 @@ bool UWarriorFunctionLibrary::IsValidBlock(AActor* InAttacker, AActor* InDefende
 {
     check(InAttacker && InDefender);
 
-    const float DotResult = FVector::DotProduct(InAttacker->GetActorForwardVector(), InDefender->GetActorForwardVector());
-
-    /*const FString DebugString = FString::Printf(TEXT("Dot Result: %f %s"), DotResult, DotResult < -0.1f ? TEXT("Valid Block") : TEXT("InvalidBlock"));
-
-    Debug::Print(DebugString, DotResult < -0.1f ? FColor::Green : FColor::Red);*/
-
-    return DotResult < -0.1f;
+    // 공격자가 바라보는 방향이 아니라 서 있는 위치로 본다: 수비자 정면 좌우 60도 안이면 막힌다
+    const FVector ToAttacker = (InAttacker->GetActorLocation() - InDefender->GetActorLocation()).GetSafeNormal2D();
+    const FVector Forward = InDefender->GetActorForwardVector().GetSafeNormal2D();
+    return FVector::DotProduct(Forward, ToAttacker) >= FMath::Cos(FMath::DegreesToRadians(60.f));
 }
 
 bool UWarriorFunctionLibrary::ApplyGameplayEffectSpecHandleToTargetActor(AActor* InInstigator, AActor* InTargetActor, const FGameplayEffectSpecHandle& InSpecHandle)
