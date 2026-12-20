@@ -12,3 +12,9 @@ TArray<FGameplayAbilitySpecHandle> AWarriorHeroWeapon::GetGrantedAbilitySpecHand
 {
 	return GrantedAbilitySpecHandles;
 }
+
+void AWarriorHeroWeapon::AttachToHolster(USceneComponent* HolsterParent)
+{
+	AttachToComponent(HolsterParent, FAttachmentTransformRules::SnapToTargetNotIncludingScale, HeroWeaponData.HolsteredSocketName);
+	GetRootComponent()->SetRelativeLocationAndRotation(HeroWeaponData.HolsteredOffset.GetLocation(), HeroWeaponData.HolsteredOffset.GetRotation());
+}

@@ -313,7 +313,7 @@ AWarriorHeroWeapon* UHeroEquipmentComponent::SpawnHolsteredWeapon(const UWarrior
 	AWarriorHeroWeapon* Weapon = GetWorld()->SpawnActor<AWarriorHeroWeapon>(WeaponClass, SpawnParams);
 	if (Weapon)
 	{
-		Weapon->AttachToComponent(Hero->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, Weapon->HeroWeaponData.HolsteredSocketName);
+		Weapon->AttachToHolster(Hero->GetMesh());
 		Weapon->ItemBaseDamage = Definition.WeaponBaseDamage;
 	}
 	return Weapon;

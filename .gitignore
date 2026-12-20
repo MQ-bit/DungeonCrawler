@@ -55,3 +55,6 @@ Content/Lighting/
 Content/__ExternalActors__/AncientTempleRuins/
 Content/__ExternalActors__/ThirdPerson/
 Content/__ExternalObjects__/ThirdPerson/
+
+# 엔진 템플릿 Manny: 믹사모 애니메이션을 주인공 골격으로 리타깃할 때만 쓴다
+Content/Characters/

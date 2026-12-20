@@ -7,6 +7,7 @@
 class UWarriorHeroLinkedAnimLayer;
 class UWarriorHeroGameplayAbility;
 class UInputMappingContext;
+class UAnimMontage;
 
 USTRUCT(BlueprintType)
 struct FWarriorHeroAbilitySet
@@ -57,7 +58,17 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly,BlueprintReadOnly)
 	TSoftObjectPtr<UTexture2D> SoftWeaponIconTexture;
 
-	// shortcut: 검과 도끼가 모두 도끼 소켓을 같이 써서 기본값으로 둔다. 쥐는 법이 다른 무기 종류가 생기면 무기 BP마다 지정
+	/** 넣어 둘 때 붙는 소켓이나 뼈. 주인공 골격은 서드파티 에셋이라 소켓을 더하지 않고 뼈 + HolsteredOffset으로 둔다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	FName HolsteredSocketName = TEXT("AxeBackSocket");
+
+	/** HolsteredSocketName 기준 무기 위치. 꺼내기 몽타주에서 손이 무기를 잡는 순간의 손 소켓 위치와 같아야 바꿔 쥘 때 튀지 않는다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FTransform HolsteredOffset;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> EquipMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> UnequipMontage;
 };

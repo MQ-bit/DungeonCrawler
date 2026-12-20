@@ -127,4 +127,23 @@ bool FWarriorWeaponUnregisterTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponHolsterOffsetTest, "DungeonCrawler.Weapon.HolsterUsesSocketAndOffset",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponHolsterOffsetTest::RunTest(const FString& Parameters)
+{
+	const FHeroTestRig Rig;
+	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("pelvis");
+	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
+
+	// 손에 쥔 상태(다른 소켓, 오프셋 없음)에서 넣어도 넣는 자리로 돌아가야 한다
+	Weapon->AttachToComponent(Rig.Hero->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("AxeRightHandSocket"));
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+
+	TestEqual(TEXT("holster socket"), Weapon->GetRootComponent()->GetAttachSocketName(), FName(TEXT("pelvis")));
+	TestTrue(TEXT("holster offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(FVector(11.f, 15.f, -15.f), 0.01f));
+	TestTrue(TEXT("holster offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(FRotator(10.f, 20.f, 30.f), 0.01f));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
