@@ -8,6 +8,8 @@
 #include "WarriorFunctionLibrary.generated.h"
 
 class UWarriorAbilitySystemComponent;
+class UAbilitySystemComponent;
+class UGameplayEffect;
 class UPawnCombatComponent;
 struct FScalableFloat;
 class UWarriorGameInstance;
@@ -50,6 +52,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Warrior|FunctionLibrary")
 	static bool IsValidBlock(AActor* InAttacker, AActor* InDefender);
+
+	/** Seconds 동안 StatusTag를 붙이는 효과. 잠깐 붙는 상태라 에셋 대신 코드로 만든다. 수정자를 더한 뒤 적용해도 된다. */
+	static UGameplayEffect* MakeTimedStatusEffect(FGameplayTag StatusTag, float Seconds);
+	static void ApplyTimedStatus(UAbilitySystemComponent& ASC, FGameplayTag StatusTag, float Seconds);
 
 	UFUNCTION(BlueprintCallable, Category = "Warrior|FunctionLibrary")
 	static bool ApplyGameplayEffectSpecHandleToTargetActor(AActor* InInstigator, AActor* InTargetActor, const FGameplayEffectSpecHandle& InSpecHandle);

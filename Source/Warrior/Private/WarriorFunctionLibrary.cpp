@@ -3,6 +3,7 @@
 
 #include "WarriorFunctionLibrary.h"
 #include "AbilitySystemBlueprintLibrary.h"
+#include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Interfaces/PawnCombatInterface.h"
 #include "GenericTeamAgentInterface.h"
@@ -139,6 +140,22 @@ bool UWarriorFunctionLibrary::IsValidBlock(AActor* InAttacker, AActor* InDefende
     const FVector ToAttacker = (InAttacker->GetActorLocation() - InDefender->GetActorLocation()).GetSafeNormal2D();
     const FVector Forward = InDefender->GetActorForwardVector().GetSafeNormal2D();
     return FVector::DotProduct(Forward, ToAttacker) >= FMath::Cos(FMath::DegreesToRadians(60.f));
+}
+
+UGameplayEffect* UWarriorFunctionLibrary::MakeTimedStatusEffect(FGameplayTag StatusTag, float Seconds)
+{
+    UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage());
+    Effect->DurationPolicy = EGameplayEffectDurationType::HasDuration;
+    Effect->DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(Seconds));
+    FInheritedTagContainer GrantedTags;
+    GrantedTags.Added.AddTag(StatusTag);
+    Effect->FindOrAddComponent<UTargetTagsGameplayEffectComponent>().SetAndApplyTargetTagChanges(GrantedTags);
+    return Effect;
+}
+
+void UWarriorFunctionLibrary::ApplyTimedStatus(UAbilitySystemComponent& ASC, FGameplayTag StatusTag, float Seconds)
+{
+    ASC.ApplyGameplayEffectToSelf(MakeTimedStatusEffect(StatusTag, Seconds), 1.f, ASC.MakeEffectContext());
 }
 
 bool UWarriorFunctionLibrary::ApplyGameplayEffectSpecHandleToTargetActor(AActor* InInstigator, AActor* InTargetActor, const FGameplayEffectSpecHandle& InSpecHandle)

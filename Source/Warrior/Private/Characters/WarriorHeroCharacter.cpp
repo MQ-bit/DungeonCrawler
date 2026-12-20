@@ -25,7 +25,7 @@
 #include "Controllers/WarriorHeroController.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemGlobals.h"
-#include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
+#include "WarriorFunctionLibrary.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
 
@@ -197,18 +197,6 @@ namespace
 	constexpr float MinBlockStaminaCost = 5.f;
 	constexpr float GuardBreakSeconds = 1.f;
 
-	// 상태 태그를 잠깐 붙이는 효과라 에셋 대신 코드로 만든다
-	void ApplyTimedStatus(UAbilitySystemComponent& ASC, const FGameplayTag& StatusTag, float Seconds)
-	{
-		UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage());
-		Effect->DurationPolicy = EGameplayEffectDurationType::HasDuration;
-		Effect->DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(Seconds));
-		FInheritedTagContainer GrantedTags;
-		GrantedTags.Added.AddTag(StatusTag);
-		Effect->FindOrAddComponent<UTargetTagsGameplayEffectComponent>().SetAndApplyTargetTagChanges(GrantedTags);
-		ASC.ApplyGameplayEffectToSelf(Effect, 1.f, ASC.MakeEffectContext());
-	}
-
 	void SendHitReact(AActor* Target, AActor* Instigator)
 	{
 		FGameplayEventData Data;
@@ -228,7 +216,7 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 			FMath::Min(Mana, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxManaAttribute())));
 		if (UAbilitySystemComponent* AttackerASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Attacker))
 		{
-			ApplyTimedStatus(*AttackerASC, WarriorGameplayTags::Enemy_Status_Staggered, ParryStaggerSeconds);
+			UWarriorFunctionLibrary::ApplyTimedStatus(*AttackerASC, WarriorGameplayTags::Enemy_Status_Staggered, ParryStaggerSeconds);
 			SendHitReact(Attacker, this);
 		}
 		return EWarriorBlockResult::Parried;
@@ -245,7 +233,7 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 
 	const FGameplayTagContainer BlockAbilityTags(WarriorGameplayTags::Player_Ability_Block);
 	ASC->CancelAbilities(&BlockAbilityTags);
-	ApplyTimedStatus(*ASC, WarriorGameplayTags::Player_Status_GuardBroken, GuardBreakSeconds);
+	UWarriorFunctionLibrary::ApplyTimedStatus(*ASC, WarriorGameplayTags::Player_Status_GuardBroken, GuardBreakSeconds);
 	SendHitReact(this, Attacker);
 	return EWarriorBlockResult::GuardBroken;
 }

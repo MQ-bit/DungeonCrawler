@@ -6,6 +6,11 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "WarriorGameplayTags.h"
 
+namespace
+{
+	constexpr float WarCryRegenScale = 1.5f;
+}
+
 UHeroStaminaComponent::UHeroStaminaComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -71,7 +76,7 @@ void UHeroStaminaComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	const bool bSprinting = IsSprinting();
 	const float Current = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentStaminaAttribute());
 	const float Next = WarriorStaminaMath::Step(Current, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxStaminaAttribute()),
-		DeltaTime, SecondsSinceSpent, bSprinting, IsSlowed(), 1.f);
+		DeltaTime, SecondsSinceSpent, bSprinting, IsSlowed(), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_WarCry) ? WarCryRegenScale : 1.f);
 	if (Next != Current)
 	{
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Next);

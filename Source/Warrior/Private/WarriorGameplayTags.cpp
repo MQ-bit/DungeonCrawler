@@ -16,6 +16,8 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_PickUp_Potion,"InputTag.PickUp.Potion");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Inventory,"InputTag.Inventory");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Sprint,"InputTag.Sprint");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Skill_1,"InputTag.Skill.1");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Skill_2,"InputTag.Skill.2");
 
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_MustBeHeld,"InputTag.MustBeHeld");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_MustBeHeld_Block,"InputTag.MustBeHeld.Block");
@@ -32,6 +34,10 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_HitPause,"Player.Ability.HitPause");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Roll,"Player.Ability.Roll");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Block,"Player.Ability.Block");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Skill_ShieldCharge,"Player.Ability.Skill.ShieldCharge");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Skill_WarCry,"Player.Ability.Skill.WarCry");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_Skill_ShieldCharge,"Player.Cooldown.Skill.ShieldCharge");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_Skill_WarCry,"Player.Cooldown.Skill.WarCry");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_TargetLock,"Player.Ability.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_PickUp_Potion,"Player.Ability.PickUp.Potion");
 
@@ -55,6 +61,8 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_TargetLock,"Player.Status.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Drinking,"Player.Status.Drinking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_GuardBroken,"Player.Status.GuardBroken");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Charging,"Player.Status.Charging");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_WarCry,"Player.Status.WarCry");
 
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Light,"Player.SetByCaller.AttackType.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Heavy,"Player.SetByCaller.AttackType.Heavy");
@@ -85,6 +93,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Event_SpawnProjectile,"Shared.Event.SpawnProjectile");
 
 	UE_DEFINE_GAMEPLAY_TAG(Shared_SetByCaller_BaseDamage,"Shared.SetByCaller.BaseDamage");
+	UE_DEFINE_GAMEPLAY_TAG(Shared_SetByCaller_Duration,"Shared.SetByCaller.Duration");
 
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_Dead,"Shared.Status.Dead");
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Status_HitReact_Front,"Shared.Status.HitReact.Front");

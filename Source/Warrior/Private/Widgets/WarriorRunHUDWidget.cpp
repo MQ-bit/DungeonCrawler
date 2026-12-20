@@ -1,6 +1,10 @@
 #include "Widgets/WarriorRunHUDWidget.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
+#include "AbilitySystem/Abilities/HeroGameplayAbility_Skill.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "WarriorGameplayTags.h"
 #include "Blueprint/WidgetTree.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
@@ -70,6 +74,14 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	};
 	StaminaBar = AddBar(FLinearColor(0.2f, 0.8f, 0.2f));
 	ManaBar = AddBar(FLinearColor(0.2f, 0.4f, 1.f));
+
+	UHorizontalBox* SkillRow = Tree.ConstructWidget<UHorizontalBox>();
+	ResourceBox->AddChildToVerticalBox(SkillRow);
+	for (TObjectPtr<UTextBlock>& SkillText : SkillCostTexts)
+	{
+		SkillText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
+		SkillRow->AddChildToHorizontalBox(SkillText)->SetPadding(FMargin(0.f, 0.f, 16.f, 0.f));
+	}
 }
 
 void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -88,6 +100,20 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		};
 		StaminaBar->SetPercent(Ratio(UWarriorAttributeSet::GetCurrentStaminaAttribute(), UWarriorAttributeSet::GetMaxStaminaAttribute()));
 		ManaBar->SetPercent(Ratio(UWarriorAttributeSet::GetCurrentManaAttribute(), UWarriorAttributeSet::GetMaxManaAttribute()));
+
+		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute());
+		for (const FGameplayAbilitySpec& Spec : ASC->GetActivatableAbilities())
+		{
+			const UHeroGameplayAbility_Skill* Skill = Cast<UHeroGameplayAbility_Skill>(Spec.Ability);
+			const bool bFirst = Spec.GetDynamicSpecSourceTags().HasTagExact(WarriorGameplayTags::InputTag_Skill_1);
+			if (!Skill || (!bFirst && !Spec.GetDynamicSpecSourceTags().HasTagExact(WarriorGameplayTags::InputTag_Skill_2)))
+			{
+				continue;
+			}
+			UTextBlock* SkillText = SkillCostTexts[bFirst ? 0 : 1];
+			SkillText->SetText(FText::Format(INVTEXT("{0} {1}"), bFirst ? INVTEXT("Q") : INVTEXT("R"), FMath::RoundToInt(Skill->GetManaCost())));
+			SkillText->SetColorAndOpacity(Mana >= Skill->GetManaCost() ? FLinearColor::White : FLinearColor(0.35f, 0.35f, 0.35f));
+		}
 	}
 
 	float Progress = 0.f;

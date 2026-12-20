@@ -20,9 +20,11 @@ void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 	bool bIsValidBlock = false;
 
 	const bool bIsPlayerBlocking = UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitActor,WarriorGameplayTags::Player_Status_Blocking);
+	// 방패 돌진 중에는 정면 공격을 비용 없이 막는다
+	const bool bIsPlayerCharging = UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitActor, WarriorGameplayTags::Player_Status_Charging);
 	const bool bIsMyAttackUnblockable = UWarriorFunctionLibrary::NativeDoesActorHaveTag(GetOwningPawn(),WarriorGameplayTags::Enemy_Status_Unbloackable);
 
-	if (bIsPlayerBlocking && !bIsMyAttackUnblockable)
+	if ((bIsPlayerBlocking || bIsPlayerCharging) && !bIsMyAttackUnblockable)
 	{
 		bIsValidBlock = UWarriorFunctionLibrary::IsValidBlock(GetOwningPawn(),HitActor);
 	}
@@ -33,7 +35,8 @@ void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 
 	if (bIsValidBlock)
 	{
-		if (AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(HitActor))
+		AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(HitActor);
+		if (Hero && bIsPlayerBlocking)
 		{
 			const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(GetOwningPawn());
 			Hero->ReceiveBlockedAttack(GetOwningPawn(), Enemy ? Enemy->GetBlockStaminaDamage() : 20.f);
