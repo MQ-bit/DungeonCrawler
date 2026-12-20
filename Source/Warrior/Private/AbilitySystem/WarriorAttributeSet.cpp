@@ -15,8 +15,6 @@ UWarriorAttributeSet::UWarriorAttributeSet()
 {
 	InitCurrentHealth(1.f);
 	InitMaxHealth(1.f);
-	InitCurrentRage(1.f);
-	InitMaxRage(1.f);
 	InitAttackPower(1.f);
 	InitDefensePower(1.f);
 	InitMovementSpeed(1.f);
@@ -91,40 +89,6 @@ void UWarriorAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCal
 		SetCurrentHealth(NewCurrentHealth);
 
 		PawnUIComponent->OnCurrentHealthChanged.Broadcast(MaxHealthValue > 0.f ? GetCurrentHealth() / MaxHealthValue : 0.f);
-	}
-
-	if (Data.EvaluatedData.Attribute == GetCurrentRageAttribute())
-	{
-		const float NewCurrentRage = FMath::Clamp(GetCurrentRage(), 0.f, GetMaxRage());
-		const float MaxRageForUI = GetMaxRage();
-
-		SetCurrentRage(NewCurrentRage);
-
-		const float CurrentRageValue = GetCurrentRage();
-		const float MaxRageValue = GetMaxRage();
-		const bool bIsRageFull = FMath::IsNearlyEqual(CurrentRageValue, MaxRageValue, KINDA_SMALL_NUMBER);
-		const bool bIsRageEmpty = FMath::IsNearlyZero(CurrentRageValue, KINDA_SMALL_NUMBER);
-
-		if (bIsRageFull)
-		{
-			UWarriorFunctionLibrary::AddGameplayTagToActorIfNone(Data.Target.GetAvatarActor(),WarriorGameplayTags::Player_Status_Rage_Full);
-			UWarriorFunctionLibrary::RemoveGameplayTagFromActorIfFound(Data.Target.GetAvatarActor(),WarriorGameplayTags::Player_Status_Rage_None);
-		}
-		else if (bIsRageEmpty)
-		{
-			UWarriorFunctionLibrary::AddGameplayTagToActorIfNone(Data.Target.GetAvatarActor(),WarriorGameplayTags::Player_Status_Rage_None);
-			UWarriorFunctionLibrary::RemoveGameplayTagFromActorIfFound(Data.Target.GetAvatarActor(),WarriorGameplayTags::Player_Status_Rage_Full);
-		}
-		else
-		{
-			UWarriorFunctionLibrary::RemoveGameplayTagFromActorIfFound(Data.Target.GetAvatarActor(),WarriorGameplayTags::Player_Status_Rage_Full);
-			UWarriorFunctionLibrary::RemoveGameplayTagFromActorIfFound(Data.Target.GetAvatarActor(),WarriorGameplayTags::Player_Status_Rage_None);
-		}
-
-		if (UHeroUIComponent* HeroUIComponent = CachedPawnUIInterface->GetHeroUIComponent())
-		{
-			HeroUIComponent->OnCurrentRageChanged.Broadcast(MaxRageForUI > 0.f ? GetCurrentRage() / MaxRageForUI : 0.f);
-		}
 	}
 
 	if (Data.EvaluatedData.Attribute == GetDamageTakenAttribute())

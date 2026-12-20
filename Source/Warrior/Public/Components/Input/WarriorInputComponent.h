@@ -43,7 +43,9 @@ inline void UWarriorInputComponent::BindAbilityInputAction(const UDataAsset_Inpu
 	{
 		if (!AbilityInputActionConfig.IsValid()) continue;
 
-		BindAction(AbilityInputActionConfig.InputAction, ETriggerEvent::Started, ContextObject, InputPressedFunc, AbilityInputActionConfig.InputTag);
+		// 탭·홀드처럼 트리거가 달린 액션은 조건을 채운 순간(Triggered)에 눌린 것으로 친다
+		const ETriggerEvent PressEvent = AbilityInputActionConfig.InputAction->Triggers.IsEmpty() ? ETriggerEvent::Started : ETriggerEvent::Triggered;
+		BindAction(AbilityInputActionConfig.InputAction, PressEvent, ContextObject, InputPressedFunc, AbilityInputActionConfig.InputTag);
 		BindAction(AbilityInputActionConfig.InputAction, ETriggerEvent::Completed, ContextObject, InputRelasedFunc, AbilityInputActionConfig.InputTag);
 	}
 }

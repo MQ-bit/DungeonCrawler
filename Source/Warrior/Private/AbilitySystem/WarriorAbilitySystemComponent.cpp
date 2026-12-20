@@ -134,8 +134,6 @@ float UWarriorAbilitySystemComponent::GetAttackMontagePlayRate(const FGameplayTa
 const FGameplayTagContainer& UWarriorAbilitySystemComponent::GetAttackAbilityTags()
 {
 	static const FGameplayTagContainer AttackAbilityTags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
-		WarriorGameplayTags::Player_Ability_Attack,
-		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Light,
-		WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Heavy});
+		WarriorGameplayTags::Player_Ability_Attack});
 	return AttackAbilityTags;
 }

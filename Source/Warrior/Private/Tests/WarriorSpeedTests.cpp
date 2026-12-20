@@ -55,7 +55,7 @@ bool FWarriorAttackSpeedRateTest::RunTest(const FString& Parameters)
 	SetHeroBase(Rig, UWarriorAttributeSet::GetAttackSpeedAttribute(), 1.5f);
 
 	TestEqual(TEXT("Light attack"), ASC->GetAttackMontagePlayRate(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Attack_Light_Axe), 1.f), 1.5f, KINDA_SMALL_NUMBER);
-	TestEqual(TEXT("Weapon special keeps its own rate"), ASC->GetAttackMontagePlayRate(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_SpecialWeaponAbility_Heavy), 2.f), 3.f, KINDA_SMALL_NUMBER);
+	TestEqual(TEXT("Heavy attack keeps its own rate"), ASC->GetAttackMontagePlayRate(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Attack_Heavy_Axe), 2.f), 3.f, KINDA_SMALL_NUMBER);
 	TestEqual(TEXT("Roll is not an attack"), ASC->GetAttackMontagePlayRate(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Roll), 1.f), 1.f, KINDA_SMALL_NUMBER);
 	return true;
 }

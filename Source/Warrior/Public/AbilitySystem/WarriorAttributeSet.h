@@ -38,14 +38,6 @@ public:
 	FGameplayAttributeData MaxHealth;
 	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, MaxHealth)
 
-		UPROPERTY(BlueprintReadOnly, Category = "Rage")
-	FGameplayAttributeData CurrentRage;
-	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, CurrentRage)
-
-		UPROPERTY(BlueprintReadOnly, Category = "Rage")
-	FGameplayAttributeData MaxRage;
-	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, MaxRage)
-
 		UPROPERTY(BlueprintReadOnly, Category = "Damage")
 	FGameplayAttributeData AttackPower;
 	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, AttackPower)
