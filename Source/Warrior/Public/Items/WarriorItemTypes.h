@@ -7,6 +7,13 @@
 #include "WarriorItemTypes.generated.h"
 
 UENUM(BlueprintType)
+enum class EWarriorPotionType : uint8
+{
+	Health,
+	Mana
+};
+
+UENUM(BlueprintType)
 enum class EWarriorItemRarity : uint8
 {
 	Common,

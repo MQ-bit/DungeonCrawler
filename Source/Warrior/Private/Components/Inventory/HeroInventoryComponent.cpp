@@ -214,3 +214,37 @@ bool UHeroInventoryComponent::RemoveFromBag(const FGuid& ItemId, FWarriorItemIns
 	BagItems.RemoveAt(Index);
 	return true;
 }
+
+bool UHeroInventoryComponent::AddPotion(EWarriorPotionType Type)
+{
+	int32& Count = Potions.FindOrAdd(Type);
+	if (Count >= MaxPotionsPerType)
+	{
+		return false;
+	}
+	++Count;
+	OnInventoryChanged.Broadcast();
+	return true;
+}
+
+bool UHeroInventoryComponent::RemovePotion(EWarriorPotionType Type)
+{
+	int32* Count = Potions.Find(Type);
+	if (!Count || *Count <= 0)
+	{
+		return false;
+	}
+	--*Count;
+	OnInventoryChanged.Broadcast();
+	return true;
+}
+
+void UHeroInventoryComponent::SetPotions(const TMap<EWarriorPotionType, int32>& InPotions)
+{
+	Potions.Reset();
+	for (const TPair<EWarriorPotionType, int32>& Pair : InPotions)
+	{
+		Potions.Add(Pair.Key, FMath::Clamp(Pair.Value, 0, MaxPotionsPerType));
+	}
+	OnInventoryChanged.Broadcast();
+}

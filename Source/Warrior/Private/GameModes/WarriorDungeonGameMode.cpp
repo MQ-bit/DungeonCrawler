@@ -93,6 +93,7 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 			Hero->GetHeroInventoryComponent()->AddToBag(Item);
 		}
 	}
+	Hero->GetHeroInventoryComponent()->SetPotions(GameInstance->GetStash()->TakePotionsForRun(UHeroInventoryComponent::MaxPotionsPerType));
 
 	Hero->GetWarriorAbilitySystemComponent()->RegisterGameplayTagEvent(WarriorGameplayTags::Shared_Status_Dead, EGameplayTagEventType::NewOrRemoved)
 		.AddUObject(this, &ThisClass::HandleHeroDeadTagChanged);
@@ -151,7 +152,7 @@ void AWarriorDungeonGameMode::FinishRun(bool bExtracted)
 
 	if (UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>())
 	{
-		GameInstance->GetStash()->CompleteRun(bExtracted, Carried);
+		GameInstance->GetStash()->CompleteRun(bExtracted, Carried, Hero ? Hero->GetHeroInventoryComponent()->GetPotions() : TMap<EWarriorPotionType, int32>());
 	}
 	SetZonesActive(false);
 	SetRunState(bExtracted ? EWarriorRunState::Extracted : EWarriorRunState::Died);

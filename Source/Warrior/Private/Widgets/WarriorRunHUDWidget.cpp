@@ -82,6 +82,8 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 		SkillText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
 		SkillRow->AddChildToHorizontalBox(SkillText)->SetPadding(FMargin(0.f, 0.f, 16.f, 0.f));
 	}
+	PotionText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
+	ResourceBox->AddChildToVerticalBox(PotionText);
 }
 
 void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -90,7 +92,10 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 
 	if (const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>())
 	{
-		BagText->SetText(FText::Format(INVTEXT("가방 {0}"), Hero->GetHeroInventoryComponent()->GetBagItems().Num()));
+		const UHeroInventoryComponent* Inventory = Hero->GetHeroInventoryComponent();
+		BagText->SetText(FText::Format(INVTEXT("가방 {0}"), Inventory->GetBagItems().Num()));
+		PotionText->SetText(FText::Format(INVTEXT("2 체력 ×{0}   3 마나 ×{1}"),
+			Inventory->GetPotionCount(EWarriorPotionType::Health), Inventory->GetPotionCount(EWarriorPotionType::Mana)));
 
 		const UAbilitySystemComponent* ASC = Hero->GetAbilitySystemComponent();
 		const auto Ratio = [ASC](const FGameplayAttribute& Current, const FGameplayAttribute& Max)

@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Abilities/GameplayAbility.h"
+#include "AbilitySystem/GE_HeroPotions.h"
+#include "AbilitySystem/Abilities/HeroGameplayAbility_DrinkPotion.h"
 #include "WarriorGameplayTags.h"
 #include "WarriorTestAbilities.generated.h"
 
@@ -30,5 +32,19 @@ public:
 		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Block));
 		ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Blocking);
 		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	}
+};
+
+/** 자동 테스트 전용: 마나 포션을 마시는 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestDrinkManaAbility : public UHeroGameplayAbility_DrinkPotion
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestDrinkManaAbility()
+	{
+		PotionType = EWarriorPotionType::Mana;
+		PotionEffect = UGE_PotionMana::StaticClass();
 	}
 };

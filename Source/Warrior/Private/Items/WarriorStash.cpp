@@ -19,6 +19,7 @@ void UWarriorStash::LoadFromSlot(const FString& InSlotName)
 	const UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(SlotName);
 	Items = Save->StashItems;
 	Gold = Save->Gold;
+	Potions = Save->StashPotions;
 }
 
 bool UWarriorStash::Save() const
@@ -31,6 +32,7 @@ bool UWarriorStash::Save() const
 	UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(SlotName);
 	Save->StashItems = Items;
 	Save->Gold = Gold;
+	Save->StashPotions = Potions;
 	return UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
 }
 
@@ -55,7 +57,7 @@ TArray<FWarriorItemInstance> UWarriorStash::TakeItemsForRun(TConstArrayView<FGui
 	return Taken;
 }
 
-void UWarriorStash::CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems)
+void UWarriorStash::CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems, const TMap<EWarriorPotionType, int32>& CarriedPotions)
 {
 	if (!bExtracted)
 	{
@@ -68,7 +70,7 @@ void UWarriorStash::CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemIns
 			Items.Add(Item);
 		}
 	}
-	Save();
+	AddPotions(CarriedPotions);
 }
 
 bool UWarriorStash::SellItem(const FGuid& ItemId)
@@ -93,4 +95,26 @@ int32 UWarriorStash::GetSellPrice(EWarriorItemRarity Rarity)
 	case EWarriorItemRarity::Epic:     return 150;
 	default:                           return 10;
 	}
+}
+
+TMap<EWarriorPotionType, int32> UWarriorStash::TakePotionsForRun(int32 MaxPerType)
+{
+	TMap<EWarriorPotionType, int32> Taken;
+	for (TPair<EWarriorPotionType, int32>& Pair : Potions)
+	{
+		const int32 Count = FMath::Min(Pair.Value, MaxPerType);
+		Taken.Add(Pair.Key, Count);
+		Pair.Value -= Count;
+	}
+	Save();
+	return Taken;
+}
+
+void UWarriorStash::AddPotions(const TMap<EWarriorPotionType, int32>& InPotions)
+{
+	for (const TPair<EWarriorPotionType, int32>& Pair : InPotions)
+	{
+		Potions.FindOrAdd(Pair.Key) += FMath::Max(Pair.Value, 0);
+	}
+	Save();
 }

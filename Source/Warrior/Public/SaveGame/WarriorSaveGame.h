@@ -26,6 +26,9 @@ public:
 	UPROPERTY(SaveGame)
 	int32 Gold = 0;
 
+	UPROPERTY(SaveGame)
+	TMap<EWarriorPotionType, int32> StashPotions;
+
 	static FString GetDefaultSlotName();
 
 	/** 슬롯에 세이브가 없거나 읽지 못하면 새 세이브를 돌려준다. */

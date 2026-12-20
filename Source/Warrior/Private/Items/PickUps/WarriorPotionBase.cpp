@@ -6,18 +6,8 @@
 #include "WarriorGameplayTags.h"
 
 
-void AWarriorPotionBase::Consume(UWarriorAbilitySystemComponent* AbilitySystemComponent, int32 ApplyLevel)
-{	
-	check(PotionGameplayEffectClass);
-
-	UGameplayEffect* EffectCDO = PotionGameplayEffectClass->GetDefaultObject<UGameplayEffect>();
-	
-	AbilitySystemComponent->ApplyGameplayEffectToSelf(
-		EffectCDO,
-		ApplyLevel,
-		AbilitySystemComponent->MakeEffectContext()
-	);
-
+void AWarriorPotionBase::Collect()
+{
 	BP_OnPotionConsumed();
 }
 

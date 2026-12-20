@@ -18,6 +18,8 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Sprint,"InputTag.Sprint");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Skill_1,"InputTag.Skill.1");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Skill_2,"InputTag.Skill.2");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_DrinkPotion_Health,"InputTag.DrinkPotion.Health");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_DrinkPotion_Mana,"InputTag.DrinkPotion.Mana");
 
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_MustBeHeld,"InputTag.MustBeHeld");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_MustBeHeld_Block,"InputTag.MustBeHeld.Block");

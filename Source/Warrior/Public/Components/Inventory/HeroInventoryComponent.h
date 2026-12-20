@@ -50,6 +50,16 @@ public:
 	/** 입은 장비 다음에 가방 */
 	TArray<FWarriorItemInstance> GetCarriedItems() const;
 
+	static constexpr int32 MaxPotionsPerType = 3;
+
+	int32 GetPotionCount(EWarriorPotionType Type) const { return Potions.FindRef(Type); }
+	/** 허리띠가 가득이면 false */
+	bool AddPotion(EWarriorPotionType Type);
+	bool RemovePotion(EWarriorPotionType Type);
+	const TMap<EWarriorPotionType, int32>& GetPotions() const { return Potions; }
+	/** 종류별 최대로 자른다. */
+	void SetPotions(const TMap<EWarriorPotionType, int32>& InPotions);
+
 private:
 	UHeroEquipmentComponent* GetEquipment() const;
 	bool EquipAndTakePrevious(const FWarriorItemInstance& Item, TOptional<FWarriorItemInstance>& OutPrevious) const;
@@ -57,6 +67,8 @@ private:
 
 	UPROPERTY()
 	TArray<FWarriorItemInstance> BagItems;
+
+	TMap<EWarriorPotionType, int32> Potions;
 
 	TArray<TWeakObjectPtr<AWarriorItemPickup>> NearbyPickups;
 };

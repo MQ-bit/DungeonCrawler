@@ -27,7 +27,13 @@ public:
 	TArray<FWarriorItemInstance> TakeItemsForRun(TConstArrayView<FGuid> ItemIds);
 
 	/** 탈출이면 기본 장비와 무효 아이템을 뺀 나머지를 넣고 저장한다. 사망이면 바꿀 것이 없다. */
-	void CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems);
+	void CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems, const TMap<EWarriorPotionType, int32>& CarriedPotions = {});
+
+	int32 GetPotionCount(EWarriorPotionType Type) const { return Potions.FindRef(Type); }
+	/** 종류마다 MaxPerType까지 창고에서 빼고 저장한다. */
+	TMap<EWarriorPotionType, int32> TakePotionsForRun(int32 MaxPerType);
+	/** 더하고 저장한다. */
+	void AddPotions(const TMap<EWarriorPotionType, int32>& InPotions);
 
 	bool SellItem(const FGuid& ItemId);
 
@@ -43,4 +49,6 @@ private:
 	TArray<FWarriorItemInstance> Items;
 
 	int32 Gold = 0;
+
+	TMap<EWarriorPotionType, int32> Potions;
 };

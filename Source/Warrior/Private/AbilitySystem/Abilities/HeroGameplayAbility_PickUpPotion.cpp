@@ -4,6 +4,7 @@
 #include "AbilitySystem/Abilities/HeroGameplayAbility_PickUpPotion.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/UI/HeroUIComponent.h"
 #include "Items/PickUps/WarriorPotionBase.h"
 
@@ -63,11 +64,13 @@ void UHeroGameplayAbility_PickUpPotion::ConsumePotion()
 		return;
 	}
 
+	UHeroInventoryComponent* Belt = GetHeroCharacterFromActorInfo()->GetHeroInventoryComponent();
 	for (AWarriorPotionBase* Potion : CollectedPotion)
 	{
-		if (Potion)
+		// 허리띠가 가득 찬 종류는 바닥에 남긴다
+		if (Potion && Belt->AddPotion(Potion->GetPotionType()))
 		{
-			Potion->Consume(GetWarriorAbilitySystemComponentFromActorInfo(),GetAbilityLevel());
+			Potion->Collect();
 		}
 	}
 }

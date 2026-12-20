@@ -4,10 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "Items/PickUps/WarriorPickUpBase.h"
+#include "Items/WarriorItemTypes.h"
 #include "WarriorPotionBase.generated.h"
 
-class UWarriorAbilitySystemComponent;
-class UGameplayEffect;
 
 /**
  * 
@@ -18,7 +17,10 @@ class WARRIOR_API AWarriorPotionBase : public AWarriorPickUpBase
 	GENERATED_BODY()
 
 	public:
-	void Consume(UWarriorAbilitySystemComponent* AbilitySystemComponent,int32 ApplyLevel);	
+	EWarriorPotionType GetPotionType() const { return PotionType; }
+
+	/** 허리띠에 들어갔을 때 부른다. */
+	void Collect();
 
 	protected:
 	virtual void OnPickUpCollisionSphereBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult) override;
@@ -27,6 +29,6 @@ class WARRIOR_API AWarriorPotionBase : public AWarriorPickUpBase
 	void BP_OnPotionConsumed();
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<UGameplayEffect> PotionGameplayEffectClass;
+	EWarriorPotionType PotionType = EWarriorPotionType::Health;
 
 };
