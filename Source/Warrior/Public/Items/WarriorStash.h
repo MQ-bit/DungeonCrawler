@@ -43,7 +43,7 @@ public:
 
 	static int32 GetSellPrice(EWarriorItemRarity Rarity);
 
-	/** 판마다 새로 주는 기본 장비(검, 방패). 창고와 탈출 결과에 들어가지 않는다. */
+	/** 판마다 새로 주는 기본 장비(도끼, 방패). 창고와 탈출 결과에 들어가지 않는다. */
 	static TConstArrayView<FPrimaryAssetId> GetStarterItemIds();
 
 private:

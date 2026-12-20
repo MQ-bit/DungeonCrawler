@@ -178,4 +178,26 @@ bool FWarriorWeaponScabbardStaysTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponDrawnOnVisibleHandTest, "DungeonCrawler.Weapon.DrawnWeaponFollowsVisibleHand",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponDrawnOnVisibleHandTest::RunTest(const FString& Parameters)
+{
+	const FHeroTestRig Rig;
+	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+
+	// 강의 메시는 숨어 있으므로 꺼낸 무기는 보이는 Dark Knight 손뼈를 따라야 주먹과 맞는다
+	Rig.Hero->AttachWeaponToHand(Weapon);
+
+	TestTrue(TEXT("parent is the visible leader mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
+	TestEqual(TEXT("hand bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Rig.Hero->WeaponHandBone);
+	TestTrue(TEXT("hand offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Rig.Hero->WeaponHandOffset.GetLocation(), 0.01f));
+	TestTrue(TEXT("hand offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(Rig.Hero->WeaponHandOffset.Rotator(), 0.01f));
+
+	// 다시 넣으면 숨은 메시의 넣는 자리로 돌아간다
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+	TestTrue(TEXT("holstered parent is the body"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetMesh());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

@@ -314,6 +314,16 @@ void AWarriorHeroCharacter::BeginPlay()
 
 }
 
+void AWarriorHeroCharacter::AttachWeaponToHand(AActor* Weapon)
+{
+	if (!Weapon)
+	{
+		return;
+	}
+	Weapon->AttachToComponent(AppearanceLeaderMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, WeaponHandBone);
+	Weapon->GetRootComponent()->SetRelativeLocationAndRotation(WeaponHandOffset.GetLocation(), WeaponHandOffset.GetRotation());
+}
+
 void AWarriorHeroCharacter::SetShieldOnBack(bool bOnBack)
 {
 	bShieldOnBack = bOnBack;
