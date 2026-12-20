@@ -15,7 +15,7 @@
 
 namespace
 {
-	constexpr float ChargeFlinchSeconds = 1.5f;
+	constexpr float ChargeFlinchSeconds = 1.f;
 	constexpr float SweepInterval = 0.05f;
 }
 
