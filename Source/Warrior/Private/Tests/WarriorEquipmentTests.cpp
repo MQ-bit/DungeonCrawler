@@ -370,4 +370,26 @@ bool FWarriorEquipmentStarterShieldTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentShieldOnBackTest, "DungeonCrawler.Equipment.ShieldOnBackUntilWeaponDrawn",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentShieldOnBackTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	UStaticMeshComponent* Shield = Rig.Hero->GetShieldMesh();
+	TestTrue(TEXT("shield equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test"))));
+	const FTransform Item = UWarriorItemDefinition::LoadDefinition(MakeCommonItem(TEXT("DA_Item_Shield_Test")).DefinitionId)->ShieldMeshTransform;
+	const FVector BackLocation = (Item * Rig.Hero->ShieldBackOffset).GetLocation();
+
+	TestEqual(TEXT("holstered: on the back bone"), Shield->GetAttachSocketName(), Rig.Hero->ShieldBackBone);
+	TestTrue(TEXT("holstered: back offset over the item transform"), Shield->GetRelativeLocation().Equals(BackLocation, 0.01f));
+
+	Rig.Hero->SetShieldOnBack(false);
+	TestEqual(TEXT("drawn: on the arm"), Shield->GetAttachSocketName(), FName(TEXT("MagicShieldSocket")));
+	TestTrue(TEXT("drawn: item transform"), Shield->GetRelativeLocation().Equals(Item.GetLocation(), 0.01f));
+
+	Rig.Hero->SetShieldOnBack(true);
+	TestEqual(TEXT("holstered again"), Shield->GetAttachSocketName(), Rig.Hero->ShieldBackBone);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

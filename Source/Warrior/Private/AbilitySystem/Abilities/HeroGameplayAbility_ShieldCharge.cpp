@@ -28,6 +28,17 @@ UHeroGameplayAbility_ShieldCharge::UHeroGameplayAbility_ShieldCharge()
 	ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Charging);
 }
 
+bool UHeroGameplayAbility_ShieldCharge::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
+	{
+		return false;
+	}
+	// 무기를 넣은 동안 방패는 등에 있어 방패로 돌진할 수 없다
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(ActorInfo->AvatarActor.Get());
+	return Hero && Hero->GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid();
+}
+
 void UHeroGameplayAbility_ShieldCharge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
 	if (!CommitSkill())

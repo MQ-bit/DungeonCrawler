@@ -42,7 +42,7 @@ void UHeroEquipmentComponent::BeginPlay()
 void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
 {
 	// 장비 테스트처럼 주인공이 아닌 폰에 붙으면 겉모습이 없다
-	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner());
+	AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner());
 	if (!Hero)
 	{
 		return;
@@ -54,7 +54,7 @@ void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
 		const UWarriorItemDefinition* Definition = Item ? UWarriorItemDefinition::LoadDefinition(Item->DefinitionId) : nullptr;
 		// shortcut: 방패 메시를 동기 로드한다. 갈아 낄 때 끊김이 보이면 비동기 로드로 바꾼다
 		Hero->GetShieldMesh()->SetStaticMesh(Definition ? Definition->ShieldMesh.LoadSynchronous() : nullptr);
-		Hero->GetShieldMesh()->SetRelativeTransform(Definition ? Definition->ShieldMeshTransform : FTransform::Identity);
+		Hero->SetShieldItemTransform(Definition ? Definition->ShieldMeshTransform : FTransform::Identity);
 		return;
 	}
 

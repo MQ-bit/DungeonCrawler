@@ -72,4 +72,19 @@ bool FWarriorSkillManaTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorShieldChargeDrawnTest, "DungeonCrawler.Skill.ShieldChargeNeedsDrawnWeapon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorShieldChargeDrawnTest::RunTest(const FString& Parameters)
+{
+	const FSkillRig Rig;
+	Rig.SetMana(100.f);
+	const FGameplayAbilitySpecHandle Handle = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UHeroGameplayAbility_ShieldCharge::StaticClass()));
+	const UGameplayAbility* Charge = GetDefault<UHeroGameplayAbility_ShieldCharge>();
+
+	TestFalse(TEXT("shield on the back: no charge"), Charge->CanActivateAbility(Handle, Rig.ASC->AbilityActorInfo.Get()));
+	Rig.Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
+	TestTrue(TEXT("weapon drawn: charge"), Charge->CanActivateAbility(Handle, Rig.ASC->AbilityActorInfo.Get()));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

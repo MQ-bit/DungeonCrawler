@@ -54,6 +54,20 @@ public:
 	/** 막기가 유효한 공격마다 부른다. 패링이면 비용 없이 적을 경직시키고 마나를 채운다. */
 	EWarriorBlockResult ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage);
 
+	/** 무기를 넣으면 방패는 등에, 꺼내면 왼팔(MagicShieldSocket)에 둔다. */
+	UFUNCTION(BlueprintCallable, Category = "Shield")
+	void SetShieldOnBack(bool bOnBack);
+
+	/** 방패 아이템의 손 소켓 기준 메시 위치. 등에 있을 때는 ShieldBackOffset을 곱해 쓴다. */
+	void SetShieldItemTransform(const FTransform& InItemTransform);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Shield")
+	FName ShieldBackBone = TEXT("spine_03");
+
+	/** 손 소켓 기준 방패 자리를 ShieldBackBone 기준으로 옮기는 오프셋. 방패마다 손에 맞춘 ShieldMeshTransform 위에 곱하므로 방패를 갈아도 등에 같은 식으로 업힌다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Shield")
+	FTransform ShieldBackOffset = FTransform(FRotator(23.68f, 174.71f, 1.97f), FVector(-22.01f, -17.25f, 6.37f));
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
@@ -129,6 +143,10 @@ private:
 	/** 입은 방패 아이템의 메시. 비어 있으면 아무것도 그리지 않는다. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
 	UStaticMeshComponent* ShieldMesh;
+
+	FTransform ShieldItemTransform;
+	bool bShieldOnBack = true;
+	void ApplyShieldPlacement();
 
 #pragma endregion
 

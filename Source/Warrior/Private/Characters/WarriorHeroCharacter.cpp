@@ -86,7 +86,9 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	BootsMesh = MakeArmorPart(TEXT("BootsMesh"));
 
 	ShieldMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShieldMesh"));
-	ShieldMesh->SetupAttachment(GetMesh(), TEXT("MagicShieldSocket"));
+	// 무기를 넣은 채 시작하므로 방패도 등에서 시작한다
+	ShieldMesh->SetupAttachment(GetMesh(), ShieldBackBone);
+	ShieldMesh->SetRelativeTransform(ShieldBackOffset);
 	ShieldMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
@@ -308,8 +310,26 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 void AWarriorHeroCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	ApplyShieldPlacement();
 
+}
 
+void AWarriorHeroCharacter::SetShieldOnBack(bool bOnBack)
+{
+	bShieldOnBack = bOnBack;
+	ApplyShieldPlacement();
+}
+
+void AWarriorHeroCharacter::SetShieldItemTransform(const FTransform& InItemTransform)
+{
+	ShieldItemTransform = InItemTransform;
+	ApplyShieldPlacement();
+}
+
+void AWarriorHeroCharacter::ApplyShieldPlacement()
+{
+	ShieldMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepRelativeTransform, bShieldOnBack ? ShieldBackBone : FName(TEXT("MagicShieldSocket")));
+	ShieldMesh->SetRelativeTransform(bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform);
 }
 
 void AWarriorHeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
