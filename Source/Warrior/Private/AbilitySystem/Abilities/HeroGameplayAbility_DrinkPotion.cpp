@@ -33,11 +33,12 @@ bool UHeroGameplayAbility_DrinkPotion::CanActivateAbility(const FGameplayAbility
 
 void UHeroGameplayAbility_DrinkPotion::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
-	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
+	if (!CommitAbility(Handle, ActorInfo, ActivationInfo) || !GetHeroCharacterFromActorInfo()->GetHeroInventoryComponent()->RemovePotion(PotionType))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}
+	bHoldingPotion = true;
 	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, WarriorGameplayTags::Shared_Event_HitReact, nullptr, true);
 	WaitHit->EventReceived.AddDynamic(this, &ThisClass::OnHitWhileDrinking);
 	WaitHit->ReadyForActivation();
@@ -50,7 +51,8 @@ void UHeroGameplayAbility_DrinkPotion::ActivateAbility(const FGameplayAbilitySpe
 void UHeroGameplayAbility_DrinkPotion::OnDrinkFinished()
 {
 	AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
-	if (Hero->GetHeroInventoryComponent()->RemovePotion(PotionType) && PotionEffect)
+	bHoldingPotion = false;
+	if (PotionEffect)
 	{
 		BP_ApplyGameplayEffectToOwner(PotionEffect);
 		if (DrinkSound)
@@ -59,6 +61,19 @@ void UHeroGameplayAbility_DrinkPotion::OnDrinkFinished()
 		}
 	}
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
+void UHeroGameplayAbility_DrinkPotion::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+{
+	if (bHoldingPotion)
+	{
+		bHoldingPotion = false;
+		if (AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo())
+		{
+			Hero->GetHeroInventoryComponent()->AddPotion(PotionType);
+		}
+	}
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
 void UHeroGameplayAbility_DrinkPotion::OnHitWhileDrinking(FGameplayEventData Payload)

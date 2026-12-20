@@ -252,4 +252,36 @@ bool FWarriorRunPlacedPickupRollsItemTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunPotionsRoundTripTest, "DungeonCrawler.Run.PotionsPackedAndReturned",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunPotionsRoundTripTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	UWarriorStash* Stash = Rig.GameInstance->GetStash();
+	Stash->AddPotions({ { EWarriorPotionType::Health, 5 } });
+	Rig.GameMode->StartRun({});
+	TestEqual(TEXT("belt packed to 3"), Rig.Inventory()->GetPotionCount(EWarriorPotionType::Health), 3);
+	const auto Reloaded = [] { UWarriorStash* S = NewObject<UWarriorStash>(); S->LoadFromSlot(RunTestSlot); return S; };
+	TestEqual(TEXT("2 left in saved stash"), Reloaded()->GetPotionCount(EWarriorPotionType::Health), 2);
+
+	Rig.Inventory()->RemovePotion(EWarriorPotionType::Health);
+	Rig.GameMode->ExtractRun();
+	TestEqual(TEXT("2 drunk-left potions returned"), Reloaded()->GetPotionCount(EWarriorPotionType::Health), 4);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunPotionsLostOnDeathTest, "DungeonCrawler.Run.PotionsLostOnDeath",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunPotionsLostOnDeathTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	Rig.GameInstance->GetStash()->AddPotions({ { EWarriorPotionType::Health, 5 } });
+	Rig.GameMode->StartRun({});
+	Rig.Hero->GetWarriorAbilitySystemComponent()->AddLooseGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
+	UWarriorStash* Reloaded = NewObject<UWarriorStash>();
+	Reloaded->LoadFromSlot(RunTestSlot);
+	TestEqual(TEXT("belt lost, stash keeps the rest"), Reloaded->GetPotionCount(EWarriorPotionType::Health), 2);
+	return true;
+}
+
 #endif

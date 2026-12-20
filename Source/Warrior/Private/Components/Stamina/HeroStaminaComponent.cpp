@@ -48,7 +48,9 @@ bool UHeroStaminaComponent::IsSlowed() const
 bool UHeroStaminaComponent::IsSprinting() const
 {
 	const UAbilitySystemComponent* ASC = GetASC();
-	if (!bSprintHeld || bExhausted || !ASC || IsSlowed() || GetOwner()->GetVelocity().Size2D() <= 10.f)
+	// 구르기·돌진은 루트 모션으로 빨리 움직이지만 달리기가 아니다
+	if (!bSprintHeld || bExhausted || !ASC || IsSlowed() || GetOwner()->GetVelocity().Size2D() <= 10.f
+		|| ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Rolling) || ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Charging))
 	{
 		return false;
 	}

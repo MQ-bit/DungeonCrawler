@@ -93,4 +93,21 @@ bool FWarriorStaminaMaxDropTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStaminaNoSprintWhileRollingTest, "DungeonCrawler.Stamina.NoSprintWhileRollingOrCharging",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStaminaNoSprintWhileRollingTest::RunTest(const FString& Parameters)
+{
+	const FStaminaRig Rig;
+	Rig.Hero->GetCharacterMovement()->Velocity = FVector(600.f, 0.f, 0.f);
+	Rig.Stamina()->SetSprintHeld(true);
+	for (const FGameplayTag& Tag : { WarriorGameplayTags::Player_Status_Rolling.GetTag(), WarriorGameplayTags::Player_Status_Charging.GetTag() })
+	{
+		Rig.ASC()->AddLooseGameplayTag(Tag);
+		TestFalse(*FString::Printf(TEXT("no sprint while %s"), *Tag.ToString()), Rig.Stamina()->IsSprinting());
+		Rig.ASC()->RemoveLooseGameplayTag(Tag);
+	}
+	TestTrue(TEXT("sprints again after"), Rig.Stamina()->IsSprinting());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

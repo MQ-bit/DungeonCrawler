@@ -5,7 +5,7 @@
 #include "Items/WarriorItemTypes.h"
 #include "HeroGameplayAbility_DrinkPotion.generated.h"
 
-/** 허리띠의 포션을 DrinkSeconds 동안 마신다. 맞으면 끊기고 포션은 남는다. */
+/** 허리띠의 포션을 DrinkSeconds 동안 마신다. 마시기 시작할 때 허리띠에서 빼고, 끊기면 돌려준다. */
 UCLASS(Abstract)
 class WARRIOR_API UHeroGameplayAbility_DrinkPotion : public UWarriorHeroGameplayAbility
 {
@@ -18,6 +18,7 @@ public:
 
 protected:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
+	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Potion")
 	EWarriorPotionType PotionType = EWarriorPotionType::Health;
@@ -38,4 +39,6 @@ private:
 
 	UFUNCTION()
 	void OnHitWhileDrinking(FGameplayEventData Payload);
+
+	bool bHoldingPotion = false;
 };

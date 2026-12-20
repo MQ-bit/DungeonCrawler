@@ -214,10 +214,12 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()) + ParryMana;
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentManaAttribute(),
 			FMath::Min(Mana, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxManaAttribute())));
-		if (UAbilitySystemComponent* AttackerASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Attacker))
+		// 투사체는 ASC가 없으므로 쏜 적을 비틀거리게 한다
+		AActor* StaggerTarget = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Attacker) ? Attacker : (Attacker ? Attacker->GetInstigator() : nullptr);
+		if (UAbilitySystemComponent* AttackerASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(StaggerTarget))
 		{
 			UWarriorFunctionLibrary::ApplyTimedStatus(*AttackerASC, WarriorGameplayTags::Enemy_Status_Staggered, ParryStaggerSeconds);
-			SendHitReact(Attacker, this);
+			SendHitReact(StaggerTarget, this);
 		}
 		return EWarriorBlockResult::Parried;
 	}

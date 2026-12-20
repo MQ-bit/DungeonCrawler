@@ -104,4 +104,17 @@ bool FWarriorBlockGuardBreakTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockProjectileParryTest, "DungeonCrawler.Block.ProjectileParryStaggersShooter",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockProjectileParryTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	AActor* Projectile = Rig.World->SpawnActor<AActor>(FVector(100.f, 0.f, 0.f), FRotator::ZeroRotator);
+	Projectile->SetInstigator(Rig.Enemy);
+	Rig.StartBlock(0.1f);
+	TestTrue(TEXT("parried"), Rig.Hero->ReceiveBlockedAttack(Projectile, 15.f) == EWarriorBlockResult::Parried);
+	TestTrue(TEXT("shooter staggered"), Rig.Enemy->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Staggered));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

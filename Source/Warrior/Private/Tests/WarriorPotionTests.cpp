@@ -125,6 +125,8 @@ bool FWarriorDrinkPotionTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("starts drinking"), ASC->TryActivateAbility(Handle));
 	TestTrue(TEXT("drinking status"), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Drinking));
+	// 마시는 도중 판이 끝나 허리띠가 창고로 가도 같은 포션이 효과와 창고에 둘 다 남지 않게
+	TestEqual(TEXT("off the belt while drinking"), Belt->GetPotionCount(EWarriorPotionType::Mana), 0);
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Rig.Hero, WarriorGameplayTags::Shared_Event_HitReact, FGameplayEventData());
 	TestFalse(TEXT("hit stops drinking"), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Drinking));
 	TestEqual(TEXT("potion kept"), Belt->GetPotionCount(EWarriorPotionType::Mana), 1);
