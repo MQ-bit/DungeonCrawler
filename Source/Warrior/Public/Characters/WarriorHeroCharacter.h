@@ -19,6 +19,7 @@ class UHeroCombatComponent;
 class UHeroUIComponent;
 class UHeroEquipmentComponent;
 class UHeroInventoryComponent;
+class UHeroStaminaComponent;
 UCLASS()
 class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 {
@@ -46,6 +47,9 @@ public:
 	void SetWalkSpeedBase(float NewBase);
 	void ResetWalkSpeedBase();
 
+	/** 기준 속도 × 장비 배율 × 달리기·막기 배율. 달리기나 막기 상태가 바뀌면 다시 부른다. */
+	void RefreshMaxWalkSpeed();
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
@@ -59,7 +63,6 @@ private:
 
 	float CurrentWalkSpeedBase = 400.f;
 
-	void RefreshMaxWalkSpeed();
 	void OnHitReactEvent(const FGameplayEventData* Payload);
 	void ClearHitFlash();
 
@@ -92,6 +95,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory", meta = (AllowPrivateAccess = "true"))
 	UHeroInventoryComponent* HeroInventoryComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stamina", meta = (AllowPrivateAccess = "true"))
+	UHeroStaminaComponent* HeroStaminaComponent;
 
 	/** 숨긴 채 강의 메시의 포즈를 리타깃해 받고, 부위 메시들이 이 포즈를 따른다. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
@@ -134,6 +140,8 @@ private:
 
 	void Input_PickUpPotionStarted(const FInputActionValue& InputActionValue);
 	void Input_ToggleInventory(const FInputActionValue& InputActionValue);
+	void Input_SprintStarted(const FInputActionValue& InputActionValue);
+	void Input_SprintCompleted(const FInputActionValue& InputActionValue);
 
 	void Input_AbilityInputPressed(FGameplayTag InInputTag);
 	void Input_AbilityInputReleased(FGameplayTag InInputTag);
@@ -143,4 +151,5 @@ public:
 	FORCEINLINE UHeroCombatComponent* GetHeroCombatComponent() const { return HeroCombatComponent; }
 	FORCEINLINE UHeroEquipmentComponent* GetHeroEquipmentComponent() const { return HeroEquipmentComponent; }
 	FORCEINLINE UHeroInventoryComponent* GetHeroInventoryComponent() const { return HeroInventoryComponent; }
+	FORCEINLINE UHeroStaminaComponent* GetHeroStaminaComponent() const { return HeroStaminaComponent; }
 };

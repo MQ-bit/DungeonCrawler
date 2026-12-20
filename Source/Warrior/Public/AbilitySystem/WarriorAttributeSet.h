@@ -68,6 +68,14 @@ public:
 	FGameplayAttributeData MaxMana;
 	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, MaxMana)
 
+	UPROPERTY(BlueprintReadOnly, Category = "Stamina")
+	FGameplayAttributeData CurrentStamina;
+	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, CurrentStamina)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Stamina")
+	FGameplayAttributeData MaxStamina;
+	ATTRIBUTE_ACCESSORS(UWarriorAttributeSet, MaxStamina)
+
 private:
 	TWeakInterfacePtr<IPawnUIInterface> CachedPawnUIInterface;
 };

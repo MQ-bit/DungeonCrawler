@@ -11,7 +11,9 @@ UGE_HeroEquipment::UGE_HeroEquipment()
 		{WarriorGameplayTags::Stat_AttackPower, UWarriorAttributeSet::GetAttackPowerAttribute()},
 		{WarriorGameplayTags::Stat_DefensePower, UWarriorAttributeSet::GetDefensePowerAttribute()},
 		{WarriorGameplayTags::Stat_MovementSpeed, UWarriorAttributeSet::GetMovementSpeedAttribute()},
-		{WarriorGameplayTags::Stat_AttackSpeed, UWarriorAttributeSet::GetAttackSpeedAttribute()}
+		{WarriorGameplayTags::Stat_AttackSpeed, UWarriorAttributeSet::GetAttackSpeedAttribute()},
+		{WarriorGameplayTags::Stat_MaxStamina, UWarriorAttributeSet::GetMaxStaminaAttribute()},
+		{WarriorGameplayTags::Stat_MaxMana, UWarriorAttributeSet::GetMaxManaAttribute()}
 	};
 	for (const TPair<FGameplayTag, FGameplayAttribute>& StatAttribute : StatAttributes)
 	{

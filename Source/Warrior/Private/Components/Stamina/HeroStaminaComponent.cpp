@@ -1,0 +1,107 @@
+#include "Components/Stamina/HeroStaminaComponent.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "AbilitySystem/WarriorAttributeSet.h"
+#include "AbilitySystem/WarriorStaminaMath.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "WarriorGameplayTags.h"
+
+UHeroStaminaComponent::UHeroStaminaComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	bWantsInitializeComponent = true;
+}
+
+void UHeroStaminaComponent::InitializeComponent()
+{
+	Super::InitializeComponent();
+
+	if (UAbilitySystemComponent* ASC = GetASC())
+	{
+		ASC->GetGameplayAttributeValueChangeDelegate(UWarriorAttributeSet::GetCurrentStaminaAttribute())
+			.AddUObject(this, &ThisClass::OnStaminaChanged);
+	}
+}
+
+UAbilitySystemComponent* UHeroStaminaComponent::GetASC() const
+{
+	return UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwner());
+}
+
+void UHeroStaminaComponent::SetSprintHeld(bool bHeld)
+{
+	bSprintHeld = bHeld;
+}
+
+bool UHeroStaminaComponent::IsSlowed() const
+{
+	const UAbilitySystemComponent* ASC = GetASC();
+	return ASC && (ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking)
+		|| ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Drinking));
+}
+
+bool UHeroStaminaComponent::IsSprinting() const
+{
+	const UAbilitySystemComponent* ASC = GetASC();
+	if (!bSprintHeld || bExhausted || !ASC || IsSlowed() || GetOwner()->GetVelocity().Size2D() <= 10.f)
+	{
+		return false;
+	}
+	for (const FGameplayAbilitySpec& Spec : ASC->GetActivatableAbilities())
+	{
+		if (Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void UHeroStaminaComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	UAbilitySystemComponent* ASC = GetASC();
+	if (!ASC)
+	{
+		return;
+	}
+
+	SecondsSinceSpent += DeltaTime;
+	const bool bSprinting = IsSprinting();
+	const float Current = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentStaminaAttribute());
+	const float Next = WarriorStaminaMath::Step(Current, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxStaminaAttribute()),
+		DeltaTime, SecondsSinceSpent, bSprinting, IsSlowed(), 1.f);
+	if (Next != Current)
+	{
+		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Next);
+	}
+	if (bSprinting && Next <= 0.f)
+	{
+		bExhausted = true;
+	}
+
+	const bool bNowSprinting = IsSprinting();
+	const bool bNowSlowed = IsSlowed();
+	if (bNowSprinting != bWasSprinting || bNowSlowed != bWasSlowed)
+	{
+		bWasSprinting = bNowSprinting;
+		bWasSlowed = bNowSlowed;
+		if (AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner()))
+		{
+			Hero->RefreshMaxWalkSpeed();
+		}
+	}
+}
+
+void UHeroStaminaComponent::OnStaminaChanged(const FOnAttributeChangeData& Data)
+{
+	if (Data.NewValue < Data.OldValue)
+	{
+		SecondsSinceSpent = 0.f;
+	}
+	if (Data.NewValue >= WarriorStaminaMath::SprintRestartThreshold)
+	{
+		bExhausted = false;
+	}
+}

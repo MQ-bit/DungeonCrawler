@@ -15,6 +15,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_SpecialWeaponAbility_Heavy,"InputTag.SpecialWeaponAbility.Heavy");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_PickUp_Potion,"InputTag.PickUp.Potion");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_Inventory,"InputTag.Inventory");
+	UE_DEFINE_GAMEPLAY_TAG(InputTag_Sprint,"InputTag.Sprint");
 
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_MustBeHeld,"InputTag.MustBeHeld");
 	UE_DEFINE_GAMEPLAY_TAG(InputTag_MustBeHeld_Block,"InputTag.MustBeHeld.Block");
@@ -52,6 +53,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rolling,"Player.Status.Rolling");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Blocking,"Player.Status.Blocking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_TargetLock,"Player.Status.TargetLock");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Drinking,"Player.Status.Drinking");
 
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Light,"Player.SetByCaller.AttackType.Light");
 	UE_DEFINE_GAMEPLAY_TAG(Player_SetByCaller_AttackType_Heavy,"Player.SetByCaller.AttackType.Heavy");
@@ -109,6 +111,8 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Stat_DefensePower,"Stat.DefensePower");
 	UE_DEFINE_GAMEPLAY_TAG(Stat_MovementSpeed,"Stat.MovementSpeed");
 	UE_DEFINE_GAMEPLAY_TAG(Stat_AttackSpeed,"Stat.AttackSpeed");
+	UE_DEFINE_GAMEPLAY_TAG(Stat_MaxStamina,"Stat.MaxStamina");
+	UE_DEFINE_GAMEPLAY_TAG(Stat_MaxMana,"Stat.MaxMana");
 
 	/** Class tags **/
 	UE_DEFINE_GAMEPLAY_TAG(Class_Warrior,"Class.Warrior");

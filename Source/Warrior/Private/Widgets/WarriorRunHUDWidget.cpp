@@ -1,4 +1,6 @@
 #include "Widgets/WarriorRunHUDWidget.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystem/WarriorAttributeSet.h"
 #include "Blueprint/WidgetTree.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
@@ -7,10 +9,17 @@
 #include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Components/VerticalBox.h"
 #include "Dungeon/WarriorExtractionZone.h"
 #include "EngineUtils.h"
 #include "Widgets/WarriorUIHelpers.h"
+
+namespace
+{
+	const FMargin ResourceBarsPadding(225.f, 0.f, 0.f, 86.f);
+	const FVector2D ResourceBarSize(250.f, 10.f);
+}
 
 void UWarriorRunHUDWidget::NativeOnInitialized()
 {
@@ -41,6 +50,26 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	BagText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 18);
 	WarriorUI::AddPadded(Box, ExtractionGroup);
 	WarriorUI::AddPadded(Box, BagText);
+
+	// 블루프린트 오버레이의 체력 막대 바로 아래에 맞춘 위치
+	UVerticalBox* ResourceBox = Tree.ConstructWidget<UVerticalBox>();
+	UOverlaySlot* ResourceSlot = Root->AddChildToOverlay(ResourceBox);
+	ResourceSlot->SetHorizontalAlignment(HAlign_Left);
+	ResourceSlot->SetVerticalAlignment(VAlign_Bottom);
+	ResourceSlot->SetPadding(ResourceBarsPadding);
+	const auto AddBar = [&Tree, ResourceBox](FLinearColor Color)
+	{
+		UProgressBar* Bar = Tree.ConstructWidget<UProgressBar>();
+		Bar->SetFillColorAndOpacity(Color);
+		USizeBox* Size = Tree.ConstructWidget<USizeBox>();
+		Size->SetWidthOverride(ResourceBarSize.X);
+		Size->SetHeightOverride(ResourceBarSize.Y);
+		Size->SetContent(Bar);
+		ResourceBox->AddChildToVerticalBox(Size)->SetPadding(FMargin(0.f, 2.f));
+		return Bar;
+	};
+	StaminaBar = AddBar(FLinearColor(0.2f, 0.8f, 0.2f));
+	ManaBar = AddBar(FLinearColor(0.2f, 0.4f, 1.f));
 }
 
 void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -50,6 +79,15 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>())
 	{
 		BagText->SetText(FText::Format(INVTEXT("가방 {0}"), Hero->GetHeroInventoryComponent()->GetBagItems().Num()));
+
+		const UAbilitySystemComponent* ASC = Hero->GetAbilitySystemComponent();
+		const auto Ratio = [ASC](const FGameplayAttribute& Current, const FGameplayAttribute& Max)
+		{
+			const float MaxValue = ASC->GetNumericAttribute(Max);
+			return MaxValue > 0.f ? ASC->GetNumericAttribute(Current) / MaxValue : 0.f;
+		};
+		StaminaBar->SetPercent(Ratio(UWarriorAttributeSet::GetCurrentStaminaAttribute(), UWarriorAttributeSet::GetMaxStaminaAttribute()));
+		ManaBar->SetPercent(Ratio(UWarriorAttributeSet::GetCurrentManaAttribute(), UWarriorAttributeSet::GetMaxManaAttribute()));
 	}
 
 	float Progress = 0.f;

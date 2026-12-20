@@ -15,11 +15,13 @@
 #include "WarriorGameplayTags.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
+#include "AbilitySystem/WarriorStaminaMath.h"
 #include "DataAssets/StartUpData/DataAsset_HeroStartUpData.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/UI/HeroUIComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "Controllers/WarriorHeroController.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "Materials/MaterialInterface.h"
@@ -58,6 +60,8 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	HeroEquipmentComponent = CreateDefaultSubobject<UHeroEquipmentComponent>(TEXT("HeroEquipmentComponent"));
 
 	HeroInventoryComponent = CreateDefaultSubobject<UHeroInventoryComponent>(TEXT("HeroInventoryComponent"));
+
+	HeroStaminaComponent = CreateDefaultSubobject<UHeroStaminaComponent>(TEXT("HeroStaminaComponent"));
 
 	AppearanceLeaderMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AppearanceLeaderMesh"));
 	AppearanceLeaderMesh->SetupAttachment(GetMesh());
@@ -168,8 +172,17 @@ void AWarriorHeroCharacter::ClearHitFlash()
 
 void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 {
-	GetCharacterMovement()->MaxWalkSpeed =
-		CurrentWalkSpeedBase * WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute());
+	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute());
+	if (HeroStaminaComponent->IsSprinting())
+	{
+		Scale *= WarriorStaminaMath::SprintSpeedScale;
+	}
+	if (WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking)
+		|| WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Drinking))
+	{
+		Scale *= WarriorStaminaMath::BlockingSpeedScale;
+	}
+	GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeedBase * Scale;
 }
 
 void AWarriorHeroCharacter::OnMovementSpeedChanged(const FOnAttributeChangeData& Data)
@@ -224,6 +237,8 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset,WarriorGameplayTags::InputTag_PickUp_Potion,ETriggerEvent::Started,this,&ThisClass::Input_PickUpPotionStarted);
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Inventory, ETriggerEvent::Started, this, &ThisClass::Input_ToggleInventory);
+	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Started, this, &ThisClass::Input_SprintStarted);
+	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Completed, this, &ThisClass::Input_SprintCompleted);
 	WarriorInputComponent->BindAbilityInputAction(InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
 }
 
@@ -289,6 +304,16 @@ void AWarriorHeroCharacter::Input_SwitchTargetCompleted(const FInputActionValue&
 		SwitchDirection.X > 0.f ? WarriorGameplayTags::Player_Event_SwitchTarget_Right : WarriorGameplayTags::Player_Event_SwitchTarget_Left,
 		Data
 	);
+}
+
+void AWarriorHeroCharacter::Input_SprintStarted(const FInputActionValue& InputActionValue)
+{
+	HeroStaminaComponent->SetSprintHeld(true);
+}
+
+void AWarriorHeroCharacter::Input_SprintCompleted(const FInputActionValue& InputActionValue)
+{
+	HeroStaminaComponent->SetSprintHeld(false);
 }
 
 void AWarriorHeroCharacter::Input_PickUpPotionStarted(const FInputActionValue& InputActionValue)

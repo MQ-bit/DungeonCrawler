@@ -21,6 +21,8 @@ UWarriorAttributeSet::UWarriorAttributeSet()
 	InitAttackSpeed(1.f);
 	InitCurrentMana(0.f);
 	InitMaxMana(0.f);
+	InitCurrentStamina(0.f);
+	InitMaxStamina(0.f);
 }
 
 void UWarriorAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
@@ -39,11 +41,28 @@ void UWarriorAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribut
 	{
 		NewValue = FMath::Max(NewValue, 0.f);
 	}
+	else if (Attribute == GetCurrentStaminaAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxStamina());
+	}
+	else if (Attribute == GetCurrentManaAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
+	}
 }
 
 void UWarriorAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
+
+	if (Attribute == GetMaxStaminaAttribute() && GetCurrentStamina() > NewValue)
+	{
+		SetCurrentStamina(NewValue);
+	}
+	if (Attribute == GetMaxManaAttribute() && GetCurrentMana() > NewValue)
+	{
+		SetCurrentMana(NewValue);
+	}
 
 	if (Attribute != GetMaxHealthAttribute() && Attribute != GetCurrentHealthAttribute())
 	{
@@ -89,6 +108,15 @@ void UWarriorAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCal
 		SetCurrentHealth(NewCurrentHealth);
 
 		PawnUIComponent->OnCurrentHealthChanged.Broadcast(MaxHealthValue > 0.f ? GetCurrentHealth() / MaxHealthValue : 0.f);
+	}
+
+	if (Data.EvaluatedData.Attribute == GetCurrentStaminaAttribute())
+	{
+		SetCurrentStamina(FMath::Clamp(GetCurrentStamina(), 0.f, GetMaxStamina()));
+	}
+	if (Data.EvaluatedData.Attribute == GetCurrentManaAttribute())
+	{
+		SetCurrentMana(FMath::Clamp(GetCurrentMana(), 0.f, GetMaxMana()));
 	}
 
 	if (Data.EvaluatedData.Attribute == GetDamageTakenAttribute())
