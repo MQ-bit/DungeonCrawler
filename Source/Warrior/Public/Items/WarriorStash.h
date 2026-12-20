@@ -21,19 +21,20 @@ public:
 	const TArray<FWarriorItemInstance>& GetItems() const { return Items; }
 	int32 GetGold() const { return Gold; }
 
-	bool IsStarterWeapon(const FWarriorItemInstance& Item) const;
+	static bool IsStarterItem(const FWarriorItemInstance& Item);
 
 	/** 찾은 아이템만 빼서 돌려주고 저장한다. 없는 ID는 건너뛴다. */
 	TArray<FWarriorItemInstance> TakeItemsForRun(TConstArrayView<FGuid> ItemIds);
 
-	/** 탈출이면 기본 무기와 무효 아이템을 뺀 나머지를 넣고 저장한다. 사망이면 바꿀 것이 없다. */
+	/** 탈출이면 기본 장비와 무효 아이템을 뺀 나머지를 넣고 저장한다. 사망이면 바꿀 것이 없다. */
 	void CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemInstance> CarriedItems);
 
 	bool SellItem(const FGuid& ItemId);
 
 	static int32 GetSellPrice(EWarriorItemRarity Rarity);
 
-	static FPrimaryAssetId GetStarterWeaponId();
+	/** 판마다 새로 주는 기본 장비(검, 방패). 창고와 탈출 결과에 들어가지 않는다. */
+	static TConstArrayView<FPrimaryAssetId> GetStarterItemIds();
 
 private:
 	FString SlotName;

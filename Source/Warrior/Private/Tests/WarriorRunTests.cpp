@@ -128,6 +128,24 @@ bool FWarriorRunExtractStoresCarriedTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunResultSkipsStarterShieldTest, "DungeonCrawler.Run.RunResultSkipsStarterShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunResultSkipsStarterShieldTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	Rig.GameMode->StartRun({});
+	const FWarriorItemInstance Starter = MakeRunItem(TEXT("DA_Item_Shield_Starter"));
+	const FWarriorItemInstance Legs = MakeRunItem(TEXT("DA_Item_Legs_Test"));
+	Rig.Inventory()->AddToBag(Starter);
+	Rig.Inventory()->AddToBag(Legs);
+
+	Rig.GameMode->ExtractRun();
+
+	TestFalse(TEXT("starter shield not in result"), HasItem(Rig.GameMode->GetRunResultItems(), Starter.InstanceId));
+	TestTrue(TEXT("legs in result"), HasItem(Rig.GameMode->GetRunResultItems(), Legs.InstanceId));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunDeathLosesCarriedTest, "DungeonCrawler.Run.DeathLosesCarried",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorRunDeathLosesCarriedTest::RunTest(const FString& Parameters)

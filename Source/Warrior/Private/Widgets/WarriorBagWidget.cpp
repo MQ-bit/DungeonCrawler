@@ -98,8 +98,8 @@ void UWarriorBagWidget::Rebuild()
 		{
 			WarriorUI::AddPadded(Row, WarriorUI::MakeText(Tree, WarriorItemDisplay::DescribeStats(*Worn), 12, Gray));
 		}
-		// 무기 칸은 비울 수 없어서 가방의 다른 무기를 입어 바꾼다.
-		if (Worn && SlotTag != WarriorGameplayTags::Item_Slot_Weapon)
+		// 무기와 방패 칸은 비울 수 없어서 가방의 다른 것을 입어 바꾼다.
+		if (Worn && SlotTag != WarriorGameplayTags::Item_Slot_Weapon && SlotTag != WarriorGameplayTags::Item_Slot_Shield)
 		{
 			WarriorUI::AddPadded(Row, WarriorUI::MakeButton(Tree, INVTEXT("벗기"), [this, SlotTag]()
 			{

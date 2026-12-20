@@ -174,9 +174,10 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 {
 	// shortcut: 꺼내기·넣기 GA가 무기 없는 상태를 처리하지 못해 무기 슬롯은 비우지 않는다. 그 GA를 일반화할 때 허용
-	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
+	// 막기는 방패를 든 것을 전제로 하므로 방패 칸도 비우지 않는다. 바꿔 입기만 된다
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon || SlotTag == WarriorGameplayTags::Item_Slot_Shield)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon slot cannot be emptied yet"));
+		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon and shield slots cannot be emptied"));
 		return false;
 	}
 

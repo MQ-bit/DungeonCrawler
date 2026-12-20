@@ -3,11 +3,14 @@
 #include "Kismet/GameplayStatics.h"
 #include "SaveGame/WarriorSaveGame.h"
 
-FPrimaryAssetId UWarriorStash::GetStarterWeaponId()
+TConstArrayView<FPrimaryAssetId> UWarriorStash::GetStarterItemIds()
 {
 	// 정적 상수로 두면 다른 파일의 ItemAssetType보다 먼저 초기화될 수 있어서(유니티 빌드 묶음에 따라) 처음 부를 때 만든다
-	static const FPrimaryAssetId Id(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Axe_Starter"));
-	return Id;
+	static const FPrimaryAssetId Ids[] = {
+		FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Axe_Starter")),
+		FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Shield_Starter")),
+	};
+	return Ids;
 }
 
 void UWarriorStash::LoadFromSlot(const FString& InSlotName)
@@ -31,9 +34,9 @@ bool UWarriorStash::Save() const
 	return UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
 }
 
-bool UWarriorStash::IsStarterWeapon(const FWarriorItemInstance& Item) const
+bool UWarriorStash::IsStarterItem(const FWarriorItemInstance& Item)
 {
-	return Item.DefinitionId == GetStarterWeaponId();
+	return GetStarterItemIds().Contains(Item.DefinitionId);
 }
 
 TArray<FWarriorItemInstance> UWarriorStash::TakeItemsForRun(TConstArrayView<FGuid> ItemIds)
@@ -60,7 +63,7 @@ void UWarriorStash::CompleteRun(bool bExtracted, TConstArrayView<FWarriorItemIns
 	}
 	for (const FWarriorItemInstance& Item : CarriedItems)
 	{
-		if (Item.IsValid() && !IsStarterWeapon(Item))
+		if (Item.IsValid() && !IsStarterItem(Item))
 		{
 			Items.Add(Item);
 		}

@@ -147,7 +147,7 @@ void AWarriorDungeonGameMode::FinishRun(bool bExtracted)
 {
 	const AWarriorHeroCharacter* Hero = FindHero();
 	const TArray<FWarriorItemInstance> Carried = Hero ? Hero->GetHeroInventoryComponent()->GetCarriedItems() : TArray<FWarriorItemInstance>();
-	RunResultItems = Carried.FilterByPredicate([](const FWarriorItemInstance& Item) { return Item.DefinitionId != UWarriorStash::GetStarterWeaponId(); });
+	RunResultItems = Carried.FilterByPredicate([](const FWarriorItemInstance& Item) { return !UWarriorStash::IsStarterItem(Item); });
 
 	if (UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>())
 	{

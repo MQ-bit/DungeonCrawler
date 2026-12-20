@@ -176,7 +176,7 @@ bool FWarriorStashCompleteRunSkipsStarterTest::RunTest(const FString& Parameters
 
 	const FWarriorItemInstance Starter = MakeStashItem(TEXT("DA_Item_Axe_Starter"));
 	const FWarriorItemInstance Helm = MakeStashItem(TEXT("DA_Item_Helm_Test"));
-	TestTrue(TEXT("starter recognised"), NewObject<UWarriorStash>()->IsStarterWeapon(Starter));
+	TestTrue(TEXT("starter recognised"), UWarriorStash::IsStarterItem(Starter));
 
 	UWarriorStash* Stash = LoadTestStash();
 	Stash->CompleteRun(true, { Starter, Helm });
@@ -188,6 +188,24 @@ bool FWarriorStashCompleteRunSkipsStarterTest::RunTest(const FString& Parameters
 	const FWarriorItemInstance Legs = MakeStashItem(TEXT("DA_Item_Legs_Test"));
 	Stash->CompleteRun(false, { Legs });
 	TestEqual(TEXT("death stores nothing"), LoadTestStash()->GetItems().Num(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStashCompleteRunSkipsStarterShieldTest, "DungeonCrawler.Stash.CompleteRunSkipsStarterShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStashCompleteRunSkipsStarterShieldTest::RunTest(const FString& Parameters)
+{
+	FStashTestSlotGuard Guard;
+
+	const FWarriorItemInstance Starter = MakeStashItem(TEXT("DA_Item_Shield_Starter"));
+	const FWarriorItemInstance Helm = MakeStashItem(TEXT("DA_Item_Helm_Test"));
+	TestTrue(TEXT("starter shield recognised"), UWarriorStash::IsStarterItem(Starter));
+
+	LoadTestStash()->CompleteRun(true, { Starter, Helm });
+
+	const UWarriorStash* Loaded = LoadTestStash();
+	TestEqual(TEXT("only helm stored"), Loaded->GetItems().Num(), 1);
+	TestTrue(TEXT("helm stored"), ContainsItem(Loaded, Helm.InstanceId));
 	return true;
 }
 

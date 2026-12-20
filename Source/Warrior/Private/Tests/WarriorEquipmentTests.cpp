@@ -351,9 +351,22 @@ bool FWarriorEquipmentShieldItemMeshTest::RunTest(const FString& Parameters)
 	// 테스트 방패의 ShieldMeshTransform은 크기 2배다
 	TestEqual(TEXT("item shield transform applied"), Shield->GetRelativeScale3D(), FVector(2.0));
 
-	TestTrue(TEXT("shield unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
-	TestNull(TEXT("shield mesh cleared"), Shield->GetStaticMesh().Get());
-	TestEqual(TEXT("shield transform reset"), Shield->GetRelativeScale3D(), FVector(1.0));
+	TestFalse(TEXT("shield slot cannot be emptied"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestTrue(TEXT("shield mesh kept"), Shield->GetStaticMesh() == Expected);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentStarterShieldTest, "DungeonCrawler.Equipment.StarterShieldCannotBeUnequipped",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentStarterShieldTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	const FWarriorItemInstance Starter = MakeCommonItem(TEXT("DA_Item_Shield_Starter"));
+	TestTrue(TEXT("starter shield equipped"), Rig.Equipment()->Equip(Starter));
+	TestFalse(TEXT("unequip rejected"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	const FWarriorItemInstance* Worn = Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield);
+	TestTrue(TEXT("starter still worn"), Worn && Worn->InstanceId == Starter.InstanceId);
+	TestNotNull(TEXT("starter has a mesh"), Rig.Hero->GetShieldMesh()->GetStaticMesh().Get());
 	return true;
 }
 
