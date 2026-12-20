@@ -47,6 +47,8 @@ Content/Atris_axes/
 Content/SlashTrail_SoftTofu/
 Content/Shields/
 Content/WWG_ZombieLite/
+Content/Werewolf/
+Content/AdvancedPortalsSystemVFX/
 # Dark Knight에서 파생된 리타깃·재질 설정(뼈 이름, 기준 포즈, 색 값)도 로컬에만 둔다.
 Content/PlayerCharacter/Retarget/
 Content/PlayerCharacter/Appearance/MI_DK_Worn_*
