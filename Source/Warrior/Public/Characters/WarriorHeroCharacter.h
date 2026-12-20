@@ -66,7 +66,7 @@ public:
 
 	/** 손 소켓 기준 방패 자리를 ShieldBackBone 기준으로 옮기는 오프셋. 방패마다 손에 맞춘 ShieldMeshTransform 위에 곱하므로 방패를 갈아도 등에 같은 식으로 업힌다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
-	FTransform ShieldBackOffset = FTransform(FRotator(23.68f, 174.71f, 1.97f), FVector(-22.01f, -17.25f, 6.37f));
+	FTransform ShieldBackOffset = FTransform(FRotator(25.43f, -169.94f, 8.94f), FVector(-26.04f, -17.08f, 6.09f));
 
 protected:
 	virtual void PostInitializeComponents() override;
