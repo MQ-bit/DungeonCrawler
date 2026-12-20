@@ -17,6 +17,8 @@ class WARRIOR_API AWarriorHeroWeapon : public AWarriorWeaponBase
 	GENERATED_BODY()
 
 public:
+	AWarriorHeroWeapon();
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData")
 	FWarriorHeroWeaponData HeroWeaponData;
 
@@ -33,6 +35,13 @@ public:
 	/** HeroWeaponData의 넣어 두는 자리(소켓 + 오프셋)에 붙인다. */
 	UFUNCTION(BlueprintCallable)
 	void AttachToHolster(USceneComponent* HolsterParent);
+
+	FORCEINLINE UStaticMeshComponent* GetScabbardMesh() const { return ScabbardMesh; }
+
+protected:
+	/** 칼집. 메시를 넣은 무기만 보이고, 무기를 넣은 자세 기준으로 칼날을 감싸게 배치한다. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons")
+	TObjectPtr<UStaticMeshComponent> ScabbardMesh;
 
 private:
 	TArray<FGameplayAbilitySpecHandle> GrantedAbilitySpecHandles;

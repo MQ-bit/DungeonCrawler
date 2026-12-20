@@ -146,4 +146,36 @@ bool FWarriorWeaponHolsterOffsetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponScabbardStaysTest, "DungeonCrawler.Weapon.ScabbardStaysAtHolster",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponScabbardStaysTest::RunTest(const FString& Parameters)
+{
+	const FHeroTestRig Rig;
+	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("pelvis");
+	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
+	UStaticMeshComponent* Scabbard = Weapon->GetScabbardMesh();
+	Scabbard->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Scabbard->SetRelativeLocation(FVector(0.f, 0.f, 30.f));
+
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+	const FVector SheathedLocation = Scabbard->GetComponentLocation();
+
+	// 칼을 손으로 옮겨도 칼집은 넣어 둔 자리에 남아야 한다
+	Weapon->AttachToComponent(Rig.Hero->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("AxeRightHandSocket"));
+	TestTrue(TEXT("scabbard parent is the body"), Scabbard->GetAttachParent() == Rig.Hero->GetMesh());
+	TestEqual(TEXT("scabbard socket"), Scabbard->GetAttachSocketName(), FName(TEXT("pelvis")));
+	TestTrue(TEXT("scabbard did not move"), Scabbard->GetComponentLocation().Equals(SheathedLocation, 0.01f));
+
+	// 다시 넣어도 칼집 자리는 그대로다
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+	TestTrue(TEXT("scabbard unchanged after re-holster"), Scabbard->GetComponentLocation().Equals(SheathedLocation, 0.01f));
+
+	// 칼집 메시가 없는 무기(도끼)는 칼집이 무기를 따라다닌다
+	AWarriorHeroWeapon* Axe = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Axe->AttachToHolster(Rig.Hero->GetMesh());
+	TestTrue(TEXT("empty scabbard stays on the weapon"), Axe->GetScabbardMesh()->GetAttachParent() == Axe->GetRootComponent());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
