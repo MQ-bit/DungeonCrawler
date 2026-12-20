@@ -10,7 +10,7 @@ class UTextBlock;
 class UWarriorLambdaButton;
 class UWarriorStash;
 
-/** 창고: 부위마다 가져갈 아이템을 고르고, 팔고, 출정한다. */
+/** 창고: 부위마다 가져갈 아이템을 고르고, 팔고, 포션을 사고, 출정한다. */
 UCLASS()
 class WARRIOR_API UWarriorStashWidget : public UUserWidget
 {
@@ -34,6 +34,8 @@ private:
 	void RefreshRow(FSlotRow& Row) const;
 	void Cycle(int32 RowIndex, int32 Step);
 	void SellSelected(int32 RowIndex);
+	void BuyPotion(EWarriorPotionType Type);
+	void RefreshPotions() const;
 	void StartRun();
 	UWarriorStash* GetStash() const;
 
@@ -44,4 +46,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> MessageText;
+
+	/** 체력, 마나 순서 */
+	UPROPERTY()
+	TObjectPtr<UTextBlock> PotionTexts[2];
+
+	UPROPERTY()
+	TObjectPtr<UWarriorLambdaButton> PotionBuyButtons[2];
 };

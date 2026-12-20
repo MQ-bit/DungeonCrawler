@@ -35,6 +35,10 @@ public:
 	/** 더하고 저장한다. */
 	void AddPotions(const TMap<EWarriorPotionType, int32>& InPotions);
 
+	static int32 GetPotionPrice(EWarriorPotionType Type);
+	/** 골드가 모자라면 false. 사면 저장한다. */
+	bool BuyPotion(EWarriorPotionType Type);
+
 	bool SellItem(const FGuid& ItemId);
 
 	static int32 GetSellPrice(EWarriorItemRarity Rarity);

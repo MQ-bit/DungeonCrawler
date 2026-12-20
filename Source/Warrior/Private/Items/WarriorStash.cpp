@@ -118,3 +118,21 @@ void UWarriorStash::AddPotions(const TMap<EWarriorPotionType, int32>& InPotions)
 	}
 	Save();
 }
+
+int32 UWarriorStash::GetPotionPrice(EWarriorPotionType Type)
+{
+	return Type == EWarriorPotionType::Mana ? 40 : 30;
+}
+
+bool UWarriorStash::BuyPotion(EWarriorPotionType Type)
+{
+	const int32 Price = GetPotionPrice(Type);
+	if (Gold < Price)
+	{
+		return false;
+	}
+	Gold -= Price;
+	++Potions.FindOrAdd(Type);
+	Save();
+	return true;
+}

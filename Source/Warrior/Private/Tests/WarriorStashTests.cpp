@@ -93,7 +93,7 @@ bool FWarriorStashSaveLoadRoundTripTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("affix value"), LoadedHelm->Affixes[1].Value, 0.04f);
 	}
 	TestTrue(TEXT("legs found"), ContainsItem(Loaded, Legs.InstanceId));
-	TestEqual(TEXT("gold"), Loaded->GetGold(), 60);
+	TestEqual(TEXT("gold"), Loaded->GetGold(), UWarriorSaveGame::StartingGold + 60);
 	return true;
 }
 
@@ -141,7 +141,7 @@ bool FWarriorStashMissingSaveStartsEmptyTest::RunTest(const FString& Parameters)
 
 	const UWarriorStash* Stash = LoadTestStash();
 	TestEqual(TEXT("no items"), Stash->GetItems().Num(), 0);
-	TestEqual(TEXT("no gold"), Stash->GetGold(), 0);
+	TestEqual(TEXT("starting gold"), Stash->GetGold(), UWarriorSaveGame::StartingGold);
 	return true;
 }
 
@@ -219,14 +219,14 @@ bool FWarriorStashSellItemAddsGoldTest::RunTest(const FString& Parameters)
 	UWarriorStash* Stash = MakeSavedStash({ Rare });
 
 	TestTrue(TEXT("sold"), Stash->SellItem(Rare.InstanceId));
-	TestEqual(TEXT("gold +60"), Stash->GetGold(), 60);
+	TestEqual(TEXT("gold +60"), Stash->GetGold(), UWarriorSaveGame::StartingGold + 60);
 	TestEqual(TEXT("item removed"), Stash->GetItems().Num(), 0);
 
 	TestFalse(TEXT("unknown id"), Stash->SellItem(FGuid::NewGuid()));
-	TestEqual(TEXT("gold unchanged"), Stash->GetGold(), 60);
+	TestEqual(TEXT("gold unchanged"), Stash->GetGold(), UWarriorSaveGame::StartingGold + 60);
 
 	const UWarriorStash* Loaded = LoadTestStash();
-	TestEqual(TEXT("gold saved"), Loaded->GetGold(), 60);
+	TestEqual(TEXT("gold saved"), Loaded->GetGold(), UWarriorSaveGame::StartingGold + 60);
 	TestEqual(TEXT("removal saved"), Loaded->GetItems().Num(), 0);
 
 	TestEqual(TEXT("common price"), UWarriorStash::GetSellPrice(EWarriorItemRarity::Common), 10);
@@ -249,6 +249,44 @@ bool FWarriorStashDifficultySavePreservesStashTest::RunTest(const FString& Param
 	TestTrue(TEXT("stash kept"), ContainsItem(LoadTestStash(), Helm.InstanceId));
 	const UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(StashTestSlot);
 	TestEqual(TEXT("difficulty"), Save->SavedCurrentGameDifficulty, EWarriorGameDifficulty::Hard);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStashBuyPotionTest, "DungeonCrawler.Stash.BuyPotionSpendsGold",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStashBuyPotionTest::RunTest(const FString& Parameters)
+{
+	FStashTestSlotGuard Guard;
+	UWarriorStash* Stash = LoadTestStash();
+	TestEqual(TEXT("health price"), UWarriorStash::GetPotionPrice(EWarriorPotionType::Health), 30);
+	TestEqual(TEXT("mana price"), UWarriorStash::GetPotionPrice(EWarriorPotionType::Mana), 40);
+
+	TestTrue(TEXT("buys health"), Stash->BuyPotion(EWarriorPotionType::Health));
+	TestEqual(TEXT("gold -30"), Stash->GetGold(), 70);
+	TestEqual(TEXT("one health"), Stash->GetPotionCount(EWarriorPotionType::Health), 1);
+	const UWarriorStash* Loaded = LoadTestStash();
+	TestEqual(TEXT("saved gold"), Loaded->GetGold(), 70);
+	TestEqual(TEXT("saved potion"), Loaded->GetPotionCount(EWarriorPotionType::Health), 1);
+
+	Stash->BuyPotion(EWarriorPotionType::Health);
+	Stash->BuyPotion(EWarriorPotionType::Health);
+	TestEqual(TEXT("10 gold left"), Stash->GetGold(), 10);
+	TestFalse(TEXT("cannot afford mana"), Stash->BuyPotion(EWarriorPotionType::Mana));
+	TestEqual(TEXT("gold unchanged"), Stash->GetGold(), 10);
+	TestEqual(TEXT("no mana"), Stash->GetPotionCount(EWarriorPotionType::Mana), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStashSavedZeroGoldTest, "DungeonCrawler.Stash.SavedZeroGoldStaysZero",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStashSavedZeroGoldTest::RunTest(const FString& Parameters)
+{
+	FStashTestSlotGuard Guard;
+	UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(StashTestSlot);
+	TestEqual(TEXT("new save starts with gold"), Save->Gold, UWarriorSaveGame::StartingGold);
+	Save->Gold = 0;
+	UGameplayStatics::SaveGameToSlot(Save, StashTestSlot, 0);
+	TestEqual(TEXT("saved 0 is kept"), LoadTestStash()->GetGold(), 0);
 	return true;
 }
 

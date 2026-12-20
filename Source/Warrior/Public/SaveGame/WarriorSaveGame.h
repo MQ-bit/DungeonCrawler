@@ -23,6 +23,9 @@ public:
 	UPROPERTY(SaveGame)
 	TArray<FWarriorItemInstance> StashItems;
 
+	/** 새 세이브에만 넣는다. Gold 기본값을 0으로 둬야 저장된 0이 덮이지 않는다. */
+	static constexpr int32 StartingGold = 100;
+
 	UPROPERTY(SaveGame)
 	int32 Gold = 0;
 

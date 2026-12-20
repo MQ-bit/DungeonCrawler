@@ -45,7 +45,9 @@ UWarriorSaveGame* UWarriorSaveGame::LoadOrCreate(const FString& SlotName)
 		UE_LOG(LogTemp, Error, TEXT("Save slot %s could not be read; %s. Starting a new save"), *SlotName,
 			bKept ? *FString::Printf(TEXT("kept a copy in slot %s"), *BackupSlot) : TEXT("could not keep a copy"));
 	}
-	return CastChecked<UWarriorSaveGame>(UGameplayStatics::CreateSaveGameObject(StaticClass()));
+	UWarriorSaveGame* NewSave = CastChecked<UWarriorSaveGame>(UGameplayStatics::CreateSaveGameObject(StaticClass()));
+	NewSave->Gold = StartingGold;
+	return NewSave;
 }
 
 bool UWarriorSaveGame::SaveDifficultyToSlot(EWarriorGameDifficulty Difficulty, const FString& SlotName)

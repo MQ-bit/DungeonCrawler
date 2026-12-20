@@ -23,6 +23,18 @@ void UWarriorStashWidget::NativeOnInitialized()
 	GoldText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 18, FLinearColor(1.f, 0.85f, 0.3f));
 	WarriorUI::AddPadded(Panel, GoldText);
 
+	for (const EWarriorPotionType Type : { EWarriorPotionType::Health, EWarriorPotionType::Mana })
+	{
+		const int32 Index = static_cast<int32>(Type);
+		PotionTexts[Index] = WarriorUI::MakeText(Tree, FText::GetEmpty());
+		PotionBuyButtons[Index] = WarriorUI::MakeButton(Tree, FText::Format(INVTEXT("사기 ({0}골드)"), UWarriorStash::GetPotionPrice(Type)),
+			[this, Type]() { BuyPotion(Type); });
+		UHorizontalBox* Line = Tree.ConstructWidget<UHorizontalBox>();
+		WarriorUI::AddPadded(Line, PotionTexts[Index]);
+		WarriorUI::AddPadded(Line, PotionBuyButtons[Index]);
+		WarriorUI::AddPadded(Panel, Line);
+	}
+
 	for (const FGameplayTag& SlotTag : { WarriorGameplayTags::Item_Slot_Head.GetTag(), WarriorGameplayTags::Item_Slot_Chest.GetTag(),
 		WarriorGameplayTags::Item_Slot_Legs.GetTag(), WarriorGameplayTags::Item_Slot_Shield.GetTag(), WarriorGameplayTags::Item_Slot_Weapon.GetTag() })
 	{
@@ -62,6 +74,7 @@ void UWarriorStashWidget::RefreshOptions()
 		RefreshRow(Row);
 	}
 	GoldText->SetText(FText::Format(INVTEXT("골드 {0}"), Stash->GetGold()));
+	RefreshPotions();
 }
 
 void UWarriorStashWidget::RefreshRow(FSlotRow& Row) const
@@ -102,6 +115,31 @@ void UWarriorStashWidget::SellSelected(int32 RowIndex)
 		// 다음 아이템이 골라진 채로 남으면 더블클릭의 두 번째 클릭이 그것까지 판다
 		Rows[RowIndex].Index = 0;
 		RefreshOptions();
+	}
+}
+
+void UWarriorStashWidget::BuyPotion(EWarriorPotionType Type)
+{
+	if (UWarriorStash* Stash = GetStash(); Stash && Stash->BuyPotion(Type))
+	{
+		GoldText->SetText(FText::Format(INVTEXT("골드 {0}"), Stash->GetGold()));
+		RefreshPotions();
+	}
+}
+
+void UWarriorStashWidget::RefreshPotions() const
+{
+	const UWarriorStash* Stash = GetStash();
+	if (!Stash)
+	{
+		return;
+	}
+	for (const EWarriorPotionType Type : { EWarriorPotionType::Health, EWarriorPotionType::Mana })
+	{
+		const int32 Index = static_cast<int32>(Type);
+		PotionTexts[Index]->SetText(FText::Format(Type == EWarriorPotionType::Health ? INVTEXT("체력 포션 {0}개") : INVTEXT("마나 포션 {0}개"),
+			Stash->GetPotionCount(Type)));
+		PotionBuyButtons[Index]->SetIsEnabled(Stash->GetGold() >= UWarriorStash::GetPotionPrice(Type));
 	}
 }
 
