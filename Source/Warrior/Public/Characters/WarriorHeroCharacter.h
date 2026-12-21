@@ -21,6 +21,21 @@ class UHeroUIComponent;
 class UHeroEquipmentComponent;
 class UHeroInventoryComponent;
 class UHeroStaminaComponent;
+
+/** 강의 메시의 소켓 하나를 보이는 Dark Knight 몸으로 옮긴 자리 */
+USTRUCT(BlueprintType)
+struct FWarriorVisibleAttachPoint
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName Bone;
+
+	/** 강의 소켓 자리를 Bone 기준으로 옮긴 변환 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FTransform Offset;
+};
+
 UCLASS()
 class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 {
@@ -54,18 +69,18 @@ public:
 	/** 막기가 유효한 공격마다 부른다. 패링이면 비용 없이 적을 경직시키고 마나를 채운다. */
 	EWarriorBlockResult ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage);
 
-	/** 꺼낸 무기를 보이는 Dark Knight 손뼈에 붙인다. 숨은 강의 메시의 손과 리타깃된 손은 몇 cm 어긋나서, 강의 손 소켓에 붙이면 주먹 밖에 뜬다. */
+	/** 꺼낸 무기를 강의 손 소켓(AxeRightHandSocket) 자리에 붙인다. 매핑이 있으면 보이는 손뼈를 따른다. */
 	UFUNCTION(BlueprintCallable, Category = "Equipment")
 	void AttachWeaponToHand(AActor* Weapon);
 
+	/** Child를 강의 메시 CourseSocket 기준 RelativeTransform 자리에 붙인다. 숨은 강의 메시와 리타깃된 몸은 뼈마다 5~25cm 어긋나서, VisibleAttachPoints에 있는 소켓은 보이는 몸의 뼈에 붙인다. */
+	void AttachToVisibleBody(USceneComponent* Child, FName CourseSocket, const FTransform& RelativeTransform) const;
+
 	FORCEINLINE USkeletalMeshComponent* GetAppearanceLeaderMesh() const { return AppearanceLeaderMesh; }
 
-	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
-	FName WeaponHandBone = TEXT("hand_r");
-
-	/** 강의 골격의 AxeRightHandSocket을 Dark Knight hand_r 기준으로 옮긴 자리. 무기 BP의 메시 오프셋이 그 소켓 기준으로 맞춰져 있어 그대로 쓴다. */
-	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
-	FTransform WeaponHandOffset = FTransform(FRotator(9.46f, 94.57f, 1.53f), FVector(-8.94f, 3.3f, 9.33f));
+	/** 강의 메시의 소켓·뼈 이름 → 보이는 몸의 뼈와 오프셋. 기본값은 대기 자세에서 잰 값이고, 등 두 곳은 망토와 겹치지 않게 뒤로 뺐다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Appearance")
+	TMap<FName, FWarriorVisibleAttachPoint> VisibleAttachPoints;
 
 	/** 무기를 넣으면 방패는 등에, 꺼내면 왼팔(MagicShieldSocket)에 둔다. */
 	UFUNCTION(BlueprintCallable, Category = "Shield")

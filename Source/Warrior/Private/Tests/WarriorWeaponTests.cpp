@@ -189,14 +189,37 @@ bool FWarriorWeaponDrawnOnVisibleHandTest::RunTest(const FString& Parameters)
 	// 강의 메시는 숨어 있으므로 꺼낸 무기는 보이는 Dark Knight 손뼈를 따라야 주먹과 맞는다
 	Rig.Hero->AttachWeaponToHand(Weapon);
 
+	const FWarriorVisibleAttachPoint& Hand = Rig.Hero->VisibleAttachPoints.FindChecked(TEXT("AxeRightHandSocket"));
 	TestTrue(TEXT("parent is the visible leader mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
-	TestEqual(TEXT("hand bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Rig.Hero->WeaponHandBone);
-	TestTrue(TEXT("hand offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Rig.Hero->WeaponHandOffset.GetLocation(), 0.01f));
-	TestTrue(TEXT("hand offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(Rig.Hero->WeaponHandOffset.Rotator(), 0.01f));
+	TestEqual(TEXT("hand bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Hand.Bone);
+	TestTrue(TEXT("hand offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Hand.Offset.GetLocation(), 0.01f));
+	TestTrue(TEXT("hand offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(Hand.Offset.Rotator(), 0.01f));
 
-	// 다시 넣으면 숨은 메시의 넣는 자리로 돌아간다
+	// 보이는 몸에 자리가 없는 넣는 소켓(pelvis)은 숨은 메시로 돌아간다
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("pelvis");
 	Weapon->AttachToHolster(Rig.Hero->GetMesh());
-	TestTrue(TEXT("holstered parent is the body"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetMesh());
+	TestTrue(TEXT("unmapped holster stays on the hidden mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetMesh());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponHolsterOnVisibleBackTest, "DungeonCrawler.Weapon.HolsteredWeaponFollowsVisibleBack",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponHolsterOnVisibleBackTest::RunTest(const FString& Parameters)
+{
+	const FHeroTestRig Rig;
+	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("AxeBackSocket");
+	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
+	UStaticMeshComponent* Scabbard = Weapon->GetScabbardMesh();
+	Scabbard->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+
+	const FWarriorVisibleAttachPoint& Back = Rig.Hero->VisibleAttachPoints.FindChecked(TEXT("AxeBackSocket"));
+	TestTrue(TEXT("parent is the visible leader mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
+	TestEqual(TEXT("back bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Back.Bone);
+	TestTrue(TEXT("holster offset over the back point"), Weapon->GetRootComponent()->GetRelativeLocation().Equals((Weapon->HeroWeaponData.HolsteredOffset * Back.Offset).GetLocation(), 0.01f));
+	TestTrue(TEXT("scabbard stays on the same visible bone"), Scabbard->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh() && Scabbard->GetAttachSocketName() == Back.Bone);
 	return true;
 }
 

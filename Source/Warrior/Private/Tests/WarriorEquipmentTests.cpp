@@ -378,17 +378,22 @@ bool FWarriorEquipmentShieldOnBackTest::RunTest(const FString& Parameters)
 	UStaticMeshComponent* Shield = Rig.Hero->GetShieldMesh();
 	TestTrue(TEXT("shield equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test"))));
 	const FTransform Item = UWarriorItemDefinition::LoadDefinition(MakeCommonItem(TEXT("DA_Item_Shield_Test")).DefinitionId)->ShieldMeshTransform;
-	const FVector BackLocation = (Item * Rig.Hero->ShieldBackOffset).GetLocation();
+	// 강의 메시는 숨어 있으므로 방패는 보이는 Dark Knight 몸의 뼈를 따른다
+	const FWarriorVisibleAttachPoint& Back = Rig.Hero->VisibleAttachPoints.FindChecked(Rig.Hero->ShieldBackBone);
+	const FWarriorVisibleAttachPoint& Arm = Rig.Hero->VisibleAttachPoints.FindChecked(TEXT("MagicShieldSocket"));
 
-	TestEqual(TEXT("holstered: on the back bone"), Shield->GetAttachSocketName(), Rig.Hero->ShieldBackBone);
-	TestTrue(TEXT("holstered: back offset over the item transform"), Shield->GetRelativeLocation().Equals(BackLocation, 0.01f));
+	TestTrue(TEXT("holstered: on the visible body"), Shield->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
+	TestEqual(TEXT("holstered: on the back bone"), Shield->GetAttachSocketName(), Back.Bone);
+	TestTrue(TEXT("holstered: back offset over the item transform"), Shield->GetRelativeLocation().Equals((Item * Rig.Hero->ShieldBackOffset * Back.Offset).GetLocation(), 0.01f));
 
 	Rig.Hero->SetShieldOnBack(false);
-	TestEqual(TEXT("drawn: on the arm"), Shield->GetAttachSocketName(), FName(TEXT("MagicShieldSocket")));
-	TestTrue(TEXT("drawn: item transform"), Shield->GetRelativeLocation().Equals(Item.GetLocation(), 0.01f));
+	TestTrue(TEXT("drawn: on the visible body"), Shield->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
+	TestEqual(TEXT("drawn: on the arm"), Shield->GetAttachSocketName(), Arm.Bone);
+	TestTrue(TEXT("drawn: item transform"), Shield->GetRelativeLocation().Equals((Item * Arm.Offset).GetLocation(), 0.01f));
+	TestEqual(TEXT("drawn: item scale kept"), Shield->GetRelativeScale3D(), Item.GetScale3D());
 
 	Rig.Hero->SetShieldOnBack(true);
-	TestEqual(TEXT("holstered again"), Shield->GetAttachSocketName(), Rig.Hero->ShieldBackBone);
+	TestEqual(TEXT("holstered again"), Shield->GetAttachSocketName(), Back.Bone);
 	return true;
 }
 
