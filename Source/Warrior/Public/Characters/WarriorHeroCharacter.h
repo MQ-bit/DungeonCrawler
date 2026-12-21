@@ -54,6 +54,19 @@ public:
 	/** 막기가 유효한 공격마다 부른다. 패링이면 비용 없이 적을 경직시키고 마나를 채운다. */
 	EWarriorBlockResult ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage);
 
+	/** 꺼낸 무기를 보이는 Dark Knight 손뼈에 붙인다. 숨은 강의 메시의 손과 리타깃된 손은 몇 cm 어긋나서, 강의 손 소켓에 붙이면 주먹 밖에 뜬다. */
+	UFUNCTION(BlueprintCallable, Category = "Equipment")
+	void AttachWeaponToHand(AActor* Weapon);
+
+	FORCEINLINE USkeletalMeshComponent* GetAppearanceLeaderMesh() const { return AppearanceLeaderMesh; }
+
+	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
+	FName WeaponHandBone = TEXT("hand_r");
+
+	/** 강의 골격의 AxeRightHandSocket을 Dark Knight hand_r 기준으로 옮긴 자리. 무기 BP의 메시 오프셋이 그 소켓 기준으로 맞춰져 있어 그대로 쓴다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Equipment")
+	FTransform WeaponHandOffset = FTransform(FRotator(9.46f, 94.57f, 1.53f), FVector(-8.94f, 3.3f, 9.33f));
+
 	/** 무기를 넣으면 방패는 등에, 꺼내면 왼팔(MagicShieldSocket)에 둔다. */
 	UFUNCTION(BlueprintCallable, Category = "Shield")
 	void SetShieldOnBack(bool bOnBack);
