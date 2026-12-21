@@ -32,7 +32,7 @@ public:
 	UFUNCTION(BlueprintPure)
 	TArray<FGameplayAbilitySpecHandle> GetGrantedAbilitySpecHandles() const;
 
-	/** HeroWeaponData의 넣어 두는 자리(소켓 + 오프셋)에 붙인다. */
+	/** HeroWeaponData의 넣어 두는 자리(소켓 + 오프셋)에 붙인다. 주인공이면 보이는 몸에 옮긴 자리를 쓴다. */
 	UFUNCTION(BlueprintCallable)
 	void AttachToHolster(USceneComponent* HolsterParent);
 
