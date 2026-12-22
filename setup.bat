@@ -1,33 +1,10 @@
 @echo off
-echo ===================================================
-echo  [DungeonCrawler] Project Initializer
-echo ===================================================
-echo.
-
-echo [1/2] Restoring dotnet tools (Husky)...
-call dotnet tool restore
-if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo [ERROR] dotnet tool restore failed!
-    echo Please check if .NET SDK is installed on your computer.
+cd /d "%~dp0"
+git config core.hooksPath .githooks
+if errorlevel 1 (
+    echo [ERROR] Failed to enable Git hooks.
     pause
-    exit /b %ERRORLEVEL%
+    exit /b 1
 )
-
-echo.
-echo [2/2] Installing Husky Git hooks...
-call dotnet husky install
-if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo [ERROR] Husky installation failed!
-    pause
-    exit /b %ERRORLEVEL%
-)
-
-echo.
-echo ===================================================
-echo  Setup completed successfully!
-echo  Git hooks are now active.
-echo ===================================================
-echo.
+echo Git hooks are now active.
 pause
