@@ -285,13 +285,14 @@ bool UHeroEquipmentComponent::IsBusy() const
 	{
 		FGameplayTagContainer Tags = UWarriorAbilitySystemComponent::GetAttackAbilityTags();
 		Tags.AddTag(WarriorGameplayTags::Shared_Ability_HitReact);
-		Tags.AddTag(WarriorGameplayTags::Player_Ability_Equip_Axe);
-		Tags.AddTag(WarriorGameplayTags::Player_Ability_Unequip_Axe);
 		return Tags;
 	}();
-	return ASC->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	// 꺼내기와 넣기 능력은 무기를 옮겨 붙인 뒤에도 남은 동작 동안 켜져 있다. 옮기기 전까지만 바쁘다
+	const FGameplayTag MovingWeaponTag = IsWeaponDrawn() ? WarriorGameplayTags::Player_Ability_Unequip_Axe : WarriorGameplayTags::Player_Ability_Equip_Axe;
+	return ASC->GetActivatableAbilities().ContainsByPredicate([MovingWeaponTag](const FGameplayAbilitySpec& Spec)
 	{
-		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(BusyAbilityTags);
+		return Spec.IsActive() && Spec.Ability
+			&& (Spec.Ability->GetAssetTags().HasAny(BusyAbilityTags) || Spec.Ability->GetAssetTags().HasTag(MovingWeaponTag));
 	});
 }
 
@@ -303,10 +304,16 @@ bool UHeroEquipmentComponent::IsWeaponDrawn() const
 
 bool UHeroEquipmentComponent::StowDrawnWeapon(UAbilitySystemComponent& ASC) const
 {
+	const FGameplayTagContainer DrawTags(WarriorGameplayTags::Player_Ability_Equip_Axe);
+	const FGameplayTagContainer StowTags(WarriorGameplayTags::Player_Ability_Unequip_Axe);
+
+	// 꺼내기와 넣기는 켜져 있는 동안 서로를 막으므로 남은 동작을 끊고 잇는다
+	ASC.CancelAbilities(&DrawTags);
 	// 무기에 딸린 입력, 동작 레이어, 능력은 넣기 GA가 거둔다. 등에 거는 이벤트를 바로 보내 넣는 동작을 기다리지 않는다
-	ASC.TryActivateAbilitiesByTag(WarriorGameplayTags::Player_Ability_Unequip_Axe.GetTag().GetSingleTagContainer());
+	ASC.TryActivateAbilitiesByTag(StowTags);
 	FGameplayEventData EventData;
 	ASC.HandleGameplayEvent(WarriorGameplayTags::Player_Event_Unequip_Axe, &EventData);
+	ASC.CancelAbilities(&StowTags);
 	return !IsWeaponDrawn();
 }
 

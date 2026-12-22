@@ -80,6 +80,7 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	AddVisiblePoint(TEXT("MagicShieldSocket"), TEXT("hand_l"), FRotator(0.96f, 1.03f, -9.54f), FVector::ZeroVector);
 	AddVisiblePoint(TEXT("AxeBackSocket"), TEXT("spine_04"), FRotator(14.34f, -79.41f, 118.81f), FVector(-5.39f, -27.69f, 15.27f));
 	AddVisiblePoint(TEXT("spine_03"), TEXT("spine_05"), FRotator(-0.01f, -6.79f, 0.f), FVector(-0.66f, -2.07f, -0.18f));
+	AddVisiblePoint(TEXT("pelvis"), TEXT("pelvis"), FRotator(0.f, 11.31f, 0.f), FVector(6.8f, 1.1f, 0.3f));
 
 	const auto MakeArmorPart = [this](FName Name)
 	{

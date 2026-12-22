@@ -199,14 +199,14 @@ bool FWarriorWeaponHolsterOffsetTest::RunTest(const FString& Parameters)
 {
 	const FHeroTestRig Rig;
 	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
-	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("pelvis");
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("thigh_l");
 	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
 
 	// 손에 쥔 상태(다른 소켓, 오프셋 없음)에서 넣어도 넣는 자리로 돌아가야 한다
 	Weapon->AttachToComponent(Rig.Hero->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("AxeRightHandSocket"));
 	Weapon->AttachToHolster(Rig.Hero->GetMesh());
 
-	TestEqual(TEXT("holster socket"), Weapon->GetRootComponent()->GetAttachSocketName(), FName(TEXT("pelvis")));
+	TestEqual(TEXT("holster socket"), Weapon->GetRootComponent()->GetAttachSocketName(), FName(TEXT("thigh_l")));
 	TestTrue(TEXT("holster offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(FVector(11.f, 15.f, -15.f), 0.01f));
 	TestTrue(TEXT("holster offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(FRotator(10.f, 20.f, 30.f), 0.01f));
 	return true;
@@ -218,7 +218,7 @@ bool FWarriorWeaponScabbardStaysTest::RunTest(const FString& Parameters)
 {
 	const FHeroTestRig Rig;
 	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
-	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("pelvis");
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("thigh_l");
 	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
 	UStaticMeshComponent* Scabbard = Weapon->GetScabbardMesh();
 	Scabbard->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
@@ -230,7 +230,7 @@ bool FWarriorWeaponScabbardStaysTest::RunTest(const FString& Parameters)
 	// 칼을 손으로 옮겨도 칼집은 넣어 둔 자리에 남아야 한다
 	Weapon->AttachToComponent(Rig.Hero->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("AxeRightHandSocket"));
 	TestTrue(TEXT("scabbard parent is the body"), Scabbard->GetAttachParent() == Rig.Hero->GetMesh());
-	TestEqual(TEXT("scabbard socket"), Scabbard->GetAttachSocketName(), FName(TEXT("pelvis")));
+	TestEqual(TEXT("scabbard socket"), Scabbard->GetAttachSocketName(), FName(TEXT("thigh_l")));
 	TestTrue(TEXT("scabbard did not move"), Scabbard->GetComponentLocation().Equals(SheathedLocation, 0.01f));
 
 	// 다시 넣어도 칼집 자리는 그대로다
@@ -261,8 +261,8 @@ bool FWarriorWeaponDrawnOnVisibleHandTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("hand offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Hand.Offset.GetLocation(), 0.01f));
 	TestTrue(TEXT("hand offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(Hand.Offset.Rotator(), 0.01f));
 
-	// 보이는 몸에 자리가 없는 넣는 소켓(pelvis)은 숨은 메시로 돌아간다
-	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("pelvis");
+	// 보이는 몸에 자리가 없는 넣는 소켓은 숨은 메시로 돌아간다
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("thigh_l");
 	Weapon->AttachToHolster(Rig.Hero->GetMesh());
 	TestTrue(TEXT("unmapped holster stays on the hidden mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetMesh());
 	return true;
@@ -286,6 +286,21 @@ bool FWarriorWeaponHolsterOnVisibleBackTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("back bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Back.Bone);
 	TestTrue(TEXT("holster offset over the back point"), Weapon->GetRootComponent()->GetRelativeLocation().Equals((Weapon->HeroWeaponData.HolsteredOffset * Back.Offset).GetLocation(), 0.01f));
 	TestTrue(TEXT("scabbard stays on the same visible bone"), Scabbard->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh() && Scabbard->GetAttachSocketName() == Back.Bone);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwordFollowsVisibleHipTest, "DungeonCrawler.Weapon.SwordAndScabbardFollowVisibleHip",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponSwordFollowsVisibleHipTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(SwordClassPath);
+	Rig.Weapon->AttachToHolster(Rig.Hero->GetMesh());
+
+	// 숨은 강의 메시의 골반은 구를 때 보이는 골반과 벌어져, 거기 붙이면 칼집이 허공에 뜬다
+	const USceneComponent* VisibleBody = Rig.Hero->GetAppearanceLeaderMesh();
+	TestTrue(TEXT("sword on the visible body"), Rig.Weapon->GetRootComponent()->GetAttachParent() == VisibleBody);
+	TestTrue(TEXT("scabbard on the visible body"), Rig.Weapon->GetScabbardMesh()->GetAttachParent() == VisibleBody);
+	TestEqual(TEXT("scabbard bone"), Rig.Weapon->GetScabbardMesh()->GetAttachSocketName(), FName(TEXT("pelvis")));
 	return true;
 }
 
@@ -346,6 +361,113 @@ bool FWarriorWeaponSwapDrawnRedrawsTest::RunTest(const FString& Parameters)
 	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
 	TestTrue(TEXT("Sword in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Sword);
 	TestFalse(TEXT("Sword abilities granted"), Sword->GetGrantedAbilitySpecHandles().IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponEquipPlaysToEndTest, "DungeonCrawler.Weapon.DrawAndStowPlayToTheEnd",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponEquipPlaysToEndTest::RunTest(const FString& Parameters)
+{
+	for (const TCHAR* WeaponClassPath : { AxeClassPath, SwordClassPath })
+	{
+		const FDrawnWeaponRig Rig(WeaponClassPath);
+		const FString Name = FPaths::GetBaseFilename(WeaponClassPath);
+		FGameplayEventData Data;
+
+		// 능력이 끝나면 몽타주도 멈추므로, 무기를 옮겨 붙인 뒤에도 능력이 살아 있어야 동작이 끝까지 나온다
+		const FGameplayAbilitySpecHandle Stow = Rig.Activate(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+		Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Unequip_Axe, &Data);
+		TestNull(Name + TEXT(" holstered"), Rig.Combat()->GetHeroCurrentEquippedWeapon());
+		TestTrue(Name + TEXT(" stow motion keeps playing"), Rig.IsActive(Stow));
+		Rig.ASC->CancelAbilityHandle(Stow);
+
+		const FGameplayAbilitySpecHandle Draw = Rig.Activate(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+		Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+		TestTrue(Name + TEXT(" in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Rig.Weapon);
+		TestTrue(Name + TEXT(" draw motion keeps playing"), Rig.IsActive(Draw));
+
+		const TArray<FGameplayAbilitySpecHandle> Granted = Rig.Weapon->GetGrantedAbilitySpecHandles();
+		const auto FindGranted = [&Rig, &Granted](const FGameplayTag& Tag)
+		{
+			const FGameplayAbilitySpecHandle* Found = Granted.FindByPredicate([&Rig, &Tag](const FGameplayAbilitySpecHandle& Handle)
+			{
+				const FGameplayAbilitySpec* Spec = Rig.ASC->FindAbilitySpecFromHandle(Handle);
+				return Spec && Spec->Ability->GetAssetTags().HasTag(Tag);
+			});
+			return Found ? *Found : FGameplayAbilitySpecHandle();
+		};
+
+		// 쥔 뒤의 남은 동작 때문에 첫 공격이 씹히면 안 된다
+		const FGameplayAbilitySpecHandle Attack = FindGranted(WarriorGameplayTags::Player_Ability_Attack_Light_Axe);
+		TestTrue(Name + TEXT(" can attack right after grabbing"), Rig.ASC->TryActivateAbility(Attack));
+		TestFalse(Name + TEXT(" attack cuts the rest of the draw"), Rig.IsActive(Draw));
+		Rig.ASC->CancelAbilityHandle(Attack);
+
+		// 게임에서 넣기 능력은 무기가 준 것이라, 걸면서 무기 능력을 거둘 때 함께 지워지면 동작이 끊긴다
+		const FGameplayAbilitySpecHandle OwnStow = FindGranted(WarriorGameplayTags::Player_Ability_Unequip_Axe);
+		TestTrue(Name + TEXT(" own stow starts"), Rig.ASC->TryActivateAbility(OwnStow));
+		Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Unequip_Axe, &Data);
+		TestNull(Name + TEXT(" holstered by its own ability"), Rig.Combat()->GetHeroCurrentEquippedWeapon());
+		TestNull(Name + TEXT(" attack is taken back"), Rig.ASC->FindAbilitySpecFromHandle(Attack));
+		TestTrue(Name + TEXT(" own stow motion keeps playing"), Rig.IsActive(OwnStow));
+		Rig.ASC->CancelAbilityHandle(OwnStow);
+		TestNull(Name + TEXT(" own stow is taken back when it ends"), Rig.ASC->FindAbilitySpecFromHandle(OwnStow));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwapDuringDrawTailTest, "DungeonCrawler.Weapon.SwapRightAfterGrabbing",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponSwapDuringDrawTailTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(AxeClassPath);
+	Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayAbilitySpecHandle Draw = Rig.Activate(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	FGameplayEventData Data;
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+
+	// 이미 쥐었으니 꺼내는 동작이 남아 있어도 바꿀 수 있다
+	TestTrue(TEXT("Swap accepted right after grabbing"), Rig.Equipment()->Equip(MakeWeaponItem(TEXT("DA_Item_Sword"))));
+	TestTrue(TEXT("Drawing the sword"), Rig.IsActive(Draw));
+
+	// 새 무기를 아직 쥐지 않았으면 바꿀 수 없다
+	TestFalse(TEXT("Swap rejected before grabbing"), Rig.Equipment()->Equip(MakeWeaponItem(TestWeaponName)));
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+	const AWarriorHeroWeapon* Sword = Rig.CarriedWeapon();
+	TestTrue(TEXT("Sword in hand"), Sword && Sword->GetClass()->GetPathName() == SwordClassPath && Rig.Combat()->GetHeroCurrentEquippedWeapon() == Sword);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponComboRestartsTest, "DungeonCrawler.Weapon.ComboRestartsFromFirstAttack",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponComboRestartsTest::RunTest(const FString& Parameters)
+{
+	struct FCombo
+	{
+		const TCHAR* Weapon;
+		const TCHAR* Ability;
+		TArray<int32> Expected;
+	};
+	const FCombo Combos[] = {
+		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"), { 1, 2, 3, 4, 1, 2 } },
+		{ SwordClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Sword.GA_Hero_LightAttack_Sword_C"), { 1, 2, 3, 1, 2 } },
+		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Axe.GA_Hero_HeavyAttack_Axe_C"), { 1, 2, 1, 2 } },
+	};
+	for (const FCombo& Combo : Combos)
+	{
+		const FDrawnWeaponRig Rig(Combo.Weapon);
+		const FGameplayAbilitySpecHandle Handle = Rig.Give(Combo.Ability);
+		TArray<int32> Played;
+		for (int32 Index = 0; Index < Combo.Expected.Num(); ++Index)
+		{
+			Rig.ASC->TryActivateAbility(Handle);
+			const UGameplayAbility* Ability = Rig.ASC->FindAbilitySpecFromHandle(Handle)->GetPrimaryInstance();
+			const FIntProperty* UsedCombo = Ability ? FindFProperty<FIntProperty>(Ability->GetClass(), TEXT("UsedComboCount")) : nullptr;
+			Played.Add(UsedCombo ? UsedCombo->GetPropertyValue_InContainer(Ability) : INDEX_NONE);
+			Rig.ASC->CancelAbilityHandle(Handle);
+		}
+		TestTrue(FString::Printf(TEXT("%s plays %s"), *FPaths::GetBaseFilename(Combo.Ability), *FString::JoinBy(Played, TEXT(" "), [](int32 Count) { return FString::FromInt(Count); })), Played == Combo.Expected);
+	}
 	return true;
 }
 

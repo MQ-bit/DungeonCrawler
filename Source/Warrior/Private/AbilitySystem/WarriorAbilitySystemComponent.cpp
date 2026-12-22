@@ -85,7 +85,13 @@ void UWarriorAbilitySystemComponent::RemovedGrantedHeroWeaponAbilities(UPARAM(re
 
 	for (const FGameplayAbilitySpecHandle& SpecHandle : InSpecHandlesToRemove)
 	{
-		if (SpecHandle.IsValid())
+		const FGameplayAbilitySpec* Spec = FindAbilitySpecFromHandle(SpecHandle);
+		if (Spec && Spec->Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Unequip_Axe))
+		{
+			// 이 함수를 부르는 넣기 능력도 무기가 준 것이라, 바로 지우면 넣는 동작이 중간에 끊긴다
+			SetRemoveAbilityOnEnd(SpecHandle);
+		}
+		else if (SpecHandle.IsValid())
 		{
 			ClearAbility(SpecHandle);
 		}
