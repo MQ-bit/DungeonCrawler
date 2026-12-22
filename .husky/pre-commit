@@ -1,0 +1,9 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# 정해 둔 C++ 포맷 규칙이 없어, 새로 커밋하는 줄의 끝 공백과 남은 충돌 표시만 막는다.
+if ! git diff --cached --check -- Source; then
+    echo ""
+    echo "[Git Hook Error] 위 줄의 끝 공백이나 충돌 표시(<<<<<<<)를 지우고 다시 커밋해 주세요."
+    exit 1
+fi
