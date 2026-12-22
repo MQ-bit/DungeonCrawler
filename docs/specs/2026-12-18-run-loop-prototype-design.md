@@ -111,14 +111,14 @@ Claude 판단: 창고 화면을 메인 메뉴가 아니라 던전 맵 입구에�
 
 | 방 | 구역 | 적 (종류: 최소~최대) |
 |---|---|---|
-| 홀 | 얕은 곳 | Guardian 2~3, Glacer 0~1 |
-| 옆방 1 | 얕은 곳 | Guardian 2~3, Glacer 0~1 |
-| 수로 방 | 중간 | Glacer 1~2, Guardian 1~2 |
-| 옆방 2 | 중간 | Glacer 1~2, Guardian 1~2 |
+| 홀 | 얕은 곳 | Zombie 2~3, Glacer 0~1 |
+| 옆방 1 | 얕은 곳 | Zombie 2~3, Glacer 0~1 |
+| 수로 방 | 중간 | Glacer 1~2, Zombie 1~2 |
+| 옆방 2 | 중간 | Glacer 1~2, Zombie 1~2 |
 | 거인 방 | 깊은 곳 | Frost Giant 1, Glacer 0~2 |
 | 가장 깊은 방 | 깊은 곳 | Glacer 0~2 |
 
-적 블루프린트: `BP_Gruntling_Guardian`, `BP_Gruntling_Glacer`, `BP_FrostGiant`. 적 레벨은 기존 난이도를 따른다.
+적 블루프린트: `BP_Zombie`, `BP_Gruntling_Glacer`, `BP_FrostGiant`. 적 레벨은 기존 난이도를 따른다.
 
 ### 탈출 (Q13)
 
@@ -149,6 +149,7 @@ Claude 판단: 창고 화면을 메인 메뉴가 아니라 던전 맵 입구에�
 | 적 | 드롭 확률 |
 |---|---|
 | Guardian | 15% |
+| Zombie | 15% |
 | Glacer | 25% |
 | Frost Giant | 100% |
 

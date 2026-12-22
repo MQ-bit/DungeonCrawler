@@ -45,8 +45,9 @@ TArray<AWarriorEnemyCharacter*> AWarriorDungeonEnemySpawner::SpawnEnemies()
 				? RandomLocation : GetActorLocation();
 			// 서바이벌 모드와 같이 바닥에 묻히지 않게 띄워서 만든다.
 			Location.Z += 150.f;
+			const FRotator Rotation(0.f, FMath::FRandRange(-180.f, 180.f), 0.f);
 
-			if (AWarriorEnemyCharacter* Enemy = World->SpawnActor<AWarriorEnemyCharacter>(EnemyClass, Location, GetActorRotation(), Params))
+			if (AWarriorEnemyCharacter* Enemy = World->SpawnActor<AWarriorEnemyCharacter>(EnemyClass, Location, Rotation, Params))
 			{
 				Enemy->OnDestroyed.AddUniqueDynamic(this, &ThisClass::HandleSpawnedEnemyDestroyed);
 				Spawned.Add(Enemy);
