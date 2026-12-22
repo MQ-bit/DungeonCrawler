@@ -24,7 +24,7 @@ public:
 	/** 정의를 찾을 수 있고, 직업이 허용되고, 부위가 Item.Slot.* 중 하나면 true */
 	bool CanEquip(const FWarriorItemInstance& Item) const;
 
-	/** 실패하면 아무것도 바꾸지 않고 false. 같은 부위에 입은 장비는 새 장비로 바뀐다. */
+	/** 실패하면 아무것도 바꾸지 않고 false. 같은 부위에 입은 장비는 새 장비로 바뀐다. 무기를 꺼내 든 채 바꾸면 새 무기를 이어서 꺼낸다. */
 	bool Equip(const FWarriorItemInstance& Item);
 
 	bool Unequip(FGameplayTag SlotTag);
@@ -49,6 +49,8 @@ private:
 	const UWarriorItemDefinition* FindEquippableDefinition(const FWarriorItemInstance& Item) const;
 	bool IsBusy() const;
 	bool IsWeaponDrawn() const;
+	/** 꺼낸 무기를 바로 넣는다. 넣지 못했으면 false */
+	bool StowDrawnWeapon(UAbilitySystemComponent& ASC) const;
 	AWarriorHeroWeapon* SpawnHolsteredWeapon(const UWarriorItemDefinition& Definition) const;
 	void ReplaceCarriedWeapon(AWarriorHeroWeapon* NewWeapon) const;
 	UAbilitySystemComponent* GetOwnerAbilitySystemComponent() const;

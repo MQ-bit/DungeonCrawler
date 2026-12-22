@@ -48,10 +48,15 @@ namespace
 			Hero->AttachWeaponToHand(Weapon);
 		}
 
+		FGameplayAbilitySpecHandle Give(const TCHAR* AbilityClassPath) const
+		{
+			return ASC->GiveAbility(FGameplayAbilitySpec(LoadClass<UGameplayAbility>(nullptr, AbilityClassPath)));
+		}
+
 		/** 능력을 주고 켠다. 켜지지 않으면 빈 핸들 */
 		FGameplayAbilitySpecHandle Activate(const TCHAR* AbilityClassPath) const
 		{
-			const FGameplayAbilitySpecHandle Handle = ASC->GiveAbility(FGameplayAbilitySpec(LoadClass<UGameplayAbility>(nullptr, AbilityClassPath)));
+			const FGameplayAbilitySpecHandle Handle = Give(AbilityClassPath);
 			return ASC->TryActivateAbility(Handle) && IsActive(Handle) ? Handle : FGameplayAbilitySpecHandle();
 		}
 
@@ -142,7 +147,7 @@ bool FWarriorWeaponSwapHolsteredTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwapDrawnTest, "DungeonCrawler.Weapon.SwapWhileDrawnRejected",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwapDrawnTest, "DungeonCrawler.Weapon.SwapRejectedWhenDrawnWeaponCannotBeStowed",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorWeaponSwapDrawnTest::RunTest(const FString& Parameters)
 {
@@ -152,7 +157,8 @@ bool FWarriorWeaponSwapDrawnTest::RunTest(const FString& Parameters)
 	const AWarriorHeroWeapon* DrawnWeapon = Rig.CarriedWeapon();
 	Rig.Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
 
-	TestFalse(TEXT("Swap rejected while drawn"), Rig.Equipment()->Equip(MakeWeaponItem(TestHeavyWeaponName)));
+	// 이 주인공에게는 무기를 넣는 능력이 없다
+	TestFalse(TEXT("Swap rejected"), Rig.Equipment()->Equip(MakeWeaponItem(TestHeavyWeaponName)));
 	TestTrue(TEXT("Still the same weapon"), Rig.CarriedWeapon() == DrawnWeapon);
 	TestEqual(TEXT("Still one weapon actor"), Rig.WeaponActorCount(), 1);
 	return true;
@@ -313,6 +319,33 @@ bool FWarriorWeaponSwingHitsAllTest::RunTest(const FString& Parameters)
 				Target->GetAbilitySystemComponent()->GetNumericAttribute(UWarriorAttributeSet::GetCurrentHealthAttribute()) < 100.f);
 		}
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwapDrawnRedrawsTest, "DungeonCrawler.Weapon.SwapWhileDrawnDrawsNewWeapon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponSwapDrawnRedrawsTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(AxeClassPath);
+	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	const FGameplayAbilitySpecHandle Stow = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayAbilitySpecHandle AxeAttack = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"));
+	Rig.Weapon->AssignGrantedAbilitySpecHandles({ Stow, AxeAttack });
+
+	TestTrue(TEXT("Swap accepted while drawn"), Rig.Equipment()->Equip(MakeWeaponItem(TEXT("DA_Item_Sword"))));
+	const AWarriorHeroWeapon* Sword = Rig.CarriedWeapon();
+	if (!TestTrue(TEXT("Carries the sword"), Sword && Sword->GetClass()->GetPathName() == SwordClassPath))
+	{
+		return true;
+	}
+	TestFalse(TEXT("Axe destroyed"), IsValid(Rig.Weapon));
+	TestNull(TEXT("Axe abilities taken back"), Rig.ASC->FindAbilitySpecFromHandle(AxeAttack));
+	TestTrue(TEXT("Drawing the sword by itself"), Rig.IsActive(Draw));
+
+	FGameplayEventData Data;
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+	TestTrue(TEXT("Sword in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Sword);
+	TestFalse(TEXT("Sword abilities granted"), Sword->GetGrantedAbilitySpecHandles().IsEmpty());
 	return true;
 }
 

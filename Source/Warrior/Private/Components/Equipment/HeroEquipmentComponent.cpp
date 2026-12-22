@@ -107,9 +107,10 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 	UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent();
 	const UWarriorItemDefinition* Definition = FindEquippableDefinition(Item);
 	const bool bIsWeapon = Definition && Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon;
-	if (!ASC || !EquipmentEffectClass || !Definition || IsBusy() || (bIsWeapon && IsWeaponDrawn()))
+	const bool bSwapDrawnWeapon = bIsWeapon && IsWeaponDrawn();
+	if (!ASC || !EquipmentEffectClass || !Definition || IsBusy() || (bSwapDrawnWeapon && !StowDrawnWeapon(*ASC)))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Equip rejected: %s (no ability system, unknown item, class or slot not allowed, hero busy, or weapon drawn)"),
+		UE_LOG(LogTemp, Warning, TEXT("Equip rejected: %s (no ability system, unknown item, class or slot not allowed, hero busy, or drawn weapon could not be stowed)"),
 			*Item.DefinitionId.ToString());
 		return false;
 	}
@@ -168,6 +169,10 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 		ReplaceCarriedWeapon(NewWeapon);
 	}
 	ApplySlotAppearance(Definition->SlotTag);
+	if (bSwapDrawnWeapon)
+	{
+		ASC->TryActivateAbilitiesByTag(WarriorGameplayTags::Player_Ability_Equip_Axe.GetTag().GetSingleTagContainer());
+	}
 	return true;
 }
 
@@ -294,6 +299,15 @@ bool UHeroEquipmentComponent::IsWeaponDrawn() const
 {
 	const AWarriorHeroCharacter* Hero = GetOwner<AWarriorHeroCharacter>();
 	return Hero && Hero->GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid();
+}
+
+bool UHeroEquipmentComponent::StowDrawnWeapon(UAbilitySystemComponent& ASC) const
+{
+	// 무기에 딸린 입력, 동작 레이어, 능력은 넣기 GA가 거둔다. 등에 거는 이벤트를 바로 보내 넣는 동작을 기다리지 않는다
+	ASC.TryActivateAbilitiesByTag(WarriorGameplayTags::Player_Ability_Unequip_Axe.GetTag().GetSingleTagContainer());
+	FGameplayEventData EventData;
+	ASC.HandleGameplayEvent(WarriorGameplayTags::Player_Event_Unequip_Axe, &EventData);
+	return !IsWeaponDrawn();
 }
 
 AWarriorHeroWeapon* UHeroEquipmentComponent::SpawnHolsteredWeapon(const UWarriorItemDefinition& Definition) const
