@@ -2,8 +2,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Animation/AnimInstance.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Items/WarriorItemDefinition.h"
+#include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
 #include "WarriorGameplayTags.h"
 
@@ -22,6 +25,63 @@ namespace
 		Item.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, DefinitionName);
 		return Item;
 	}
+
+	const TCHAR* AxeClassPath = TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroAxe_Starter.BP_HeroAxe_Starter_C");
+	const TCHAR* SwordClassPath = TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroSword.BP_HeroSword_C");
+
+	/** 실제 무기 블루프린트를 손에 들고 몽타주를 재생할 수 있는 주인공. 월드를 틱하지 않으므로 몽타주는 첫 프레임에 머문다. */
+	struct FDrawnWeaponRig : FHeroTestRig
+	{
+		UAbilitySystemComponent* ASC = nullptr;
+		AWarriorHeroWeapon* Weapon = nullptr;
+
+		explicit FDrawnWeaponRig(const TCHAR* WeaponClassPath)
+		{
+			Hero->GetMesh()->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Assets/HeroCharacter/SK_CharM_Barbarous.SK_CharM_Barbarous")));
+			Hero->GetMesh()->SetAnimInstanceClass(UAnimInstance::StaticClass());
+			ASC = Hero->GetAbilitySystemComponent();
+			ASC->InitAbilityActorInfo(Hero, Hero);
+
+			Weapon = World->SpawnActor<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, WeaponClassPath));
+			Weapon->ItemBaseDamage = 10.f;
+			Combat()->RegisterSpawnedWeapon(WarriorGameplayTags::Player_Weapon_Axe, Weapon, true);
+			Hero->AttachWeaponToHand(Weapon);
+		}
+
+		/** 능력을 주고 켠다. 켜지지 않으면 빈 핸들 */
+		FGameplayAbilitySpecHandle Activate(const TCHAR* AbilityClassPath) const
+		{
+			const FGameplayAbilitySpecHandle Handle = ASC->GiveAbility(FGameplayAbilitySpec(LoadClass<UGameplayAbility>(nullptr, AbilityClassPath)));
+			return ASC->TryActivateAbility(Handle) && IsActive(Handle) ? Handle : FGameplayAbilitySpecHandle();
+		}
+
+		bool IsActive(FGameplayAbilitySpecHandle Handle) const
+		{
+			const FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromHandle(Handle);
+			return Spec && Spec->IsActive();
+		}
+
+		/** 무기가 이 적에게 닿았을 때 전투 컴포넌트가 보내는 것과 같은 이벤트 */
+		void SendMeleeHit(AActor* Target) const
+		{
+			FGameplayEventData Data;
+			Data.Instigator = Hero;
+			Data.Target = Target;
+			ASC->HandleGameplayEvent(WarriorGameplayTags::Shared_Event_MeleeHit, &Data);
+		}
+
+		AWarriorTestEnemyCharacter* SpawnTarget(const FVector& Location) const
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AWarriorTestEnemyCharacter* Enemy = World->SpawnActor<AWarriorTestEnemyCharacter>(Location, FRotator::ZeroRotator, Params);
+			UAbilitySystemComponent* EnemyASC = Enemy->GetAbilitySystemComponent();
+			EnemyASC->InitAbilityActorInfo(Enemy, Enemy);
+			EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxHealthAttribute(), 100.f);
+			EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 100.f);
+			return Enemy;
+		}
+	};
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSpawnsHolsteredTest, "DungeonCrawler.Weapon.WeaponItemSpawnsHolsteredWeapon",
@@ -220,6 +280,73 @@ bool FWarriorWeaponHolsterOnVisibleBackTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("back bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Back.Bone);
 	TestTrue(TEXT("holster offset over the back point"), Weapon->GetRootComponent()->GetRelativeLocation().Equals((Weapon->HeroWeaponData.HolsteredOffset * Back.Offset).GetLocation(), 0.01f));
 	TestTrue(TEXT("scabbard stays on the same visible bone"), Scabbard->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh() && Scabbard->GetAttachSocketName() == Back.Bone);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwingHitsAllTest, "DungeonCrawler.Weapon.SwingContinuesAfterHit",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponSwingHitsAllTest::RunTest(const FString& Parameters)
+{
+	const TPair<const TCHAR*, const TCHAR*> Attacks[] = {
+		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C") },
+		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Axe.GA_Hero_HeavyAttack_Axe_C") },
+		{ SwordClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Sword.GA_Hero_LightAttack_Sword_C") },
+		{ SwordClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Sword.GA_Hero_HeavyAttack_Sword_C") },
+	};
+	for (const TPair<const TCHAR*, const TCHAR*>& Attack : Attacks)
+	{
+		const FDrawnWeaponRig Rig(Attack.Key);
+		const AWarriorTestEnemyCharacter* First = Rig.SpawnTarget(FVector(150.f, -50.f, 0.f));
+		const AWarriorTestEnemyCharacter* Second = Rig.SpawnTarget(FVector(150.f, 50.f, 0.f));
+		const FString Name = FPaths::GetBaseFilename(Attack.Value);
+
+		const FGameplayAbilitySpecHandle Handle = Rig.Activate(Attack.Value);
+		if (!TestTrue(Name + TEXT(" starts"), Handle.IsValid()))
+		{
+			continue;
+		}
+		for (const AWarriorTestEnemyCharacter* Target : { First, Second })
+		{
+			Rig.SendMeleeHit(const_cast<AWarriorTestEnemyCharacter*>(Target));
+			TestTrue(Name + TEXT(" keeps swinging after the hit"), Rig.IsActive(Handle));
+			TestTrue(Name + TEXT(" damages every enemy it touches"),
+				Target->GetAbilitySystemComponent()->GetNumericAttribute(UWarriorAttributeSet::GetCurrentHealthAttribute()) < 100.f);
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponUnequipInterruptedTest, "DungeonCrawler.Weapon.InterruptedUnequipKeepsWeaponDrawn",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponUnequipInterruptedTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(AxeClassPath);
+	const TCHAR* UnequipPath = TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C");
+	const FGameplayAbilitySpecHandle Handle = Rig.Activate(UnequipPath);
+	if (!TestTrue(TEXT("unequip starts"), Handle.IsValid()))
+	{
+		return true;
+	}
+
+	// 등에 거는 이벤트가 오기 전에 피격이 능력을 끊은 상황
+	Rig.ASC->CancelAbilityHandle(Handle);
+	TestTrue(TEXT("weapon still in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Rig.Weapon);
+
+	Rig.ASC->TryActivateAbility(Handle);
+	FGameplayEventData Data;
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Unequip_Axe, &Data);
+	TestNull(TEXT("holstered weapon is no longer the current one"), Rig.Combat()->GetHeroCurrentEquippedWeapon());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponCollisionWithoutWeaponTest, "DungeonCrawler.Weapon.CollisionToggleWithoutWeaponIsIgnored",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponCollisionWithoutWeaponTest::RunTest(const FString& Parameters)
+{
+	const FHeroTestRig Rig;
+	Rig.Combat()->ToggleWeaponCollision(true);
+	Rig.Combat()->ToggleWeaponCollision(false);
+	TestNull(TEXT("no weapon and no crash"), Rig.Combat()->GetHeroCurrentEquippedWeapon());
 	return true;
 }
 

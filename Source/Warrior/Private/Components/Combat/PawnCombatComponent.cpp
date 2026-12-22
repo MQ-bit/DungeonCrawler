@@ -67,7 +67,11 @@ void UPawnCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldEnab
 {
 	AWarriorWeaponBase* WeaponToToggle = GetCharacterCurrentEquippedWeapon();
 
-	check(WeaponToToggle);
+	// 무기를 넣거나 바꾼 뒤에 끊긴 몽타주의 판정 노티파이가 늦게 올 수 있다
+	if (!WeaponToToggle)
+	{
+		return;
+	}
 
 	if (bShouldEnable)
 	{
