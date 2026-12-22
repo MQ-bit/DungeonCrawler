@@ -1,81 +1,113 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Algo/Accumulate.h"
+#include "Algo/Transform.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
 
-void UHeroInventoryComponent::AddToBag(const FWarriorItemInstance& Item)
+bool UHeroInventoryComponent::AddToBag(const FWarriorItemInstance& Item)
 {
-	FWarriorItemInstance& Added = BagItems.Add_GetRef(Item);
-	if (!Added.InstanceId.IsValid())
-	{
-		Added.InstanceId = FGuid::NewGuid();
-	}
-	OnInventoryChanged.Broadcast();
-}
-
-bool UHeroInventoryComponent::EquipItem(const FWarriorItemInstance& Item)
-{
-	TOptional<FWarriorItemInstance> Previous;
-	if (!EquipAndTakePrevious(Item, Previous))
+	TOptional<FWarriorBagEntry> Entry = FindPlace(Item);
+	if (!Entry)
 	{
 		return false;
 	}
-	if (Previous.IsSet())
+	if (!Entry->Item.InstanceId.IsValid())
 	{
-		BagItems.Add(Previous.GetValue());
+		Entry->Item.InstanceId = FGuid::NewGuid();
 	}
+	BagEntries.Add(MoveTemp(*Entry));
 	OnInventoryChanged.Broadcast();
 	return true;
 }
 
-bool UHeroInventoryComponent::EquipFromBag(const FGuid& ItemId)
+EWarriorBagResult UHeroInventoryComponent::EquipFromBag(const FGuid& ItemId)
 {
-	const FWarriorItemInstance* Found = BagItems.FindByPredicate([&ItemId](const FWarriorItemInstance& Item) { return Item.InstanceId == ItemId; });
-	if (!Found)
+	const int32 Index = FindBagIndex(ItemId);
+	if (Index == INDEX_NONE)
 	{
-		return false;
+		return EWarriorBagResult::Rejected;
 	}
 
-	TOptional<FWarriorItemInstance> Previous;
-	if (!EquipAndTakePrevious(*Found, Previous))
+	const FWarriorBagEntry Entry = BagEntries[Index];
+	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Entry.Item.DefinitionId);
+	const FWarriorItemInstance* Worn = Definition ? GetEquipment()->FindEquippedItem(Definition->SlotTag) : nullptr;
+	TOptional<FWarriorBagEntry> Previous;
+	if (Worn)
+	{
+		Previous = FindPlace(*Worn, Entry.Cell, ItemId);
+		if (!Previous)
+		{
+			return EWarriorBagResult::NoRoom;
+		}
+	}
+	if (!GetEquipment()->Equip(Entry.Item))
+	{
+		return EWarriorBagResult::Rejected;
+	}
+
+	BagEntries.RemoveAt(Index);
+	if (Previous)
+	{
+		BagEntries.Add(MoveTemp(*Previous));
+	}
+	OnInventoryChanged.Broadcast();
+	return EWarriorBagResult::Done;
+}
+
+EWarriorBagResult UHeroInventoryComponent::UnequipToBag(FGameplayTag SlotTag, TOptional<FIntPoint> PreferredCell)
+{
+	const FWarriorItemInstance* Worn = GetEquipment()->FindEquippedItem(SlotTag);
+	if (!Worn)
+	{
+		return EWarriorBagResult::Rejected;
+	}
+	TOptional<FWarriorBagEntry> Entry = FindPlace(*Worn, PreferredCell);
+	if (!Entry)
+	{
+		return EWarriorBagResult::NoRoom;
+	}
+	if (!GetEquipment()->Unequip(SlotTag))
+	{
+		return EWarriorBagResult::Rejected;
+	}
+	BagEntries.Add(MoveTemp(*Entry));
+	OnInventoryChanged.Broadcast();
+	return EWarriorBagResult::Done;
+}
+
+bool UHeroInventoryComponent::MoveInBag(const FGuid& ItemId, const FIntPoint& Cell)
+{
+	const int32 Index = FindBagIndex(ItemId);
+	if (Index == INDEX_NONE || !CanPlaceInBag(Cell, BagEntries[Index].Size, ItemId))
 	{
 		return false;
 	}
-	FWarriorItemInstance Removed;
-	RemoveFromBag(ItemId, Removed);
-	if (Previous.IsSet())
-	{
-		BagItems.Add(Previous.GetValue());
-	}
+	BagEntries[Index].Cell = Cell;
 	OnInventoryChanged.Broadcast();
 	return true;
 }
 
-bool UHeroInventoryComponent::UnequipToBag(FGameplayTag SlotTag)
+bool UHeroInventoryComponent::CanPlaceInBag(const FIntPoint& Cell, const FIntPoint& Size, const FGuid& IgnoreId) const
 {
-	UHeroEquipmentComponent* Equipment = GetEquipment();
-	const FWarriorItemInstance* Equipped = Equipment->FindEquippedItem(SlotTag);
-	if (!Equipped)
+	if (Cell.X < 0 || Cell.Y < 0 || Cell.X + Size.X > BagColumns || Cell.Y + Size.Y > BagRows)
 	{
 		return false;
 	}
-
-	const FWarriorItemInstance Item = *Equipped;
-	if (!Equipment->Unequip(SlotTag))
+	return !BagEntries.ContainsByPredicate([&](const FWarriorBagEntry& Entry)
 	{
-		return false;
-	}
-	BagItems.Add(Item);
-	OnInventoryChanged.Broadcast();
-	return true;
+		return Entry.Item.InstanceId != IgnoreId
+			&& Cell.X < Entry.Cell.X + Entry.Size.X && Entry.Cell.X < Cell.X + Size.X
+			&& Cell.Y < Entry.Cell.Y + Entry.Size.Y && Entry.Cell.Y < Cell.Y + Size.Y;
+	});
 }
 
 AWarriorItemPickup* UHeroInventoryComponent::DropFromBag(const FGuid& ItemId)
 {
-	const FWarriorItemInstance* Found = BagItems.FindByPredicate([&ItemId](const FWarriorItemInstance& Item) { return Item.InstanceId == ItemId; });
-	if (!Found)
+	const int32 Index = FindBagIndex(ItemId);
+	if (Index == INDEX_NONE)
 	{
 		return nullptr;
 	}
@@ -84,13 +116,12 @@ AWarriorItemPickup* UHeroInventoryComponent::DropFromBag(const FGuid& ItemId)
 	const float HalfHeight = Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Location = Hero->GetActorLocation() + Hero->GetActorForwardVector() * 100.f - FVector(0.f, 0.f, HalfHeight - 20.f);
 
-	AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(GetWorld(), *Found, Location);
+	AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(GetWorld(), BagEntries[Index].Item, Location);
 	if (!Pickup)
 	{
 		return nullptr;
 	}
-	FWarriorItemInstance Removed;
-	RemoveFromBag(ItemId, Removed);
+	BagEntries.RemoveAt(Index);
 	OnInventoryChanged.Broadcast();
 	return Pickup;
 }
@@ -102,36 +133,35 @@ bool UHeroInventoryComponent::EquipFromPickup(AWarriorItemPickup* Pickup)
 		return false;
 	}
 
-	TOptional<FWarriorItemInstance> Previous;
-	if (!EquipAndTakePrevious(Pickup->GetItem(), Previous))
+	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Pickup->GetItem().DefinitionId);
+	const FWarriorItemInstance* Worn = Definition ? GetEquipment()->FindEquippedItem(Definition->SlotTag) : nullptr;
+	const TOptional<FWarriorItemInstance> Previous = Worn ? TOptional<FWarriorItemInstance>(*Worn) : TOptional<FWarriorItemInstance>();
+	if (!GetEquipment()->Equip(Pickup->GetItem()))
 	{
 		return false;
 	}
-	if (Previous.IsSet())
+
+	if (Previous && !AddToBag(*Previous))
 	{
-		BagItems.Add(Previous.GetValue());
+		Pickup->SetItem(*Previous);
 	}
-	UnregisterNearbyPickup(Pickup);
-	Pickup->Destroy();
+	else
+	{
+		UnregisterNearbyPickup(Pickup);
+		Pickup->Destroy();
+	}
 	OnInventoryChanged.Broadcast();
 	return true;
 }
 
 bool UHeroInventoryComponent::TakePickupToBag(AWarriorItemPickup* Pickup)
 {
-	if (!IsValid(Pickup))
+	if (!IsValid(Pickup) || !AddToBag(Pickup->GetItem()))
 	{
 		return false;
 	}
-
-	FWarriorItemInstance& Added = BagItems.Add_GetRef(Pickup->GetItem());
-	if (!Added.InstanceId.IsValid())
-	{
-		Added.InstanceId = FGuid::NewGuid();
-	}
 	UnregisterNearbyPickup(Pickup);
 	Pickup->Destroy();
-	OnInventoryChanged.Broadcast();
 	return true;
 }
 
@@ -173,8 +203,20 @@ AWarriorItemPickup* UHeroInventoryComponent::FindNearestPickup() const
 TArray<FWarriorItemInstance> UHeroInventoryComponent::GetCarriedItems() const
 {
 	TArray<FWarriorItemInstance> Carried = GetEquipment()->GetEquippedItems();
-	Carried.Append(BagItems);
+	Carried.Append(GetBagItems());
 	return Carried;
+}
+
+TArray<FWarriorItemInstance> UHeroInventoryComponent::GetBagItems() const
+{
+	TArray<FWarriorItemInstance> Items;
+	Algo::Transform(BagEntries, Items, &FWarriorBagEntry::Item);
+	return Items;
+}
+
+int32 UHeroInventoryComponent::GetUsedBagCells() const
+{
+	return Algo::TransformAccumulate(BagEntries, [](const FWarriorBagEntry& Entry) { return Entry.Size.X * Entry.Size.Y; }, 0);
 }
 
 UHeroEquipmentComponent* UHeroInventoryComponent::GetEquipment() const
@@ -182,37 +224,33 @@ UHeroEquipmentComponent* UHeroInventoryComponent::GetEquipment() const
 	return GetOwningPawn<AWarriorHeroCharacter>()->GetHeroEquipmentComponent();
 }
 
-bool UHeroInventoryComponent::EquipAndTakePrevious(const FWarriorItemInstance& Item, TOptional<FWarriorItemInstance>& OutPrevious) const
+int32 UHeroInventoryComponent::FindBagIndex(const FGuid& ItemId) const
 {
-	UHeroEquipmentComponent* Equipment = GetEquipment();
-	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
-	if (!Definition)
-	{
-		return false;
-	}
-
-	if (const FWarriorItemInstance* Equipped = Equipment->FindEquippedItem(Definition->SlotTag))
-	{
-		OutPrevious = *Equipped;
-	}
-	if (!Equipment->Equip(Item))
-	{
-		OutPrevious.Reset();
-		return false;
-	}
-	return true;
+	return BagEntries.IndexOfByPredicate([&ItemId](const FWarriorBagEntry& Entry) { return Entry.Item.InstanceId == ItemId; });
 }
 
-bool UHeroInventoryComponent::RemoveFromBag(const FGuid& ItemId, FWarriorItemInstance& OutItem)
+TOptional<FWarriorBagEntry> UHeroInventoryComponent::FindPlace(const FWarriorItemInstance& Item, TOptional<FIntPoint> PreferredCell, const FGuid& IgnoreId) const
 {
-	const int32 Index = BagItems.IndexOfByPredicate([&ItemId](const FWarriorItemInstance& Item) { return Item.InstanceId == ItemId; });
-	if (Index == INDEX_NONE)
+	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
+	FWarriorBagEntry Entry;
+	Entry.Item = Item;
+	Entry.Size = Definition ? Definition->BagSize : FIntPoint(1, 1);
+	if (PreferredCell && CanPlaceInBag(*PreferredCell, Entry.Size, IgnoreId))
 	{
-		return false;
+		Entry.Cell = *PreferredCell;
+		return Entry;
 	}
-	OutItem = BagItems[Index];
-	BagItems.RemoveAt(Index);
-	return true;
+	for (Entry.Cell.Y = 0; Entry.Cell.Y < BagRows; ++Entry.Cell.Y)
+	{
+		for (Entry.Cell.X = 0; Entry.Cell.X < BagColumns; ++Entry.Cell.X)
+		{
+			if (CanPlaceInBag(Entry.Cell, Entry.Size, IgnoreId))
+			{
+				return Entry;
+			}
+		}
+	}
+	return {};
 }
 
 bool UHeroInventoryComponent::AddPotion(EWarriorPotionType Type)

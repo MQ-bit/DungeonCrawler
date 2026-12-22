@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "Engine/AssetManager.h"
 #include "GameModes/WarriorDungeonGameMode.h"
 #include "Items/WarriorItemDefinition.h"
@@ -30,6 +31,25 @@ bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield)
 		{
 			TestFalse(Id.ToString() + TEXT(" has a shield mesh"), Definition->ShieldMesh.IsNull());
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataItemsFitBagTest, "DungeonCrawler.Data.ItemsFitBag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorDataItemsFitBagTest::RunTest(const FString& Parameters)
+{
+	TArray<FPrimaryAssetId> Ids;
+	UAssetManager::Get().GetPrimaryAssetIdList(UWarriorItemDefinition::ItemAssetType, Ids);
+	TestTrue(TEXT("definitions found"), Ids.Num() > 13);
+	for (const FPrimaryAssetId& Id : Ids)
+	{
+		if (const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Id))
+		{
+			const FIntPoint Size = Definition->BagSize;
+			TestTrue(Id.ToString() + TEXT(" has its own size"), Size.X > 0 && Size.Y > 0 && Size.X * Size.Y > 1);
+			TestTrue(Id.ToString() + TEXT(" fits an empty bag"), Size.X <= UHeroInventoryComponent::BagColumns && Size.Y <= UHeroInventoryComponent::BagRows);
 		}
 	}
 	return true;

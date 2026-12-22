@@ -52,7 +52,7 @@ void UWarriorRunResultWidget::Setup(bool bExtracted, TConstArrayView<FWarriorIte
 	for (const FWarriorItemInstance& Item : Items)
 	{
 		UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
-		WarriorUI::AddPadded(Row, WarriorUI::MakeItemSlot(Tree, &Item, 60.f));
+		WarriorUI::AddPadded(Row, WarriorUI::MakeItemSlot(Tree, &Item, FVector2D(60.f)));
 		UHorizontalBoxSlot* NameSlot = Row->AddChildToHorizontalBox(WarriorUI::MakeText(Tree,
 			FText::Format(INVTEXT("{0} ({1})"), WarriorItemDisplay::GetItemName(Item), WarriorItemDisplay::GetRarityName(Item.Rarity)),
 			18, WarriorItemDisplay::GetRarityColor(Item.Rarity)));

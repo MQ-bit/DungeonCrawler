@@ -4,6 +4,9 @@
 
 #include "Tests/WarriorTestRig.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/CollisionProfile.h"
+#include "Engine/StaticMeshActor.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
 
@@ -31,6 +34,21 @@ namespace
 		{
 			const FWarriorItemInstance* Item = Equipment()->FindEquippedItem(SlotTag);
 			return Item ? Item->InstanceId : FGuid();
+		}
+
+		FIntPoint BagCell(const FGuid& Id) const
+		{
+			const FWarriorBagEntry* Entry = Inventory()->GetBagEntries().FindByPredicate([&Id](const FWarriorBagEntry& Candidate) { return Candidate.Item.InstanceId == Id; });
+			return Entry ? Entry->Cell : FIntPoint(INDEX_NONE, INDEX_NONE);
+		}
+
+		void FillBagWithHelms() const
+		{
+			// 빈 가방이면 2×2 투구가 딱 채운다. 자리 검사가 빠지면 끝나지 않으므로 칸 수로 묶는다.
+			for (int32 Count = 0; Count < UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows / 4; ++Count)
+			{
+				Inventory()->AddToBag(MakeInventoryItem(TEXT("DA_Item_Helm_Test")));
+			}
 		}
 
 		int32 PickupCount() const
@@ -87,7 +105,7 @@ bool FWarriorInventoryEquipFromBagSwapsTest::RunTest(const FString& Parameters)
 	Rig.Equipment()->Equip(HelmA);
 	Rig.Inventory()->AddToBag(HelmB);
 
-	TestTrue(TEXT("equip from bag"), Rig.Inventory()->EquipFromBag(HelmB.InstanceId));
+	TestTrue(TEXT("equip from bag"), Rig.Inventory()->EquipFromBag(HelmB.InstanceId) == EWarriorBagResult::Done);
 	TestEqual(TEXT("B equipped"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Head), HelmB.InstanceId);
 	TestEqual(TEXT("bag has one"), Rig.Inventory()->GetBagItems().Num(), 1);
 	TestTrue(TEXT("A moved to bag"), Rig.BagHas(HelmA.InstanceId));
@@ -103,7 +121,7 @@ bool FWarriorInventoryRejectedEquipKeepsBagTest::RunTest(const FString& Paramete
 	const FWarriorItemInstance Robe = MakeInventoryItem(TEXT("DA_Item_Robe_MageOnly"));
 	Rig.Inventory()->AddToBag(Robe);
 
-	TestFalse(TEXT("rejected"), Rig.Inventory()->EquipFromBag(Robe.InstanceId));
+	TestTrue(TEXT("rejected"), Rig.Inventory()->EquipFromBag(Robe.InstanceId) == EWarriorBagResult::Rejected);
 	TestTrue(TEXT("robe still in bag"), Rig.BagHas(Robe.InstanceId));
 	TestEqual(TEXT("bag size"), Rig.Inventory()->GetBagItems().Num(), 1);
 	TestNull(TEXT("chest empty"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Chest));
@@ -121,11 +139,11 @@ bool FWarriorInventoryUnequipToBagTest::RunTest(const FString& Parameters)
 	Rig.Equipment()->Equip(Helm);
 	Rig.Equipment()->Equip(Weapon);
 
-	TestTrue(TEXT("helm unequipped"), Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Head));
+	TestTrue(TEXT("helm unequipped"), Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Head) == EWarriorBagResult::Done);
 	TestTrue(TEXT("helm in bag"), Rig.BagHas(Helm.InstanceId));
 	TestNull(TEXT("head empty"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Head));
 
-	TestFalse(TEXT("weapon slot cannot be emptied"), Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Weapon));
+	TestTrue(TEXT("weapon slot cannot be emptied"), Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Weapon) == EWarriorBagResult::Rejected);
 	TestEqual(TEXT("bag unchanged"), Rig.Inventory()->GetBagItems().Num(), 1);
 	TestEqual(TEXT("weapon still equipped"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), Weapon.InstanceId);
 	return true;
@@ -201,6 +219,180 @@ bool FWarriorInventoryCarriedItemsTest::RunTest(const FString& Parameters)
 	Rig.Inventory()->AddToBag(MakeInventoryItem(TEXT("DA_Item_Weapon_Test")));
 
 	TestEqual(TEXT("equipped two plus bag one"), Rig.Inventory()->GetCarriedItems().Num(), 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryBagPlacesItemsTest, "DungeonCrawler.Inventory.BagPlacesItemsWithoutOverlap",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryBagPlacesItemsTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance First = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	const FWarriorItemInstance Second = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	Rig.Inventory()->AddToBag(First);
+	Rig.Inventory()->AddToBag(Second);
+
+	TestEqual(TEXT("first at top left"), Rig.BagCell(First.InstanceId), FIntPoint(0, 0));
+	TestEqual(TEXT("second right next to it"), Rig.BagCell(Second.InstanceId), FIntPoint(2, 0));
+	TestEqual(TEXT("two 2x2 helms use eight cells"), Rig.Inventory()->GetUsedBagCells(), 8);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryBagBoundsTest, "DungeonCrawler.Inventory.BagRejectsOutOfBounds",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryBagBoundsTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const UHeroInventoryComponent* Inventory = Rig.Inventory();
+	const FIntPoint Size(2, 3);
+	const FIntPoint LastCell(UHeroInventoryComponent::BagColumns - Size.X, UHeroInventoryComponent::BagRows - Size.Y);
+
+	TestTrue(TEXT("bottom right corner fits"), Inventory->CanPlaceInBag(LastCell, Size));
+	TestFalse(TEXT("one column too far"), Inventory->CanPlaceInBag(LastCell + FIntPoint(1, 0), Size));
+	TestFalse(TEXT("one row too far"), Inventory->CanPlaceInBag(LastCell + FIntPoint(0, 1), Size));
+	TestFalse(TEXT("negative column"), Inventory->CanPlaceInBag(FIntPoint(-1, 0), Size));
+	TestFalse(TEXT("negative row"), Inventory->CanPlaceInBag(FIntPoint(0, -1), Size));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryFullBagTest, "DungeonCrawler.Inventory.FullBagRefusesItems",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryFullBagTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	Rig.FillBagWithHelms();
+	const FWarriorItemInstance Extra = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(Rig.World, Extra, FVector(500.f, 0.f, 0.f));
+
+	TestEqual(TEXT("every cell used"), Rig.Inventory()->GetUsedBagCells(), UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows);
+	TestFalse(TEXT("add refused"), Rig.Inventory()->AddToBag(Extra));
+	TestFalse(TEXT("pickup refused"), Rig.Inventory()->TakePickupToBag(Pickup));
+	TestTrue(TEXT("pickup stays on the floor"), IsValid(Pickup));
+	TestFalse(TEXT("extra not in bag"), Rig.BagHas(Extra.InstanceId));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryMoveInBagTest, "DungeonCrawler.Inventory.MoveInBag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryMoveInBagTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance Helm = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	const FWarriorItemInstance Blocker = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	Rig.Inventory()->AddToBag(Helm);
+	Rig.Inventory()->AddToBag(Blocker);
+
+	TestFalse(TEXT("cannot cover another item"), Rig.Inventory()->MoveInBag(Helm.InstanceId, FIntPoint(1, 0)));
+	TestEqual(TEXT("stays after a refused move"), Rig.BagCell(Helm.InstanceId), FIntPoint(0, 0));
+	TestTrue(TEXT("may overlap its own old cells"), Rig.Inventory()->MoveInBag(Helm.InstanceId, FIntPoint(0, 1)));
+	TestEqual(TEXT("moved"), Rig.BagCell(Helm.InstanceId), FIntPoint(0, 1));
+	TestFalse(TEXT("unknown id"), Rig.Inventory()->MoveInBag(FGuid::NewGuid(), FIntPoint(4, 4)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventorySwapUsesFreedCellsTest, "DungeonCrawler.Inventory.SwapUsesFreedCells",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventorySwapUsesFreedCellsTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance Worn = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	Rig.Equipment()->Equip(Worn);
+	Rig.FillBagWithHelms();
+	const FWarriorBagEntry Entry = Rig.Inventory()->GetBagEntries()[5];
+
+	TestTrue(TEXT("swapped in a full bag"), Rig.Inventory()->EquipFromBag(Entry.Item.InstanceId) == EWarriorBagResult::Done);
+	TestEqual(TEXT("old helm took the freed cells"), Rig.BagCell(Worn.InstanceId), Entry.Cell);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventorySwapNeedsRoomTest, "DungeonCrawler.Inventory.SwapNeedsRoomForWornItem",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventorySwapNeedsRoomTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance Heavy = MakeInventoryItem(TEXT("DA_Item_Weapon_Test_Heavy"));
+	const FWarriorItemInstance Light = MakeInventoryItem(TEXT("DA_Item_Weapon_Test"));
+	Rig.Equipment()->Equip(Heavy);
+	Rig.Inventory()->AddToBag(Light);
+	Rig.FillBagWithHelms();
+	const int32 Used = Rig.Inventory()->GetUsedBagCells();
+
+	TestTrue(TEXT("no room for the wider weapon"), Rig.Inventory()->EquipFromBag(Light.InstanceId) == EWarriorBagResult::NoRoom);
+	TestEqual(TEXT("heavy still equipped"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), Heavy.InstanceId);
+	TestTrue(TEXT("light still in bag"), Rig.BagHas(Light.InstanceId));
+	TestEqual(TEXT("bag unchanged"), Rig.Inventory()->GetUsedBagCells(), Used);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryUnequipNeedsRoomTest, "DungeonCrawler.Inventory.UnequipNeedsRoom",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryUnequipNeedsRoomTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance Legs = MakeInventoryItem(TEXT("DA_Item_Legs_Test"));
+	Rig.Equipment()->Equip(Legs);
+	Rig.FillBagWithHelms();
+
+	TestTrue(TEXT("no room"), Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Legs) == EWarriorBagResult::NoRoom);
+	TestEqual(TEXT("still worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Legs), Legs.InstanceId);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryUnequipToCellTest, "DungeonCrawler.Inventory.UnequipToChosenCell",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryUnequipToCellTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance Helm = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+	const FWarriorItemInstance Legs = MakeInventoryItem(TEXT("DA_Item_Legs_Test"));
+	Rig.Equipment()->Equip(Helm);
+	Rig.Equipment()->Equip(Legs);
+
+	Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Head, FIntPoint(4, 3));
+	Rig.Inventory()->UnequipToBag(WarriorGameplayTags::Item_Slot_Legs, FIntPoint(4, 3));
+	TestEqual(TEXT("helm in the chosen cell"), Rig.BagCell(Helm.InstanceId), FIntPoint(4, 3));
+	TestEqual(TEXT("legs fall back to the first free cell"), Rig.BagCell(Legs.InstanceId), FIntPoint(0, 0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryPickupSwapsWhenFullTest, "DungeonCrawler.Inventory.PickupSwapsWhenBagIsFull",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryPickupSwapsWhenFullTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance Worn = MakeInventoryItem(TEXT("DA_Item_Legs_Test"));
+	const FWarriorItemInstance Found = MakeInventoryItem(TEXT("DA_Item_Legs_Test"));
+	Rig.Equipment()->Equip(Worn);
+	Rig.FillBagWithHelms();
+	AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(Rig.World, Found, FVector(500.f, 0.f, 0.f));
+
+	TestTrue(TEXT("equipped"), Rig.Inventory()->EquipFromPickup(Pickup));
+	TestEqual(TEXT("found legs worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Legs), Found.InstanceId);
+	if (TestTrue(TEXT("pickup stays"), IsValid(Pickup)))
+	{
+		TestEqual(TEXT("old legs on the floor"), Pickup->GetItem().InstanceId, Worn.InstanceId);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryPickupRestsOnFloorTest, "DungeonCrawler.Inventory.PickupRestsOnFloor",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryPickupRestsOnFloorTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	// 던전 방 바닥은 WorldStatic이 아니다
+	AStaticMeshActor* Floor = Rig.World->SpawnActor<AStaticMeshActor>(FVector(500.f, 0.f, -150.f), FRotator::ZeroRotator);
+	Floor->SetMobility(EComponentMobility::Movable);
+	Floor->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Floor->GetStaticMeshComponent()->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+
+	const AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(Rig.World, MakeInventoryItem(TEXT("DA_Item_Helm_Test")), FVector(500.f, 0.f, 0.f));
+
+	const USkeletalMeshComponent* Model = Pickup->FindComponentByClass<USkeletalMeshComponent>();
+	if (TestNotNull(TEXT("armor model shown"), Model))
+	{
+		TestEqual(TEXT("model bottom touches the floor"), Model->Bounds.GetBox().Min.Z, -100.0, 2.0);
+	}
 	return true;
 }
 

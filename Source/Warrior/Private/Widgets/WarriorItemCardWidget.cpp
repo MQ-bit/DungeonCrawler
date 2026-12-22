@@ -55,8 +55,14 @@ void UWarriorItemCardWidget::NativeOnInitialized()
 		const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>();
 		if (AWarriorItemPickup* Target = GetPickupOrClose(); Hero && Target)
 		{
-			Hero->GetHeroInventoryComponent()->TakePickupToBag(Target);
-			Close();
+			if (Hero->GetHeroInventoryComponent()->TakePickupToBag(Target))
+			{
+				Close();
+			}
+			else
+			{
+				MessageText->SetText(INVTEXT("가방에 자리가 없습니다"));
+			}
 		}
 	}));
 	WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("닫기"), [this]() { Close(); }));
@@ -78,7 +84,7 @@ void UWarriorItemCardWidget::Setup(AWarriorItemPickup* InPickup)
 	const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>();
 	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
 	const FWarriorItemInstance* Worn = Hero && Definition ? Hero->GetHeroEquipmentComponent()->FindEquippedItem(Definition->SlotTag) : nullptr;
-	IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, &Item, 160.f));
+	IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, &Item, FVector2D(160.f)));
 	Details->ClearChildren();
 	WarriorUI::AddItemDetails(*WidgetTree, *Details, Item, true, Worn);
 }

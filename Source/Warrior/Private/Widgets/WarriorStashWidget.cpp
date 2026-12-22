@@ -107,7 +107,7 @@ void UWarriorStashWidget::RefreshOptions()
 void UWarriorStashWidget::RefreshRow(FSlotRow& Row) const
 {
 	const TOptional<FWarriorItemInstance>& Choice = Row.Options[Row.Index];
-	Row.IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, Choice.GetPtrOrNull(), 76.f, WarriorItemDisplay::GetSlotName(Row.SlotTag)));
+	Row.IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, Choice.GetPtrOrNull(), FVector2D(76.f), WarriorItemDisplay::GetSlotName(Row.SlotTag)));
 	UTextBlock* SellLabel = Cast<UTextBlock>(Row.SellButton->GetContent());
 	if (!Choice.IsSet())
 	{

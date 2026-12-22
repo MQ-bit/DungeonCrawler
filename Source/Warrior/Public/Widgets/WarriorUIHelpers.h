@@ -42,8 +42,8 @@ namespace WarriorUI
 
 	UScrollBox* MakeScrollBox(UWidgetTree& Tree, UWidget* Content);
 
-	/** Item이 nullptr이면 EmptyLabel을 흐리게 쓴 빈 칸. OnClicked가 비어 있으면 누를 수 없는 칸. */
-	UWarriorLambdaButton* MakeItemSlot(UWidgetTree& Tree, const FWarriorItemInstance* Item, float Size, const FText& EmptyLabel = FText::GetEmpty(),
+	/** Item이 nullptr이면 EmptyLabel을 흐리게 쓴 빈 칸. OnClicked가 비어 있으면 누를 수 없는 칸. 정사각형이 아니면 가방용 그림을 쓴다. */
+	UWarriorLambdaButton* MakeItemSlot(UWidgetTree& Tree, const FWarriorItemInstance* Item, const FVector2D& Size, const FText& EmptyLabel = FText::GetEmpty(),
 		bool bSelected = false, TFunction<void()> OnClicked = nullptr);
 
 	/** 이름, 등급과 부위, 스탯을 쓰고, bCompare면 같은 부위에 입은 장비(Worn)를 이어 쓴다. */

@@ -91,8 +91,9 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>())
 	{
 		const UHeroInventoryComponent* Inventory = Hero->GetHeroInventoryComponent();
-		BeltText->SetText(FText::Format(INVTEXT("2 체력 ×{0}   3 마나 ×{1}   Tab 가방 {2}"), Inventory->GetPotionCount(EWarriorPotionType::Health),
-			Inventory->GetPotionCount(EWarriorPotionType::Mana), Inventory->GetBagItems().Num()));
+		BeltText->SetText(FText::Format(INVTEXT("2 체력 ×{0}   3 마나 ×{1}   Tab 가방 {2}/{3}"), Inventory->GetPotionCount(EWarriorPotionType::Health),
+			Inventory->GetPotionCount(EWarriorPotionType::Mana), Inventory->GetUsedBagCells(),
+			UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows));
 
 		const UAbilitySystemComponent* ASC = Hero->GetAbilitySystemComponent();
 		const auto Ratio = [ASC](const FGameplayAttribute& Current, const FGameplayAttribute& Max)

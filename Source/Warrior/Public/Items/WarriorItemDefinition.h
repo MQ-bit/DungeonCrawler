@@ -47,6 +47,18 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item")
 	TSoftObjectPtr<UTexture2D> Icon;
 
+	/** 가방에서 차지하는 칸(가로, 세로) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Bag", meta = (ClampMin = 1))
+	FIntPoint BagSize = FIntPoint(1, 1);
+
+	/** 가방 칸 비율에 맞춘 그림. 비면 Icon을 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Bag")
+	TSoftObjectPtr<UTexture2D> BagIcon;
+
+	/** 바닥에 놓였을 때 바닥 지점을 원점으로 한 모델 변환. 메시마다 축, 크기, 중심이 달라서 아이템마다 둔다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item")
+	FTransform GroundTransform;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item", meta = (Categories = "Item.Slot"))
 	FGameplayTag SlotTag;
 
@@ -61,6 +73,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftClassPtr<AWarriorHeroWeapon> WeaponClass;
+
+	/** 바닥에 놓였을 때 보일 모델. 무기 블루프린트가 붙인 메시는 클래스 기본값에서 읽을 수 없어 따로 둔다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	TSoftObjectPtr<UStaticMesh> WeaponMesh;
 
 	/** 주인공의 그 부위 메시 컴포넌트 순서대로 대응한다(몸통: 갑옷, 건틀릿 / 다리: 바지, 장화). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Armor")

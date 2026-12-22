@@ -8,6 +8,7 @@
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/ProgressBar.h"
+#include "Components/ScaleBox.h"
 #include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
@@ -164,7 +165,7 @@ namespace WarriorUI
 		return Scroll;
 	}
 
-	UWarriorLambdaButton* MakeItemSlot(UWidgetTree& Tree, const FWarriorItemInstance* Item, float Size, const FText& EmptyLabel, bool bSelected, TFunction<void()> OnClicked)
+	UWarriorLambdaButton* MakeItemSlot(UWidgetTree& Tree, const FWarriorItemInstance* Item, const FVector2D& Size, const FText& EmptyLabel, bool bSelected, TFunction<void()> OnClicked)
 	{
 		UOverlay* Layers = Tree.ConstructWidget<UOverlay>();
 		const UWarriorItemDefinition* Definition = Item ? UWarriorItemDefinition::LoadDefinition(Item->DefinitionId) : nullptr;
@@ -178,11 +179,19 @@ namespace WarriorUI
 			AddFill(*Layers, MakeColorImage(Tree, TextColor.CopyWithNewOpacity(0.22f)), FMargin(4.f));
 		}
 
-		if (UTexture2D* Icon = Definition ? Definition->Icon.LoadSynchronous() : nullptr)
+		UTexture2D* Icon = Definition && Size.X != Size.Y ? Definition->BagIcon.LoadSynchronous() : nullptr;
+		if (!Icon && Definition)
+		{
+			Icon = Definition->Icon.LoadSynchronous();
+		}
+		if (Icon)
 		{
 			UImage* IconImage = Tree.ConstructWidget<UImage>();
-			IconImage->SetBrushFromTexture(Icon);
-			AddFill(*Layers, IconImage, FMargin(Size * 0.09f));
+			IconImage->SetBrushFromTexture(Icon, true);
+			UScaleBox* IconScale = Tree.ConstructWidget<UScaleBox>();
+			IconScale->SetStretch(EStretch::ScaleToFit);
+			IconScale->SetContent(IconImage);
+			AddFill(*Layers, IconScale, FMargin(Size.GetMin() * 0.09f));
 		}
 		else
 		{
@@ -203,8 +212,8 @@ namespace WarriorUI
 			: MakeSkinBrush(TEXT("SlotFrame"), FrameSize, FrameMargin, FLinearColor::Transparent)));
 
 		USizeBox* Box = Tree.ConstructWidget<USizeBox>();
-		Box->SetWidthOverride(Size);
-		Box->SetHeightOverride(Size);
+		Box->SetWidthOverride(Size.X);
+		Box->SetHeightOverride(Size.Y);
 		Box->SetContent(Layers);
 
 		const FSlateBrush Back = MakeSkinBrush(TEXT("SlotBack"), FrameSize, FMargin(0.f), SlotFallback, FLinearColor(0.55f, 0.55f, 0.55f));
@@ -224,7 +233,8 @@ namespace WarriorUI
 		Name->SetAutoWrapText(true);
 		AddPadded(&Box, Name);
 		AddPadded(&Box, MakeText(Tree, Definition
-			? FText::Format(INVTEXT("{0} {1}"), WarriorItemDisplay::GetRarityName(Item.Rarity), WarriorItemDisplay::GetSlotName(Definition->SlotTag))
+			? FText::Format(INVTEXT("{0} {1}   {2}×{3}칸"), WarriorItemDisplay::GetRarityName(Item.Rarity), WarriorItemDisplay::GetSlotName(Definition->SlotTag),
+				Definition->BagSize.X, Definition->BagSize.Y)
 			: WarriorItemDisplay::GetRarityName(Item.Rarity), 14, DimTextColor));
 		AddPadded(&Box, MakeText(Tree, WarriorItemDisplay::DescribeStats(Item)));
 		if (!bCompare)

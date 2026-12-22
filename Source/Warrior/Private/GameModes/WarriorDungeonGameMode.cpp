@@ -88,9 +88,10 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 	const TArray<FWarriorItemInstance> Equipped = Equipment->GetEquippedItems();
 	for (const FWarriorItemInstance& Item : Taken)
 	{
-		if (!Equipped.ContainsByPredicate([&Item](const FWarriorItemInstance& Worn) { return Worn.InstanceId == Item.InstanceId; }))
+		if (!Equipped.ContainsByPredicate([&Item](const FWarriorItemInstance& Worn) { return Worn.InstanceId == Item.InstanceId; })
+			&& !Hero->GetHeroInventoryComponent()->AddToBag(Item))
 		{
-			Hero->GetHeroInventoryComponent()->AddToBag(Item);
+			AWarriorItemPickup::SpawnPickup(GetWorld(), Item, Hero->GetActorLocation());
 		}
 	}
 	Hero->GetHeroInventoryComponent()->SetPotions(GameInstance->GetStash()->TakePotionsForRun(UHeroInventoryComponent::MaxPotionsPerType));

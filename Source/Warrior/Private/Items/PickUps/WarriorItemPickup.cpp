@@ -1,8 +1,11 @@
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Items/WarriorItemDefinition.h"
@@ -17,7 +20,7 @@ AWarriorItemPickup::AWarriorItemPickup()
 	PickUpCollisionSphere->InitSphereRadius(100.f);
 	PickUpCollisionSphere->OnComponentEndOverlap.AddUniqueDynamic(this, &ThisClass::OnPickUpCollisionSphereEndOverlap);
 
-	// shortcut: 아이템 메시가 없어서 엔진 기본 구를 등급 색으로 칠한다. 아이템별 메시가 생기면 정의에서 가져온다
+	// 유료 에셋을 뺀 공개 레포에서는 아이템 모델이 없어 이 구가 그대로 보인다
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ShapeMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 
@@ -33,6 +36,13 @@ AWarriorItemPickup::AWarriorItemPickup()
 	{
 		ItemMesh->SetMaterial(0, ShapeMaterial.Object);
 	}
+
+	RarityLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("RarityLight"));
+	RarityLight->SetupAttachment(PickUpCollisionSphere);
+	RarityLight->SetIntensityUnits(ELightUnits::Candelas);
+	RarityLight->SetIntensity(0.6f);
+	RarityLight->SetAttenuationRadius(120.f);
+	RarityLight->SetCastShadows(false);
 }
 
 AWarriorItemPickup* AWarriorItemPickup::SpawnPickup(UWorld* World, const FWarriorItemInstance& Item, const FVector& Location)
@@ -54,9 +64,69 @@ AWarriorItemPickup* AWarriorItemPickup::SpawnPickup(UWorld* World, const FWarrio
 void AWarriorItemPickup::SetItem(const FWarriorItemInstance& InItem)
 {
 	Item = InItem;
+	for (USkeletalMeshComponent* ArmorMesh : ArmorMeshes)
+	{
+		ArmorMesh->DestroyComponent();
+	}
+	ArmorMeshes.Reset();
+
+	const AWarriorItemPickup* Defaults = GetDefault<AWarriorItemPickup>();
+	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
+	const FLinearColor RarityColor = WarriorItemDisplay::GetRarityColor(Item.Rarity);
+
+	FHitResult Floor;
+	const FVector Location = GetActorLocation();
+	// 던전 방 바닥은 WorldStatic이 아니어서 오브젝트 종류로는 찾을 수 없다
+	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, Location, Location - FVector(0.f, 0.f, 300.f), ECC_Visibility, FCollisionQueryParams(NAME_None, false, this));
+	const FVector FloorOffset(0.f, 0.f, bFloor ? -Floor.Distance : 0.f);
+	RarityLight->SetLightColor(RarityColor);
+	RarityLight->SetRelativeLocation(FloorOffset + FVector(0.f, 0.f, 50.f));
+
+	// shortcut: 모델을 동기 로드한다. 떨어질 때 끊김이 보이면 비동기 로드로 바꾼다
+	UStaticMesh* Mesh = Definition ? (Definition->WeaponMesh.IsNull() ? Definition->ShieldMesh : Definition->WeaponMesh).LoadSynchronous() : nullptr;
+	const FTransform ModelTransform = Definition ? Definition->GroundTransform * FTransform(FloorOffset) : FTransform::Identity;
+	if (Definition)
+	{
+		for (const FWarriorArmorPart& Part : Definition->ArmorParts)
+		{
+			USkeletalMesh* PartMesh = Part.Mesh.LoadSynchronous();
+			if (!PartMesh)
+			{
+				continue;
+			}
+			USkeletalMeshComponent* ArmorMesh = NewObject<USkeletalMeshComponent>(this);
+			ArmorMesh->SetSkeletalMeshAsset(PartMesh);
+			ArmorMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			// 켜 두면 갑옷의 천이 바닥을 뚫고 흘러내린다
+			ArmorMesh->bDisableClothSimulation = true;
+			if (UMaterialInterface* Material = Part.Material.LoadSynchronous())
+			{
+				for (int32 Index = 0; Index < ArmorMesh->GetNumMaterials(); ++Index)
+				{
+					ArmorMesh->SetMaterial(Index, Material);
+				}
+			}
+			ArmorMesh->SetupAttachment(PickUpCollisionSphere);
+			ArmorMesh->SetRelativeTransform(ModelTransform);
+			ArmorMesh->RegisterComponent();
+			ArmorMeshes.Add(ArmorMesh);
+		}
+	}
+
+	ItemMesh->SetVisibility(ArmorMeshes.IsEmpty());
+	ItemMesh->EmptyOverrideMaterials();
+	if (Mesh)
+	{
+		ItemMesh->SetStaticMesh(Mesh);
+		ItemMesh->SetRelativeTransform(ModelTransform);
+		return;
+	}
+	ItemMesh->SetStaticMesh(Defaults->ItemMesh->GetStaticMesh());
+	ItemMesh->SetRelativeTransform(Defaults->ItemMesh->GetRelativeTransform());
+	ItemMesh->SetMaterial(0, Defaults->ItemMesh->GetMaterial(0));
 	if (UMaterialInstanceDynamic* Material = ItemMesh->CreateDynamicMaterialInstance(0))
 	{
-		Material->SetVectorParameterValue(TEXT("Color"), WarriorItemDisplay::GetRarityColor(Item.Rarity));
+		Material->SetVectorParameterValue(TEXT("Color"), RarityColor);
 	}
 }
 

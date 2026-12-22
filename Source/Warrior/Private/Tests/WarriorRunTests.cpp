@@ -108,6 +108,30 @@ bool FWarriorRunStartRunRejectedGoesToBagTest::RunTest(const FString& Parameters
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunStartRunOverflowTest, "DungeonCrawler.Run.StartRunOverflowIsNotLost",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunStartRunOverflowTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	constexpr int32 HelmsInFullBag = UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows / 4;
+	TArray<FGuid> Ids;
+	for (int32 Index = 0; Index < HelmsInFullBag + 2; ++Index)
+	{
+		Ids.Add(Rig.PutInStash(TEXT("DA_Item_Helm_Test")).InstanceId);
+	}
+
+	Rig.GameMode->StartRun(Ids);
+
+	TestEqual(TEXT("bag is full"), Rig.Inventory()->GetBagEntries().Num(), HelmsInFullBag);
+	int32 OnFloor = 0;
+	for (TActorIterator<AWarriorItemPickup> It(Rig.World); It; ++It)
+	{
+		++OnFloor;
+	}
+	TestEqual(TEXT("one worn, the rest on the floor"), OnFloor, 1);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunExtractStoresCarriedTest, "DungeonCrawler.Run.ExtractStoresCarried",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorRunExtractStoresCarriedTest::RunTest(const FString& Parameters)
