@@ -21,8 +21,21 @@
 
 namespace
 {
-	const FMargin ResourceBarsPadding(225.f, 0.f, 0.f, 86.f);
-	const FVector2D ResourceBarSize(250.f, 10.f);
+	// 블루프린트 오버레이(WBP_HeroOverlay)의 무기 칸, 체력 막대, 기술 칸 배치에 맞춘 값
+	const FMargin ResourceBarsPadding(204.f, 0.f, 0.f, 60.f);
+	const FVector2D ResourceBarSize(300.f, 22.f);
+	const FMargin SkillCostPadding(524.f, 0.f, 0.f, 80.f);
+	constexpr float SkillSlotSize = 80.f;
+	constexpr float SkillSlotGap = 12.f;
+
+	/** 판 없이 배경 위에 바로 쓰는 글자라 밝은 바닥에서도 읽히게 그림자를 넣는다. */
+	UTextBlock* MakeHUDText(UWidgetTree& Tree)
+	{
+		UTextBlock* Text = WarriorUI::MakeText(Tree, FText::GetEmpty(), 15, FLinearColor(0.80f, 0.72f, 0.56f));
+		Text->SetShadowOffset(FVector2D(1.f, 1.f));
+		Text->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+		return Text;
+	}
 }
 
 void UWarriorRunHUDWidget::NativeOnInitialized()
@@ -33,57 +46,42 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	UWidgetTree& Tree = *WidgetTree;
 	UOverlay* Root = Tree.ConstructWidget<UOverlay>();
 	Tree.RootWidget = Root;
-	UVerticalBox* Box = Tree.ConstructWidget<UVerticalBox>();
-	UOverlaySlot* BoxSlot = Root->AddChildToOverlay(Box);
-	BoxSlot->SetHorizontalAlignment(HAlign_Center);
-	BoxSlot->SetVerticalAlignment(VAlign_Bottom);
-	BoxSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 60.f));
-
-	ExtractionBar = Tree.ConstructWidget<UProgressBar>();
-	ExtractionBar->SetFillColorAndOpacity(FLinearColor(0.2f, 0.9f, 0.3f));
-	USizeBox* BarSize = Tree.ConstructWidget<USizeBox>();
-	BarSize->SetWidthOverride(300.f);
-	BarSize->SetHeightOverride(16.f);
-	BarSize->SetContent(ExtractionBar);
 
 	ExtractionGroup = Tree.ConstructWidget<UVerticalBox>();
-	WarriorUI::AddPadded(ExtractionGroup, WarriorUI::MakeText(Tree, INVTEXT("탈출 중... 맞으면 끊깁니다"), 16));
-	WarriorUI::AddPadded(ExtractionGroup, BarSize);
+	ExtractionGroup->AddChildToVerticalBox(WarriorUI::MakeText(Tree, INVTEXT("탈출 중... 맞으면 끊깁니다")))->SetHorizontalAlignment(HAlign_Center);
+	ExtractionBar = WarriorUI::AddBar(Tree, *ExtractionGroup, WarriorUI::ExtractionColor, FVector2D(420.f, 24.f));
 	ExtractionGroup->SetVisibility(ESlateVisibility::Collapsed);
+	UOverlaySlot* ExtractionSlot = Root->AddChildToOverlay(ExtractionGroup);
+	ExtractionSlot->SetHorizontalAlignment(HAlign_Center);
+	ExtractionSlot->SetVerticalAlignment(VAlign_Bottom);
+	ExtractionSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 220.f));
 
-	BagText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 18);
-	WarriorUI::AddPadded(Box, ExtractionGroup);
-	WarriorUI::AddPadded(Box, BagText);
-
-	// 블루프린트 오버레이의 체력 막대 바로 아래에 맞춘 위치
-	UVerticalBox* ResourceBox = Tree.ConstructWidget<UVerticalBox>();
-	UOverlaySlot* ResourceSlot = Root->AddChildToOverlay(ResourceBox);
-	ResourceSlot->SetHorizontalAlignment(HAlign_Left);
-	ResourceSlot->SetVerticalAlignment(VAlign_Bottom);
-	ResourceSlot->SetPadding(ResourceBarsPadding);
-	const auto AddBar = [&Tree, ResourceBox](FLinearColor Color)
+	const auto AddBottomLeft = [Root](UWidget* Child, const FMargin& ScreenPadding)
 	{
-		UProgressBar* Bar = Tree.ConstructWidget<UProgressBar>();
-		Bar->SetFillColorAndOpacity(Color);
-		USizeBox* Size = Tree.ConstructWidget<USizeBox>();
-		Size->SetWidthOverride(ResourceBarSize.X);
-		Size->SetHeightOverride(ResourceBarSize.Y);
-		Size->SetContent(Bar);
-		ResourceBox->AddChildToVerticalBox(Size)->SetPadding(FMargin(0.f, 2.f));
-		return Bar;
+		UOverlaySlot* ChildSlot = Root->AddChildToOverlay(Child);
+		ChildSlot->SetHorizontalAlignment(HAlign_Left);
+		ChildSlot->SetVerticalAlignment(VAlign_Bottom);
+		ChildSlot->SetPadding(ScreenPadding);
 	};
-	StaminaBar = AddBar(FLinearColor(0.2f, 0.8f, 0.2f));
-	ManaBar = AddBar(FLinearColor(0.2f, 0.4f, 1.f));
+
+	UVerticalBox* ResourceBox = Tree.ConstructWidget<UVerticalBox>();
+	AddBottomLeft(ResourceBox, ResourceBarsPadding);
+	StaminaBar = WarriorUI::AddBar(Tree, *ResourceBox, WarriorUI::StaminaColor, ResourceBarSize);
+	ManaBar = WarriorUI::AddBar(Tree, *ResourceBox, WarriorUI::ManaColor, ResourceBarSize);
+	BeltText = MakeHUDText(Tree);
+	ResourceBox->AddChildToVerticalBox(BeltText)->SetPadding(FMargin(2.f, 8.f, 0.f, 0.f));
 
 	UHorizontalBox* SkillRow = Tree.ConstructWidget<UHorizontalBox>();
-	ResourceBox->AddChildToVerticalBox(SkillRow);
+	AddBottomLeft(SkillRow, SkillCostPadding);
 	for (TObjectPtr<UTextBlock>& SkillText : SkillCostTexts)
 	{
-		SkillText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
-		SkillRow->AddChildToHorizontalBox(SkillText)->SetPadding(FMargin(0.f, 0.f, 16.f, 0.f));
+		SkillText = MakeHUDText(Tree);
+		SkillText->SetJustification(ETextJustify::Center);
+		USizeBox* SkillBox = Tree.ConstructWidget<USizeBox>();
+		SkillBox->SetWidthOverride(SkillSlotSize);
+		SkillBox->SetContent(SkillText);
+		SkillRow->AddChildToHorizontalBox(SkillBox)->SetPadding(FMargin(0.f, 0.f, SkillSlotGap, 0.f));
 	}
-	PotionText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
-	ResourceBox->AddChildToVerticalBox(PotionText);
 }
 
 void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -93,9 +91,8 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>())
 	{
 		const UHeroInventoryComponent* Inventory = Hero->GetHeroInventoryComponent();
-		BagText->SetText(FText::Format(INVTEXT("가방 {0}"), Inventory->GetBagItems().Num()));
-		PotionText->SetText(FText::Format(INVTEXT("2 체력 ×{0}   3 마나 ×{1}"),
-			Inventory->GetPotionCount(EWarriorPotionType::Health), Inventory->GetPotionCount(EWarriorPotionType::Mana)));
+		BeltText->SetText(FText::Format(INVTEXT("2 체력 ×{0}   3 마나 ×{1}   Tab 가방 {2}"), Inventory->GetPotionCount(EWarriorPotionType::Health),
+			Inventory->GetPotionCount(EWarriorPotionType::Mana), Inventory->GetBagItems().Num()));
 
 		const UAbilitySystemComponent* ASC = Hero->GetAbilitySystemComponent();
 		const auto Ratio = [ASC](const FGameplayAttribute& Current, const FGameplayAttribute& Max)
@@ -117,7 +114,7 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			}
 			UTextBlock* SkillText = SkillCostTexts[bFirst ? 0 : 1];
 			SkillText->SetText(FText::Format(INVTEXT("{0} {1}"), bFirst ? INVTEXT("Q") : INVTEXT("R"), FMath::RoundToInt(Skill->GetManaCost())));
-			SkillText->SetColorAndOpacity(Mana >= Skill->GetManaCost() ? FLinearColor::White : FLinearColor(0.35f, 0.35f, 0.35f));
+			SkillText->SetColorAndOpacity(Mana >= Skill->GetManaCost() ? FLinearColor(0.80f, 0.72f, 0.56f) : WarriorUI::WarningColor);
 		}
 	}
 

@@ -5,7 +5,9 @@
 #include "WarriorItemCardWidget.generated.h"
 
 class AWarriorItemPickup;
+class USizeBox;
 class UTextBlock;
+class UVerticalBox;
 
 /** 바닥 아이템 카드: 입기, 가방에 넣기, 닫기 */
 UCLASS()
@@ -28,13 +30,10 @@ private:
 	TWeakObjectPtr<AWarriorItemPickup> Pickup;
 
 	UPROPERTY()
-	TObjectPtr<UTextBlock> NameText;
+	TObjectPtr<USizeBox> IconBox;
 
 	UPROPERTY()
-	TObjectPtr<UTextBlock> StatsText;
-
-	UPROPERTY()
-	TObjectPtr<UTextBlock> EquippedText;
+	TObjectPtr<UVerticalBox> Details;
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> MessageText;

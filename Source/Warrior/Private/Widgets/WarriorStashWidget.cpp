@@ -1,8 +1,11 @@
 #include "Widgets/WarriorStashWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Engine/World.h"
 #include "GameModes/WarriorDungeonGameMode.h"
 #include "Items/WarriorItemDisplay.h"
@@ -18,44 +21,68 @@ void UWarriorStashWidget::NativeOnInitialized()
 	Super::NativeOnInitialized();
 
 	UWidgetTree& Tree = *WidgetTree;
-	UVerticalBox* Panel = WarriorUI::MakeCenteredPanel(Tree);
-	WarriorUI::AddPadded(Panel, WarriorUI::MakeText(Tree, INVTEXT("창고"), 26));
-	GoldText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 18, FLinearColor(1.f, 0.85f, 0.3f));
-	WarriorUI::AddPadded(Panel, GoldText);
+	UVerticalBox* Panel = WarriorUI::MakeCenteredPanel(Tree, 0.6f);
+	UHorizontalBox* Columns = Tree.ConstructWidget<UHorizontalBox>();
+	Panel->AddChildToVerticalBox(Columns);
+	UVerticalBox* Loadout = Tree.ConstructWidget<UVerticalBox>();
+	UVerticalBox* Supplies = Tree.ConstructWidget<UVerticalBox>();
+	Columns->AddChildToHorizontalBox(Loadout);
+	USizeBox* SuppliesBox = Tree.ConstructWidget<USizeBox>();
+	SuppliesBox->SetWidthOverride(290.f);
+	SuppliesBox->SetContent(Supplies);
+	Columns->AddChildToHorizontalBox(SuppliesBox)->SetPadding(FMargin(36.f, 0.f, 0.f, 0.f));
 
-	for (const EWarriorPotionType Type : { EWarriorPotionType::Health, EWarriorPotionType::Mana })
-	{
-		const int32 Index = static_cast<int32>(Type);
-		PotionTexts[Index] = WarriorUI::MakeText(Tree, FText::GetEmpty());
-		PotionBuyButtons[Index] = WarriorUI::MakeButton(Tree, FText::Format(INVTEXT("사기 ({0}골드)"), UWarriorStash::GetPotionPrice(Type)),
-			[this, Type]() { BuyPotion(Type); });
-		UHorizontalBox* Line = Tree.ConstructWidget<UHorizontalBox>();
-		WarriorUI::AddPadded(Line, PotionTexts[Index]);
-		WarriorUI::AddPadded(Line, PotionBuyButtons[Index]);
-		WarriorUI::AddPadded(Panel, Line);
-	}
-
+	Loadout->AddChildToVerticalBox(WarriorUI::MakeHeader(Tree, INVTEXT("가져갈 장비")));
 	for (const FGameplayTag& SlotTag : { WarriorGameplayTags::Item_Slot_Head.GetTag(), WarriorGameplayTags::Item_Slot_Chest.GetTag(),
 		WarriorGameplayTags::Item_Slot_Legs.GetTag(), WarriorGameplayTags::Item_Slot_Shield.GetTag(), WarriorGameplayTags::Item_Slot_Weapon.GetTag() })
 	{
 		const int32 RowIndex = Rows.Num();
 		FSlotRow& Row = Rows.AddDefaulted_GetRef();
 		Row.SlotTag = SlotTag;
-		Row.ItemText = WarriorUI::MakeText(Tree, FText::GetEmpty());
+		Row.IconBox = Tree.ConstructWidget<USizeBox>();
+		Row.ItemText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 18);
+		Row.StatsText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, WarriorUI::DimTextColor);
+		Row.StatsText->SetAutoWrapText(true);
 		Row.SellButton = WarriorUI::MakeButton(Tree, INVTEXT("팔기"), [this, RowIndex]() { SellSelected(RowIndex); });
 
+		UVerticalBox* Texts = Tree.ConstructWidget<UVerticalBox>();
+		Texts->AddChildToVerticalBox(Row.ItemText);
+		Texts->AddChildToVerticalBox(Row.StatsText);
+		// 아이템을 넘길 때마다 화살표와 팔기 버튼이 움직이지 않게 폭을 묶는다
+		USizeBox* TextsBox = Tree.ConstructWidget<USizeBox>();
+		TextsBox->SetWidthOverride(330.f);
+		TextsBox->SetContent(Texts);
+		USizeBox* SellBox = Tree.ConstructWidget<USizeBox>();
+		SellBox->SetWidthOverride(168.f);
+		SellBox->SetContent(Row.SellButton);
+
 		UHorizontalBox* Line = Tree.ConstructWidget<UHorizontalBox>();
-		WarriorUI::AddPadded(Line, WarriorUI::MakeText(Tree, WarriorItemDisplay::GetSlotName(SlotTag), 18));
 		WarriorUI::AddPadded(Line, WarriorUI::MakeButton(Tree, INVTEXT("<"), [this, RowIndex]() { Cycle(RowIndex, -1); }));
-		WarriorUI::AddPadded(Line, Row.ItemText);
+		WarriorUI::AddPadded(Line, Row.IconBox);
 		WarriorUI::AddPadded(Line, WarriorUI::MakeButton(Tree, INVTEXT(">"), [this, RowIndex]() { Cycle(RowIndex, 1); }));
-		WarriorUI::AddPadded(Line, Row.SellButton);
-		WarriorUI::AddPadded(Panel, Line);
+		UHorizontalBoxSlot* TextsSlot = Line->AddChildToHorizontalBox(TextsBox);
+		TextsSlot->SetPadding(FMargin(12.f, 0.f));
+		TextsSlot->SetVerticalAlignment(VAlign_Center);
+		WarriorUI::AddPadded(Line, SellBox);
+		WarriorUI::AddPadded(Loadout, Line);
 	}
 
-	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, FLinearColor(1.f, 0.35f, 0.35f));
-	WarriorUI::AddPadded(Panel, MessageText);
-	WarriorUI::AddPadded(Panel, WarriorUI::MakeButton(Tree, INVTEXT("출정"), [this]() { StartRun(); }));
+	Supplies->AddChildToVerticalBox(WarriorUI::MakeHeader(Tree, INVTEXT("창고")));
+	GoldText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 20, FLinearColor(0.80f, 0.55f, 0.16f));
+	WarriorUI::AddPadded(Supplies, GoldText);
+	for (const EWarriorPotionType Type : { EWarriorPotionType::Health, EWarriorPotionType::Mana })
+	{
+		const int32 Index = static_cast<int32>(Type);
+		PotionTexts[Index] = WarriorUI::MakeText(Tree, FText::GetEmpty());
+		PotionBuyButtons[Index] = WarriorUI::MakeButton(Tree, FText::Format(INVTEXT("사기 ({0}골드)"), UWarriorStash::GetPotionPrice(Type)),
+			[this, Type]() { BuyPotion(Type); });
+		Supplies->AddChildToVerticalBox(PotionTexts[Index])->SetPadding(FMargin(0.f, 16.f, 0.f, 4.f));
+		Supplies->AddChildToVerticalBox(PotionBuyButtons[Index])->SetHorizontalAlignment(HAlign_Left);
+	}
+
+	Supplies->AddChildToVerticalBox(WarriorUI::MakeButton(Tree, INVTEXT("출정"), [this]() { StartRun(); }, true))->SetPadding(FMargin(0.f, 48.f, 0.f, 8.f));
+	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, WarriorUI::WarningColor);
+	WarriorUI::AddPadded(Supplies, MessageText);
 
 	RefreshOptions();
 }
@@ -80,20 +107,24 @@ void UWarriorStashWidget::RefreshOptions()
 void UWarriorStashWidget::RefreshRow(FSlotRow& Row) const
 {
 	const TOptional<FWarriorItemInstance>& Choice = Row.Options[Row.Index];
+	Row.IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, Choice.GetPtrOrNull(), 76.f, WarriorItemDisplay::GetSlotName(Row.SlotTag)));
 	UTextBlock* SellLabel = Cast<UTextBlock>(Row.SellButton->GetContent());
 	if (!Choice.IsSet())
 	{
 		Row.ItemText->SetText(Row.SlotTag == WarriorGameplayTags::Item_Slot_Weapon ? INVTEXT("기본 도끼") : INVTEXT("없음"));
-		Row.ItemText->SetColorAndOpacity(FSlateColor(FLinearColor(0.7f, 0.7f, 0.7f)));
+		Row.ItemText->SetColorAndOpacity(FSlateColor(WarriorUI::DimTextColor));
+		Row.StatsText->SetVisibility(ESlateVisibility::Collapsed);
 		Row.SellButton->SetIsEnabled(false);
 		SellLabel->SetText(INVTEXT("팔기"));
 		return;
 	}
 
 	const FWarriorItemInstance& Item = Choice.GetValue();
-	Row.ItemText->SetText(FText::Format(INVTEXT("{0} ({1})  {2}/{3}\n{4}"), WarriorItemDisplay::GetItemName(Item), WarriorItemDisplay::GetRarityName(Item.Rarity),
-		Row.Index, Row.Options.Num() - 1, WarriorItemDisplay::DescribeStats(Item)));
+	Row.ItemText->SetText(FText::Format(INVTEXT("{0} ({1})  {2}/{3}"), WarriorItemDisplay::GetItemName(Item), WarriorItemDisplay::GetRarityName(Item.Rarity),
+		Row.Index, Row.Options.Num() - 1));
 	Row.ItemText->SetColorAndOpacity(FSlateColor(WarriorItemDisplay::GetRarityColor(Item.Rarity)));
+	Row.StatsText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	Row.StatsText->SetText(FText::FromString(WarriorItemDisplay::DescribeStats(Item).ToString().Replace(TEXT("\n"), TEXT(" · "))));
 	Row.SellButton->SetIsEnabled(true);
 	SellLabel->SetText(FText::Format(INVTEXT("팔기 ({0}골드)"), UWarriorStash::GetSellPrice(Item.Rarity)));
 }

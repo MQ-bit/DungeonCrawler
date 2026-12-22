@@ -12,6 +12,7 @@
 #include "Components/UI/EnemyUIComponent.h"
 #include "Widgets/WarriorWidgetBase.h"
 #include "Widgets/WarriorUIHelpers.h"
+#include "Materials/MaterialInstanceConstant.h"
 
 namespace
 {
@@ -52,6 +53,26 @@ bool FWarriorUICloseKeyIgnoresRepeatTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("tab press closes"), WarriorUI::IsCloseKey(FKeyEvent(EKeys::Tab, FModifierKeysState(), 0, false, 0, 0)));
 	TestTrue(TEXT("escape press closes"), WarriorUI::IsCloseKey(FKeyEvent(EKeys::Escape, FModifierKeysState(), 0, false, 0, 0)));
 	TestFalse(TEXT("held tab repeat does not close"), WarriorUI::IsCloseKey(FKeyEvent(EKeys::Tab, FModifierKeysState(), 0, true, 0, 0)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUISkinFallbackTest, "DungeonCrawler.UI.SkinBrushFallsBackToColor",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUISkinFallbackTest::RunTest(const FString& Parameters)
+{
+	// 텍스처 팩이 없는 클론에서는 머티리얼만 있고 덮어쓴 텍스처가 비어 부모의 기본 텍스처가 나온다
+	UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Widgets/Skin/M_UI_Skin.M_UI_Skin"));
+	UMaterialInstanceConstant* NoTexture = NewObject<UMaterialInstanceConstant>(CreatePackage(TEXT("/Game/Widgets/Skin/MI_UI_NoTexture")), TEXT("MI_UI_NoTexture"));
+	NoTexture->SetParentEditorOnly(Parent);
+
+	const FLinearColor Fallback(0.1f, 0.2f, 0.3f);
+	const FSlateBrush Panel = WarriorUI::MakeSkinBrush(TEXT("NoTexture"), FVector2D(64.f, 64.f), FMargin(0.1f), Fallback);
+	TestNull(TEXT("no resource"), Panel.GetResourceObject());
+	TestTrue(TEXT("still drawn"), Panel.DrawAs != ESlateBrushDrawType::NoDrawType);
+	TestEqual(TEXT("fallback color"), Panel.TintColor.GetSpecifiedColor(), Fallback);
+
+	const FSlateBrush Frame = WarriorUI::MakeSkinBrush(TEXT("NoTexture"), FVector2D(64.f, 64.f), FMargin(0.1f), FLinearColor::Transparent);
+	TestTrue(TEXT("transparent fallback draws nothing"), Frame.DrawAs == ESlateBrushDrawType::NoDrawType);
 	return true;
 }
 

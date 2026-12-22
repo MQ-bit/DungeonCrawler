@@ -20,9 +20,6 @@ protected:
 
 private:
 	UPROPERTY()
-	TObjectPtr<UTextBlock> BagText;
-
-	UPROPERTY()
 	TObjectPtr<UVerticalBox> ExtractionGroup;
 
 	UPROPERTY()
@@ -34,10 +31,11 @@ private:
 	UPROPERTY()
 	TObjectPtr<UProgressBar> ManaBar;
 
-	/** Q, R 순서. 마나가 모자라면 회색 */
+	/** Q, R 순서. 마나가 모자라면 붉은색 */
 	UPROPERTY()
 	TObjectPtr<UTextBlock> SkillCostTexts[2];
 
+	/** 포션과 가방 개수 */
 	UPROPERTY()
-	TObjectPtr<UTextBlock> PotionText;
+	TObjectPtr<UTextBlock> BeltText;
 };

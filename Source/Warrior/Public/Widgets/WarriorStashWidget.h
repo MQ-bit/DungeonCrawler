@@ -6,6 +6,7 @@
 #include "Items/WarriorItemTypes.h"
 #include "WarriorStashWidget.generated.h"
 
+class USizeBox;
 class UTextBlock;
 class UWarriorLambdaButton;
 class UWarriorStash;
@@ -26,7 +27,9 @@ private:
 		FGameplayTag SlotTag;
 		TArray<TOptional<FWarriorItemInstance>> Options;
 		int32 Index = 0;
+		USizeBox* IconBox = nullptr;
 		UTextBlock* ItemText = nullptr;
+		UTextBlock* StatsText = nullptr;
 		UWarriorLambdaButton* SellButton = nullptr;
 	};
 

@@ -3,13 +3,15 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
 #include "Controllers/WarriorHeroController.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
-#include "Items/WarriorItemDisplay.h"
 #include "Widgets/WarriorLambdaButton.h"
 #include "Widgets/WarriorUIHelpers.h"
 
@@ -19,10 +21,16 @@ void UWarriorItemCardWidget::NativeOnInitialized()
 
 	UWidgetTree& Tree = *WidgetTree;
 	UVerticalBox* Panel = WarriorUI::MakeCenteredPanel(Tree);
-	NameText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 22);
-	StatsText = WarriorUI::MakeText(Tree, FText::GetEmpty());
-	EquippedText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, FLinearColor(0.7f, 0.7f, 0.7f));
-	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, FLinearColor(1.f, 0.35f, 0.35f));
+	IconBox = Tree.ConstructWidget<USizeBox>();
+	Details = Tree.ConstructWidget<UVerticalBox>();
+	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, WarriorUI::WarningColor);
+
+	USizeBox* DetailsBox = Tree.ConstructWidget<USizeBox>();
+	DetailsBox->SetWidthOverride(280.f);
+	DetailsBox->SetContent(Details);
+	UHorizontalBox* Body = Tree.ConstructWidget<UHorizontalBox>();
+	Body->AddChildToHorizontalBox(IconBox)->SetVerticalAlignment(VAlign_Top);
+	Body->AddChildToHorizontalBox(DetailsBox)->SetPadding(FMargin(24.f, 0.f, 0.f, 0.f));
 
 	UHorizontalBox* Buttons = Tree.ConstructWidget<UHorizontalBox>();
 	WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("입기"), [this]()
@@ -53,10 +61,9 @@ void UWarriorItemCardWidget::NativeOnInitialized()
 	}));
 	WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("닫기"), [this]() { Close(); }));
 
-	for (UWidget* Child : TArray<UWidget*>{ NameText, StatsText, EquippedText, Buttons, MessageText })
-	{
-		WarriorUI::AddPadded(Panel, Child);
-	}
+	WarriorUI::AddPadded(Panel, Body);
+	Panel->AddChildToVerticalBox(Buttons)->SetPadding(FMargin(-4.f, 12.f, 0.f, 4.f));
+	WarriorUI::AddPadded(Panel, MessageText);
 }
 
 void UWarriorItemCardWidget::Setup(AWarriorItemPickup* InPickup)
@@ -68,16 +75,12 @@ void UWarriorItemCardWidget::Setup(AWarriorItemPickup* InPickup)
 	}
 
 	const FWarriorItemInstance& Item = InPickup->GetItem();
-	NameText->SetText(FText::Format(INVTEXT("{0} ({1})"), WarriorItemDisplay::GetItemName(Item), WarriorItemDisplay::GetRarityName(Item.Rarity)));
-	NameText->SetColorAndOpacity(FSlateColor(WarriorItemDisplay::GetRarityColor(Item.Rarity)));
-	StatsText->SetText(WarriorItemDisplay::DescribeStats(Item));
-
 	const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>();
 	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
 	const FWarriorItemInstance* Worn = Hero && Definition ? Hero->GetHeroEquipmentComponent()->FindEquippedItem(Definition->SlotTag) : nullptr;
-	EquippedText->SetText(Worn
-		? FText::Format(INVTEXT("입은 장비: {0}\n{1}"), WarriorItemDisplay::GetItemName(*Worn), WarriorItemDisplay::DescribeStats(*Worn))
-		: INVTEXT("입은 장비: 없음"));
+	IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, &Item, 160.f));
+	Details->ClearChildren();
+	WarriorUI::AddItemDetails(*WidgetTree, *Details, Item, true, Worn);
 }
 
 FReply UWarriorItemCardWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
