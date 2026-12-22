@@ -50,6 +50,8 @@ Content/WWG_ZombieLite/
 Content/Werewolf/
 Content/AdvancedPortalsSystemVFX/
 Content/GuiParts/
+Content/ZombieAnimationPack/
+Content/InfectedNPCSampler/
 # 위 모델들을 찍어 만든 아이템 아이콘
 Content/Items/Icons/
 # Dark Knight에서 파생된 리타깃·재질 설정(뼈 이름, 기준 포즈, 색 값)도 로컬에만 둔다.
