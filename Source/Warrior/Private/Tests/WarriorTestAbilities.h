@@ -4,6 +4,7 @@
 #include "Abilities/GameplayAbility.h"
 #include "AbilitySystem/GE_HeroPotions.h"
 #include "AbilitySystem/Abilities/HeroGameplayAbility_DrinkPotion.h"
+#include "Animation/AnimMontage.h"
 #include "WarriorGameplayTags.h"
 #include "WarriorTestAbilities.generated.h"
 
@@ -46,5 +47,18 @@ public:
 	{
 		PotionType = EWarriorPotionType::Mana;
 		PotionEffect = UGE_PotionMana::StaticClass();
+	}
+};
+
+/** 자동 테스트 전용: 마시는 몽타주가 지정된 마나 포션 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestDrinkMotionAbility : public UWarriorTestDrinkManaAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestDrinkMotionAbility()
+	{
+		DrinkMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("DrinkMontage"));
 	}
 };
