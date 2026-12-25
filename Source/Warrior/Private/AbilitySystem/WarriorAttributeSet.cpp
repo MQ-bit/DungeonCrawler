@@ -14,8 +14,8 @@
 
 namespace
 {
-	constexpr float LightHitGroggy = 10.f;
-	constexpr float HeavyHitGroggy = 30.f;
+	constexpr float LightHitGroggy = 20.f;
+	constexpr float HeavyHitGroggy = 40.f;
 }
 
 UWarriorAttributeSet::UWarriorAttributeSet()

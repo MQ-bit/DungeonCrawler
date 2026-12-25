@@ -59,38 +59,38 @@ namespace
 	};
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorGroggyLightHitsTest, "DungeonCrawler.Groggy.TenLightHitsMakeEnemyGroggy",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorGroggyLightHitsTest, "DungeonCrawler.Groggy.FiveLightHitsMakeEnemyGroggy",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorGroggyLightHitsTest::RunTest(const FString& Parameters)
 {
 	const FGroggyRig Rig;
-	for (int32 Index = 0; Index < 9; ++Index)
+	for (int32 Index = 0; Index < 4; ++Index)
 	{
 		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
 	}
-	TestFalse(TEXT("nine hits are not enough"), Rig.IsGroggy());
+	TestFalse(TEXT("four hits are not enough"), Rig.IsGroggy());
 	Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
-	TestTrue(TEXT("tenth hit fills the gauge"), Rig.IsGroggy());
+	TestTrue(TEXT("fifth hit fills the gauge"), Rig.IsGroggy());
 	TestTrue(TEXT("groggy enemy cannot attack"), Rig.EnemyASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Staggered));
-	TestEqual(TEXT("hits so far dealt normal damage"), Rig.EnemyHealth(), 90.f);
+	TestEqual(TEXT("hits so far dealt normal damage"), Rig.EnemyHealth(), 95.f);
 
 	Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
-	TestEqual(TEXT("groggy enemy takes double damage"), Rig.EnemyHealth(), 88.f);
+	TestEqual(TEXT("groggy enemy takes double damage"), Rig.EnemyHealth(), 93.f);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorGroggyHeavyHitsTest, "DungeonCrawler.Groggy.FourHeavyHitsMakeEnemyGroggy",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorGroggyHeavyHitsTest, "DungeonCrawler.Groggy.ThreeHeavyHitsMakeEnemyGroggy",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorGroggyHeavyHitsTest::RunTest(const FString& Parameters)
 {
 	const FGroggyRig Rig;
-	for (int32 Index = 0; Index < 3; ++Index)
+	for (int32 Index = 0; Index < 2; ++Index)
 	{
 		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
 	}
-	TestFalse(TEXT("three hits are not enough"), Rig.IsGroggy());
+	TestFalse(TEXT("two hits are not enough"), Rig.IsGroggy());
 	Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
-	TestTrue(TEXT("fourth hit fills the gauge"), Rig.IsGroggy());
+	TestTrue(TEXT("third hit fills the gauge"), Rig.IsGroggy());
 	return true;
 }
 
