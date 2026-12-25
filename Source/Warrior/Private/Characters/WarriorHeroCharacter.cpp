@@ -2,6 +2,7 @@
 
 
 #include "Characters/WarriorHeroCharacter.h"
+#include "Characters/WarriorEnemyCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -206,6 +207,7 @@ namespace
 	constexpr float ParryWindowSeconds = 0.25f;
 	constexpr float ParryMana = 15.f;
 	constexpr float ParryStaggerSeconds = 1.2f;
+	constexpr float ParryGroggy = 50.f;
 	constexpr float MinBlockStaminaCost = 5.f;
 	constexpr float GuardBreakSeconds = 1.f;
 
@@ -232,6 +234,10 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 		{
 			UWarriorFunctionLibrary::ApplyTimedStatus(*AttackerASC, WarriorGameplayTags::Enemy_Status_Staggered, ParryStaggerSeconds);
 			SendHitReact(StaggerTarget, this);
+		}
+		if (AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(StaggerTarget))
+		{
+			Enemy->AddGroggy(ParryGroggy);
 		}
 		return EWarriorBlockResult::Parried;
 	}

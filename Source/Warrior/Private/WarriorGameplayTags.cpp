@@ -42,8 +42,9 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Cooldown_Skill_WarCry,"Player.Cooldown.Skill.WarCry");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_TargetLock,"Player.Ability.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_PickUp_Potion,"Player.Ability.PickUp.Potion");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Execute, "Player.Ability.Execute");
 
-	
+
 
 	UE_DEFINE_GAMEPLAY_TAG(Player_Weapon_Axe,"Player.Weapon.Axe");
 
@@ -56,6 +57,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_ActivateRage,"Player.Event.ActivateRage");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_AOE,"Player.Event.AOE");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_ConsumePotion,"Player.Event.ConsumePotion");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Execute, "Player.Event.Execute");
 
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_JumpToFinisher,"Player.Status.JumpToFinisher");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rolling,"Player.Status.Rolling");
@@ -85,6 +87,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_UnderAttack,"Enemy.Status.UnderAttack");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Unbloackable,"Enemy.Status.Unbloackable");
 	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Staggered,"Enemy.Status.Staggered");
+	UE_DEFINE_GAMEPLAY_TAG(Enemy_Status_Groggy, "Enemy.Status.Groggy");
 
 	/** Shared tags **/
 	UE_DEFINE_GAMEPLAY_TAG(Shared_Ability_HitReact,"Shared.Ability.HitReact");

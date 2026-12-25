@@ -9,6 +9,9 @@
 #include "Components/BoxComponent.h"
 #include "WarriorFunctionLibrary.h"
 #include "GameModes/WarriorBaseGameMode.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
+#include "Animation/AnimMontage.h"
+#include "WarriorGameplayTags.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -57,6 +60,77 @@ UPawnUIComponent* AWarriorEnemyCharacter::GetPawnUIComponent() const
 UEnemyUIComponent* AWarriorEnemyCharacter::GetEnemyUIComponent() const
 {
 	return EnemyUIComponent;
+}
+
+void AWarriorEnemyCharacter::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Enemy_Status_Groggy, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &ThisClass::OnGroggyTagChanged);
+}
+
+void AWarriorEnemyCharacter::AddGroggy(float Amount)
+{
+	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
+	if (Amount <= 0.f || ASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy) || ASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead))
+	{
+		return;
+	}
+
+	Groggy += Amount;
+	if (Groggy < GroggyMax)
+	{
+		EnemyUIComponent->OnGroggyChanged.Broadcast(Groggy / GroggyMax);
+		return;
+	}
+
+	Groggy = 0.f;
+	// 그로기 동안에는 공격도 접근도 못 한다. 공격 능력은 Staggered가, 행동 트리는 UnderAttack이 막는다.
+	for (const FGameplayTag& Status : { WarriorGameplayTags::Enemy_Status_Groggy.GetTag(), WarriorGameplayTags::Enemy_Status_Staggered.GetTag(), WarriorGameplayTags::Enemy_Status_UnderAttack.GetTag() })
+	{
+		UWarriorFunctionLibrary::ApplyTimedStatus(*ASC, Status, GroggySeconds);
+	}
+}
+
+bool AWarriorEnemyCharacter::CanBeExecuted() const
+{
+	return ExecutedMontage && ExecutedDeathMontage
+		&& WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy)
+		&& !WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
+}
+
+void AWarriorEnemyCharacter::ReceiveExecution(TFunctionRef<void()> DealDamage)
+{
+	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
+	ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(WarriorGameplayTags::Enemy_Status_Groggy));
+
+	// 피해로 죽으면 사망 능력이 바로 켜지므로, 그 전에 켜 둬야 처형 사망 모션을 고른다
+	bBeingExecuted = true;
+	DealDamage();
+	if (ASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead))
+	{
+		return;
+	}
+	bBeingExecuted = false;
+
+	const float Seconds = PlayAnimMontage(ExecutedMontage);
+	if (Seconds > 0.f)
+	{
+		// 쓰러졌다 일어날 때까지 반격하지 못하게 한다
+		UWarriorFunctionLibrary::ApplyTimedStatus(*ASC, WarriorGameplayTags::Enemy_Status_Staggered, Seconds);
+		UWarriorFunctionLibrary::ApplyTimedStatus(*ASC, WarriorGameplayTags::Enemy_Status_UnderAttack, Seconds);
+	}
+}
+
+UAnimMontage* AWarriorEnemyCharacter::GetExecutionDeathMontage() const
+{
+	return bBeingExecuted ? ExecutedDeathMontage : nullptr;
+}
+
+void AWarriorEnemyCharacter::OnGroggyTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	EnemyUIComponent->OnGroggyChanged.Broadcast(NewCount > 0 ? 1.f : 0.f);
 }
 
 void AWarriorEnemyCharacter::BeginPlay()
