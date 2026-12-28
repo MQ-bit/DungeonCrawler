@@ -15,6 +15,7 @@ struct FInputActionValue;
 struct FOnAttributeChangeData;
 struct FGameplayEventData;
 class UMaterialInterface;
+class UAnimMontage;
 class UStaticMeshComponent;
 class UHeroCombatComponent;
 class UHeroUIComponent;
@@ -125,6 +126,15 @@ private:
 
 	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각 */
 	float BlockStartTime = -1000.f;
+
+	/** 막는 중에 막기 몽타주 위로 겹쳐 튼다. 막기 몽타주(UpperBodySlot)와 다른 슬롯을 써야 반반 섞이지 않는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TObjectPtr<UAnimMontage> BlockHitMontage;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TObjectPtr<UAnimMontage> ParryMontage;
+
+	void PlayBlockReaction(UAnimMontage* Montage) const;
 
 #pragma region Components
 
