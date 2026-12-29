@@ -6,6 +6,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
+#include "Curves/CurveFloat.h"
 #include "EngineUtils.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
 #include "NiagaraFunctionLibrary.h"
@@ -17,6 +18,9 @@ namespace
 {
 	constexpr float ChargeFlinchSeconds = 1.f;
 	constexpr float SweepInterval = 0.05f;
+
+	// 돌진 속도 곡선(진행 0~1, 속도 배율): 가속해서 달리다가 끝에서 제동한다
+	constexpr float ChargeSpeedKeys[][2] = { { 0.f, 0.4f }, { 0.25f, 1.3f }, { 0.75f, 1.3f }, { 1.f, 0.3f } };
 }
 
 UHeroGameplayAbility_ShieldCharge::UHeroGameplayAbility_ShieldCharge()
@@ -51,8 +55,36 @@ void UHeroGameplayAbility_ShieldCharge::ActivateAbility(const FGameplayAbilitySp
 	{
 		UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, SkillMontage)->ReadyForActivation();
 	}
+	if (WindupSeconds > 0.f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(PhaseTimer, FTimerDelegate::CreateUObject(this, &ThisClass::StartCharge), WindupSeconds, false);
+	}
+	else
+	{
+		StartCharge();
+	}
+}
+
+void UHeroGameplayAbility_ShieldCharge::StartCharge()
+{
+	if (!ChargeSpeedCurve)
+	{
+		ChargeSpeedCurve = NewObject<UCurveFloat>(this);
+		for (const auto& Key : ChargeSpeedKeys)
+		{
+			ChargeSpeedCurve->FloatCurve.AddKey(Key[0], Key[1]);
+		}
+	}
+	// 곡선을 곱해도 ChargeDistance만큼 가도록 곡선의 평균으로 나눈다
+	float CurveAverage = 0.f;
+	for (int32 i = 1; i < UE_ARRAY_COUNT(ChargeSpeedKeys); ++i)
+	{
+		CurveAverage += (ChargeSpeedKeys[i][0] - ChargeSpeedKeys[i - 1][0]) * (ChargeSpeedKeys[i][1] + ChargeSpeedKeys[i - 1][1]) * 0.5f;
+	}
+
+	const AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
 	UAbilityTask_ApplyRootMotionConstantForce* Charge = UAbilityTask_ApplyRootMotionConstantForce::ApplyRootMotionConstantForce(
-		this, NAME_None, Hero->GetActorForwardVector(), ChargeDistance / ChargeSeconds, ChargeSeconds, false, nullptr,
+		this, NAME_None, Hero->GetActorForwardVector(), ChargeDistance / ChargeSeconds / CurveAverage, ChargeSeconds, false, ChargeSpeedCurve,
 		ERootMotionFinishVelocityMode::SetVelocity, FVector::ZeroVector, 0.f, true);
 	Charge->OnFinish.AddDynamic(this, &ThisClass::OnChargeFinished);
 	Charge->ReadyForActivation();
@@ -73,6 +105,11 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets()
 			continue;
 		}
 		HitActors.Add(Enemy);
+		if (SkillEffect)
+		{
+			// 판정은 방패가 닿기 조금 전에 잡히므로, 방패가 닿을 적의 앞면에 낸다
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Enemy->GetActorLocation() - Hero->GetActorForwardVector() * Enemy->GetSimpleCollisionRadius());
+		}
 
 		if (DamageEffectClass)
 		{
@@ -99,16 +136,25 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets()
 
 void UHeroGameplayAbility_ShieldCharge::OnChargeFinished()
 {
-	const AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
-	if (SkillEffect && Hero)
+	GetWorld()->GetTimerManager().ClearTimer(SweepTimer);
+	if (RecoverSeconds > 0.f)
 	{
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Hero->GetActorLocation() + Hero->GetActorForwardVector() * HitReach);
+		GetWorld()->GetTimerManager().SetTimer(PhaseTimer, FTimerDelegate::CreateUObject(this, &ThisClass::FinishSkill), RecoverSeconds, false);
 	}
+	else
+	{
+		FinishSkill();
+	}
+}
+
+void UHeroGameplayAbility_ShieldCharge::FinishSkill()
+{
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
 }
 
 void UHeroGameplayAbility_ShieldCharge::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
 	GetWorld()->GetTimerManager().ClearTimer(SweepTimer);
+	GetWorld()->GetTimerManager().ClearTimer(PhaseTimer);
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
