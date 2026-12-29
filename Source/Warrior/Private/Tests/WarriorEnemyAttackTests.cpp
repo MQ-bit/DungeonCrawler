@@ -3,6 +3,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "AIController.h"
+#include "Animation/AnimMontage.h"
+#include "Animation/AnimNotifies/AnimNotifyState_DisableRootMotion.h"
 #include "Components/BoxComponent.h"
 #include "Components/Combat/EnemyCombatComponent.h"
 #include "Controllers/WarriorAIController.h"
@@ -54,6 +56,21 @@ bool FWarriorEnemyFastSwingTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the sweep between frames hits"), Hits, 1);
 	Enemy->Tick(0.016f);
 	TestEqual(TEXT("one hit per swing"), Hits, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEnemySwingWindowsTest, "DungeonCrawler.Enemy.CountsSwingWindows",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEnemySwingWindowsTest::RunTest(const FString& Parameters)
+{
+	UAnimMontage* Montage = NewObject<UAnimMontage>();
+	UClass* Window = UAnimNotifyState_DisableRootMotion::StaticClass();
+	Montage->Notifies.AddDefaulted_GetRef().NotifyStateClass = NewObject<UAnimNotifyState>(Montage, Window);
+	Montage->Notifies.AddDefaulted();
+	Montage->Notifies.AddDefaulted_GetRef().NotifyStateClass = NewObject<UAnimNotifyState>(Montage, Window);
+	TestEqual(TEXT("two windows, one plain notify"), AWarriorEnemyCharacter::CountSwingWindows(Montage, Window), 2);
+	TestEqual(TEXT("no window class: nothing to split"), AWarriorEnemyCharacter::CountSwingWindows(Montage, nullptr), 0);
+	TestEqual(TEXT("no montage playing"), AWarriorEnemyCharacter::CountSwingWindows(nullptr, Window), 0);
 	return true;
 }
 

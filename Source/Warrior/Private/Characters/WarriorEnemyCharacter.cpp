@@ -12,6 +12,8 @@
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimNotifies/AnimNotifyState.h"
+#include "Algo/Count.h"
 #include "AIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "WarriorGameplayTags.h"
@@ -164,6 +166,23 @@ float AWarriorEnemyCharacter::ComputeMeleeLungeScale(float DistanceToTarget, flo
 	return FMath::Clamp((DistanceToTarget - StopDistance) / Travel, 0.f, 1.3f);
 }
 
+int32 AWarriorEnemyCharacter::CountSwingWindows(const UAnimMontage* Montage, TSubclassOf<UAnimNotifyState> NotifyClass)
+{
+	if (!Montage || !NotifyClass)
+	{
+		return 0;
+	}
+	return Algo::CountIf(Montage->Notifies, [&NotifyClass](const FAnimNotifyEvent& Event)
+	{
+		return Event.NotifyStateClass && Event.NotifyStateClass->IsA(NotifyClass);
+	});
+}
+
+float AWarriorEnemyCharacter::GetSwingDamageShare() const
+{
+	return 1.f / FMath::Max(1, CountSwingWindows(GetCurrentMontage(), SwingWindowNotify));
+}
+
 void AWarriorEnemyCharacter::OnMontageStartedScaleLunge(UAnimMontage* Montage)
 {
 	const AAIController* AI = Cast<AAIController>(GetController());
@@ -178,13 +197,34 @@ void AWarriorEnemyCharacter::OnMontageStartedScaleLunge(UAnimMontage* Montage)
 		return;
 	}
 
-	const float Travel = Montage->ExtractRootMotionFromTrackRange(0.f, Montage->GetPlayLength(), FAnimExtractContext()).GetTranslation().Size2D();
-	const float Scale = ComputeMeleeLungeScale(FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()), MeleeLungeStopDistance, Travel);
-	// PlayMontageAndWait이 몽타주를 튼 직후 배율을 1로 덮어쓰므로 다음 틱에 넣는다. 공격이 끝나면 그 태스크가 1로 되돌린다.
-	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Scale]()
+	// 앞 휘두름도 닿도록 첫 판정이 열리기 전에 간격을 좁히고, 남은 전진은 그때의 거리에 맞춰 다시 정한다
+	float CloseInTime = Montage->GetPlayLength();
+	for (const FAnimNotifyEvent& Event : Montage->Notifies)
 	{
-		SetAnimRootMotionTranslationScale(Scale);
+		if (SwingWindowNotify && Event.NotifyStateClass && Event.NotifyStateClass->IsA(SwingWindowNotify))
+		{
+			CloseInTime = FMath::Min(CloseInTime, Event.GetTriggerTime());
+		}
+	}
+	const TWeakObjectPtr<const AActor> WeakTarget = Target;
+	const auto ApplyScale = [this, Montage, WeakTarget](float From, float To)
+	{
+		if (WeakTarget.IsValid() && GetCurrentMontage() == Montage)
+		{
+			const float Travel = Montage->ExtractRootMotionFromTrackRange(From, To, FAnimExtractContext()).GetTranslation().Size2D();
+			SetAnimRootMotionTranslationScale(ComputeMeleeLungeScale(FVector::Dist2D(GetActorLocation(), WeakTarget->GetActorLocation()), MeleeLungeStopDistance, Travel));
+		}
+	};
+	// PlayMontageAndWait이 몽타주를 튼 직후 배율을 1로 덮어쓰므로 다음 틱에 넣는다. 공격이 끝나면 그 태스크가 1로 되돌린다.
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [ApplyScale, CloseInTime]()
+	{
+		ApplyScale(0.f, CloseInTime);
 	}));
+	// shortcut: 재생 속도 1을 가정한다, 공격 몽타주를 다른 속도로 틀게 되면 Montage_GetPlayRate로 나눈다
+	GetWorldTimerManager().SetTimer(LungeSecondLegTimer, FTimerDelegate::CreateWeakLambda(this, [ApplyScale, Montage, CloseInTime]()
+	{
+		ApplyScale(CloseInTime, Montage->GetPlayLength());
+	}), FMath::Max(CloseInTime, KINDA_SMALL_NUMBER), false);
 }
 
 void AWarriorEnemyCharacter::Tick(float DeltaSeconds)

@@ -10,6 +10,7 @@ class UEnemyUIComponent;
 class UWidgetComponent;
 class UBoxComponent;
 class UAnimMontage;
+class UAnimNotifyState;
 /**
  * 
  */
@@ -51,6 +52,12 @@ public:
 
 	/** 근접 공격 몽타주의 전진 거리(Travel)에 곱할 배율. 공격이 끝났을 때 목표와 StopDistance만큼 떨어져 서게 한다. 목표가 그보다 가까우면 0(제자리)이고, 멀어도 1.3배까지만 늘린다. StopDistance나 Travel이 0 이하면 1. */
 	static float ComputeMeleeLungeScale(float DistanceToTarget, float StopDistance, float Travel);
+
+	/** Montage에 NotifyClass 구간이 몇 개 있는지. 타격 판정 구간 하나가 휘두름 하나다. */
+	static int32 CountSwingWindows(const UAnimMontage* Montage, TSubclassOf<UAnimNotifyState> NotifyClass);
+
+	/** 재생 중인 공격에서 휘두름 한 번이 맡는 몫(1 / 휘두름 수). SwingWindowNotify가 비었거나 구간이 하나 이하면 1. */
+	float GetSwingDamageShare() const;
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -94,6 +101,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0"))
 	float MeleeLungeStopDistance = 0.f;
 
+	/** 타격 판정 구간으로 쓰는 노티파이. 넣으면 한 공격의 피해와 막기 스태미나 피해를 휘두름 수로 나눈다. 비우면 휘두름마다 전부 준다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TSubclassOf<UAnimNotifyState> SwingWindowNotify;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	UWidgetComponent* EnemyHealthWidgetComponent;
 
@@ -129,6 +140,8 @@ private:
 
 	UFUNCTION()
 	void OnMontageStartedScaleLunge(UAnimMontage* Montage);
+
+	FTimerHandle LungeSecondLegTimer;
 
 	TOptional<FVector> LeftHandBoxLastLocation;
 	TOptional<FVector> RightHandBoxLastLocation;
