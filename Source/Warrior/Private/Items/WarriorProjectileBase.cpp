@@ -60,7 +60,8 @@ void AWarriorProjectileBase::OnProjectileHit(UPrimitiveComponent* HitComponent, 
 
 	APawn* HitPawn = Cast<APawn>(OtherActor);
 
-	if (!InstigatorPawn || !HitPawn || !UWarriorFunctionLibrary::IsTargetPawnHostile(InstigatorPawn, HitPawn))
+	if (!InstigatorPawn || !HitPawn || !UWarriorFunctionLibrary::IsTargetPawnHostile(InstigatorPawn, HitPawn)
+		|| UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitPawn, WarriorGameplayTags::Shared_Status_Invincible))
 	{
 		Destroy();
 		return;
@@ -121,7 +122,8 @@ void AWarriorProjectileBase::OnProjectileBeginOverlap(UPrimitiveComponent* Overl
 		Data.Instigator = InstigatorPawn;
 		Data.Target = HitPawn;
 
-		if (InstigatorPawn && UWarriorFunctionLibrary::IsTargetPawnHostile(InstigatorPawn,HitPawn))
+		if (InstigatorPawn && UWarriorFunctionLibrary::IsTargetPawnHostile(InstigatorPawn, HitPawn)
+			&& !UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitPawn, WarriorGameplayTags::Shared_Status_Invincible))
 		{
 			HandleApplyProjectileDamage(HitPawn,Data);
 		}

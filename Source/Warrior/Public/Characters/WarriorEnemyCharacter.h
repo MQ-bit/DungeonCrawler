@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Characters/WarriorBaseCharacter.h"
+#include "GameplayTagContainer.h"
 #include "WarriorEnemyCharacter.generated.h"
 
 class UEnemyCombatComponent;
 class UEnemyUIComponent;
 class UWidgetComponent;
 class UBoxComponent;
+class UAnimMontage;
 /**
  * 
  */
@@ -28,7 +30,21 @@ public:
 	virtual UEnemyUIComponent* GetEnemyUIComponent() const override;
 	//~ End IPawnUIInterface Interface
 
+	/** 그로기를 쌓는다. GroggyMax에 닿으면 GroggySeconds 동안 Enemy.Status.Groggy가 되고 게이지는 비워진다. 그로기 중이거나 죽었으면 쌓이지 않는다. */
+	void AddGroggy(float Amount);
+
+	/** 그로기 중이고 처형 짝 모션이 둘 다 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. */
+	bool CanBeExecuted() const;
+
+	/** 처형당한다. 그로기를 끝내고 DealDamage를 부른 뒤, 살아남았으면 ExecutedMontage를 재생한다. 죽으면 사망 능력이 GetExecutionDeathMontage를 재생한다. */
+	void ReceiveExecution(TFunctionRef<void()> DealDamage);
+
+	/** 처형으로 죽는 중이면 그 사망 모션, 아니면 null. 사망 능력이 평소 사망 모션 대신 재생한다. */
+	UFUNCTION(BlueprintPure, Category = "Groggy")
+	UAnimMontage* GetExecutionDeathMontage() const;
+
 protected:
+	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
 
 	//~ Begin APawn Interface.
@@ -66,11 +82,31 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	UWidgetComponent* EnemyHealthWidgetComponent;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Groggy", meta = (ClampMin = "1"))
+	float GroggyMax = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Groggy", meta = (ClampMin = "0"))
+	float GroggySeconds = 4.f;
+
+	/** 처형당하고 살아남을 때의 짝 모션 */
+	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
+	TObjectPtr<UAnimMontage> ExecutedMontage;
+
+	/** 처형당해 죽을 때의 짝 모션 */
+	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
+	TObjectPtr<UAnimMontage> ExecutedDeathMontage;
+
 	UFUNCTION()
 	virtual void OnBodyCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 private:
 	void InitEnemyStartUpData();
+
+	void OnGroggyTagChanged(const FGameplayTag Tag, int32 NewCount);
+
+	float Groggy = 0.f;
+
+	bool bBeingExecuted = false;
 
 public:
 	FORCEINLINE UEnemyCombatComponent* GetEnemyCombatComponent() const { return EnemyCombatComponent;}

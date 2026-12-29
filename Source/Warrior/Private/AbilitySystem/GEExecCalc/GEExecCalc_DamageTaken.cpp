@@ -7,6 +7,11 @@
 #include "WarriorGameplayTags.h"
 #include "WarriorDebugHelper.h"
 
+namespace
+{
+	constexpr float GroggyDamageMultiplier = 2.f;
+}
+
 struct FWarriorDamageCapture
 {
 	DECLARE_ATTRIBUTE_CAPTUREDEF(AttackPower)
@@ -61,6 +66,11 @@ void UGEExecCalc_DamageTaken::Execute_Implementation(const FGameplayEffectCustom
 	EvaluateParameters.SourceTags = EffectSpec.CapturedSourceTags.GetAggregatedTags();
 	EvaluateParameters.TargetTags = EffectSpec.CapturedTargetTags.GetAggregatedTags();
 
+	if (EvaluateParameters.TargetTags->HasTagExact(WarriorGameplayTags::Shared_Status_Invincible))
+	{
+		return;
+	}
+
 	float SourceAttackPower = 0.f;
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(GetWarriorDamageCapture().AttackPowerDef, EvaluateParameters, SourceAttackPower);
 	//Debug::Print(TEXT("SourceAttackPower"), SourceAttackPower);
@@ -103,7 +113,11 @@ void UGEExecCalc_DamageTaken::Execute_Implementation(const FGameplayEffectCustom
 		ComboMultiplier *= UsedHeavyAttackComboCount * 0.15f + 1.f;
 	}
 
-	const float FinalDamageDone = WarriorDamageMath::ComputeFinalDamage(BaseDamage, SourceAttackPower, ComboMultiplier, TargetDefensePower);
+	float FinalDamageDone = WarriorDamageMath::ComputeFinalDamage(BaseDamage, SourceAttackPower, ComboMultiplier, TargetDefensePower);
+	if (EvaluateParameters.TargetTags->HasTagExact(WarriorGameplayTags::Enemy_Status_Groggy))
+	{
+		FinalDamageDone *= GroggyDamageMultiplier;
+	}
 	//Debug::Print(TEXT("FinalDamageDone"), FinalDamageDone);
 
 	if (FinalDamageDone > 0.f)

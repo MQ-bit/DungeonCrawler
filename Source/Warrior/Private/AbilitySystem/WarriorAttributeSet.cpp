@@ -8,8 +8,15 @@
 #include "Interfaces/PawnUIInterface.h"
 #include "Components/UI/PawnUIComponent.h"
 #include "Components/UI/HeroUIComponent.h"
+#include "Characters/WarriorEnemyCharacter.h"
 
 #include "WarriorDebugHelper.h"
+
+namespace
+{
+	constexpr float LightHitGroggy = 20.f;
+	constexpr float HeavyHitGroggy = 40.f;
+}
 
 UWarriorAttributeSet::UWarriorAttributeSet()
 {
@@ -140,6 +147,14 @@ void UWarriorAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCal
 		{
 			UWarriorFunctionLibrary::AddGameplayTagToActorIfNone(Data.Target.GetAvatarActor(), WarriorGameplayTags::Shared_Status_Dead);
 
+		}
+		else if (AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(Data.Target.GetAvatarActor()))
+		{
+			// 방패 돌진도 강공격 유형으로 피해를 준다. 유형이 없는 피해(처형)는 그로기를 쌓지 않는다.
+			const TMap<FGameplayTag, float>& Magnitudes = Data.EffectSpec.SetByCallerTagMagnitudes;
+			Enemy->AddGroggy(Magnitudes.Contains(WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy) ? HeavyHitGroggy
+				: Magnitudes.Contains(WarriorGameplayTags::Player_SetByCaller_AttackType_Light) ? LightHitGroggy
+				: 0.f);
 		}
 	}
 }

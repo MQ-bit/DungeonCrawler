@@ -10,7 +10,7 @@
 
 void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 {
-	if (OverlappedActors.Contains(HitActor))
+	if (OverlappedActors.Contains(HitActor) || UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitActor, WarriorGameplayTags::Shared_Status_Invincible))
 	{
 		return;
 	}
