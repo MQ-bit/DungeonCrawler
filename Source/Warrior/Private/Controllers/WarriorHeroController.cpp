@@ -4,6 +4,7 @@
 #include "Controllers/WarriorHeroController.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "Engine/World.h"
 #include "GameModes/WarriorDungeonGameMode.h"
 #include "Items/PickUps/WarriorItemPickup.h"
@@ -12,6 +13,7 @@
 #include "Items/WarriorLoot.h"
 #include "TimerManager.h"
 #include "WarriorGameInstance.h"
+#include "WarriorGameplayTags.h"
 #include "Widgets/WarriorBagWidget.h"
 #include "Widgets/WarriorItemCardWidget.h"
 #include "Widgets/WarriorRunHUDWidget.h"
@@ -47,7 +49,14 @@ void AWarriorHeroController::DebugEquipItem(FName DefinitionName, int32 RarityIn
 	{
 		UE_LOG(LogTemp, Display, TEXT("  %s +%.3f"), *Affix.StatTag.ToString(), Affix.Value);
 	}
+	const FWarriorItemInstance* WornShield = Hero->GetHeroEquipmentComponent()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield);
+	const TOptional<FWarriorItemInstance> Shield = WornShield ? TOptional<FWarriorItemInstance>(*WornShield) : TOptional<FWarriorItemInstance>();
 	const bool bEquipped = Hero->GetHeroEquipmentComponent()->Equip(Item);
+	// 양손 무기가 밀어낸 방패를 잃지 않게 가방에, 자리가 없으면 발밑에 둔다
+	if (Shield && !Hero->GetHeroEquipmentComponent()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield) && !Hero->GetHeroInventoryComponent()->AddToBag(*Shield))
+	{
+		AWarriorItemPickup::SpawnPickup(GetWorld(), *Shield, Hero->GetActorLocation());
+	}
 	UE_LOG(LogTemp, Display, TEXT("DebugEquipItem: %s"), bEquipped ? TEXT("equipped") : TEXT("rejected"));
 }
 

@@ -4,11 +4,20 @@
 
 #include "AbilitySystem/Abilities/HeroGameplayAbility_ShieldCharge.h"
 #include "AbilitySystem/Abilities/HeroGameplayAbility_WarCry.h"
+#include "Items/WarriorItemDefinition.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
 
 namespace
 {
+	FWarriorItemInstance MakeSkillItem(const TCHAR* DefinitionName)
+	{
+		FWarriorItemInstance Item;
+		Item.InstanceId = FGuid::NewGuid();
+		Item.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, DefinitionName);
+		return Item;
+	}
+
 	struct FSkillRig : WarriorTests::FHeroTestRig
 	{
 		UAbilitySystemComponent* ASC = nullptr;
@@ -81,9 +90,24 @@ bool FWarriorShieldChargeDrawnTest::RunTest(const FString& Parameters)
 	const FGameplayAbilitySpecHandle Handle = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UHeroGameplayAbility_ShieldCharge::StaticClass()));
 	const UGameplayAbility* Charge = GetDefault<UHeroGameplayAbility_ShieldCharge>();
 
+	Rig.Equipment()->Equip(MakeSkillItem(TEXT("DA_Item_Shield_Test")));
 	TestFalse(TEXT("shield on the back: no charge"), Charge->CanActivateAbility(Handle, Rig.ASC->AbilityActorInfo.Get()));
 	Rig.Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
 	TestTrue(TEXT("weapon drawn: charge"), Charge->CanActivateAbility(Handle, Rig.ASC->AbilityActorInfo.Get()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorShieldChargeNeedsShieldTest, "DungeonCrawler.Skill.ShieldChargeNeedsShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorShieldChargeNeedsShieldTest::RunTest(const FString& Parameters)
+{
+	const FSkillRig Rig;
+	Rig.SetMana(100.f);
+	const FGameplayAbilitySpecHandle Handle = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UHeroGameplayAbility_ShieldCharge::StaticClass()));
+	Rig.Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
+
+	TestFalse(TEXT("no shield: no charge"), Rig.ASC->TryActivateAbility(Handle));
+	TestEqual(TEXT("mana kept"), Rig.ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()), 100.f);
 	return true;
 }
 

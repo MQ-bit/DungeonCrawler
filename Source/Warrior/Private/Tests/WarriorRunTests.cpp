@@ -108,6 +108,22 @@ bool FWarriorRunStartRunRejectedGoesToBagTest::RunTest(const FString& Parameters
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunStartRunBothHandsKeepsStarterShieldTest, "DungeonCrawler.Run.StartRunBothHandsWeaponKeepsStarterShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunStartRunBothHandsKeepsStarterShieldTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	Rig.Hero->GetHeroEquipmentComponent()->Equip(MakeRunItem(TEXT("DA_Item_Shield_Starter")));
+	const FGuid StarterId = Rig.EquippedId(WarriorGameplayTags::Item_Slot_Shield);
+	const FWarriorItemInstance BothHands = Rig.PutInStash(TEXT("DA_Item_Weapon_Test_BothHands"));
+
+	TestTrue(TEXT("started"), Rig.GameMode->StartRun({ BothHands.InstanceId }));
+	TestEqual(TEXT("both-hands weapon worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), BothHands.InstanceId);
+	TestFalse(TEXT("shield slot empty"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Shield).IsValid());
+	TestTrue(TEXT("starter shield in bag"), HasItem(Rig.Inventory()->GetBagItems(), StarterId));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunStartRunOverflowTest, "DungeonCrawler.Run.StartRunOverflowIsNotLost",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorRunStartRunOverflowTest::RunTest(const FString& Parameters)

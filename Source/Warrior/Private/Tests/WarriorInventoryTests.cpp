@@ -42,6 +42,16 @@ namespace
 			return Entry ? Entry->Cell : FIntPoint(INDEX_NONE, INDEX_NONE);
 		}
 
+		/** 투구로 채운 뒤 남은 틈까지 방패로 메운다. */
+		void FillBagLeavingNoRoomForShield() const
+		{
+			FillBagWithHelms();
+			for (int32 Count = 0; Count < UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows; ++Count)
+			{
+				Inventory()->AddToBag(MakeInventoryItem(TEXT("DA_Item_Shield_Test")));
+			}
+		}
+
 		void FillBagWithHelms() const
 		{
 			// 빈 가방이면 2×2 투구가 딱 채운다. 자리 검사가 빠지면 끝나지 않으므로 칸 수로 묶는다.
@@ -321,6 +331,92 @@ bool FWarriorInventorySwapNeedsRoomTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("heavy still equipped"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), Heavy.InstanceId);
 	TestTrue(TEXT("light still in bag"), Rig.BagHas(Light.InstanceId));
 	TestEqual(TEXT("bag unchanged"), Rig.Inventory()->GetUsedBagCells(), Used);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryBothHandsShieldToBagTest, "DungeonCrawler.Inventory.BothHandsWeaponSendsShieldToBag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryBothHandsShieldToBagTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance OneHand = MakeInventoryItem(TEXT("DA_Item_Weapon_Test"));
+	const FWarriorItemInstance Shield = MakeInventoryItem(TEXT("DA_Item_Shield_Test"));
+	const FWarriorItemInstance BothHands = MakeInventoryItem(TEXT("DA_Item_Weapon_Test_BothHands"));
+	Rig.Equipment()->Equip(OneHand);
+	Rig.Equipment()->Equip(Shield);
+	Rig.Inventory()->AddToBag(BothHands);
+
+	TestTrue(TEXT("equipped"), Rig.Inventory()->EquipFromBag(BothHands.InstanceId) == EWarriorBagResult::Done);
+	TestEqual(TEXT("both-hands weapon worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), BothHands.InstanceId);
+	TestFalse(TEXT("shield slot empty"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Shield).IsValid());
+	TestTrue(TEXT("old weapon in bag"), Rig.BagHas(OneHand.InstanceId));
+	TestTrue(TEXT("shield in bag"), Rig.BagHas(Shield.InstanceId));
+	TestNotEqual(TEXT("they do not share a cell"), Rig.BagCell(OneHand.InstanceId), Rig.BagCell(Shield.InstanceId));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryBothHandsNeedsShieldRoomTest, "DungeonCrawler.Inventory.BothHandsWeaponNeedsRoomForShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryBothHandsNeedsShieldRoomTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance OneHand = MakeInventoryItem(TEXT("DA_Item_Weapon_Test"));
+	const FWarriorItemInstance Shield = MakeInventoryItem(TEXT("DA_Item_Shield_Test"));
+	const FWarriorItemInstance BothHands = MakeInventoryItem(TEXT("DA_Item_Weapon_Test_BothHands"));
+	Rig.Equipment()->Equip(OneHand);
+	Rig.Equipment()->Equip(Shield);
+	Rig.Inventory()->AddToBag(BothHands);
+	Rig.FillBagLeavingNoRoomForShield();
+	const int32 Used = Rig.Inventory()->GetUsedBagCells();
+
+	// 이전 무기는 양손 무기가 비운 칸에 들어가지만 방패가 갈 곳이 없다
+	TestTrue(TEXT("no room for the shield"), Rig.Inventory()->EquipFromBag(BothHands.InstanceId) == EWarriorBagResult::NoRoom);
+	TestEqual(TEXT("one-hand weapon still worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), OneHand.InstanceId);
+	TestEqual(TEXT("shield still worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Shield), Shield.InstanceId);
+	TestTrue(TEXT("both-hands weapon still in bag"), Rig.BagHas(BothHands.InstanceId));
+	TestEqual(TEXT("bag unchanged"), Rig.Inventory()->GetUsedBagCells(), Used);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryPickupBothHandsNeedsShieldRoomTest, "DungeonCrawler.Inventory.PickupBothHandsWeaponNeedsRoomForShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryPickupBothHandsNeedsShieldRoomTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance OneHand = MakeInventoryItem(TEXT("DA_Item_Weapon_Test"));
+	const FWarriorItemInstance Shield = MakeInventoryItem(TEXT("DA_Item_Shield_Test"));
+	const FWarriorItemInstance BothHands = MakeInventoryItem(TEXT("DA_Item_Weapon_Test_BothHands"));
+	Rig.Equipment()->Equip(OneHand);
+	Rig.Equipment()->Equip(Shield);
+	Rig.FillBagLeavingNoRoomForShield();
+	AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(Rig.World, BothHands, FVector(500.f, 0.f, 0.f));
+
+	TestFalse(TEXT("not picked up"), Rig.Inventory()->EquipFromPickup(Pickup));
+	TestEqual(TEXT("one-hand weapon still worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), OneHand.InstanceId);
+	TestEqual(TEXT("shield still worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Shield), Shield.InstanceId);
+	if (TestTrue(TEXT("pickup stays"), IsValid(Pickup)))
+	{
+		TestEqual(TEXT("still the both-hands weapon"), Pickup->GetItem().InstanceId, BothHands.InstanceId);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryPickupBothHandsShieldToBagTest, "DungeonCrawler.Inventory.PickupBothHandsWeaponSendsShieldToBag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryPickupBothHandsShieldToBagTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const FWarriorItemInstance OneHand = MakeInventoryItem(TEXT("DA_Item_Weapon_Test"));
+	const FWarriorItemInstance Shield = MakeInventoryItem(TEXT("DA_Item_Shield_Test"));
+	const FWarriorItemInstance BothHands = MakeInventoryItem(TEXT("DA_Item_Weapon_Test_BothHands"));
+	Rig.Equipment()->Equip(OneHand);
+	Rig.Equipment()->Equip(Shield);
+	AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(Rig.World, BothHands, FVector(500.f, 0.f, 0.f));
+
+	TestTrue(TEXT("picked up"), Rig.Inventory()->EquipFromPickup(Pickup));
+	TestEqual(TEXT("both-hands weapon worn"), Rig.EquippedId(WarriorGameplayTags::Item_Slot_Weapon), BothHands.InstanceId);
+	TestTrue(TEXT("old weapon in bag"), Rig.BagHas(OneHand.InstanceId));
+	TestTrue(TEXT("shield in bag"), Rig.BagHas(Shield.InstanceId));
 	return true;
 }
 

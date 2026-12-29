@@ -169,6 +169,11 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 		ReplaceCarriedWeapon(NewWeapon);
 	}
 	ApplySlotAppearance(Definition->SlotTag);
+	if (bIsWeapon && Definition->bUsesBothHands)
+	{
+		ClearSlot(WarriorGameplayTags::Item_Slot_Shield);
+	}
+	RefreshGuardTag();
 	if (bSwapDrawnWeapon)
 	{
 		ASC->TryActivateAbilitiesByTag(WarriorGameplayTags::Player_Ability_Equip_Axe.GetTag().GetSingleTagContainer());
@@ -179,17 +184,32 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 {
 	// shortcut: 꺼내기·넣기 GA가 무기 없는 상태를 처리하지 못해 무기 슬롯은 비우지 않는다. 그 GA를 일반화할 때 허용
-	// 막기는 방패를 든 것을 전제로 하므로 방패 칸도 비우지 않는다. 바꿔 입기만 된다
-	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon || SlotTag == WarriorGameplayTags::Item_Slot_Shield)
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon and shield slots cannot be emptied"));
+		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon slot cannot be emptied"));
 		return false;
 	}
+	if (!EquippedItems.Contains(SlotTag))
+	{
+		return false;
+	}
+	// 막는 중에 방패를 벗으면 막기 자세만 남는다
+	const UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent();
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Shield && ASC && ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking))
+	{
+		return false;
+	}
+	ClearSlot(SlotTag);
+	RefreshGuardTag();
+	return true;
+}
 
+void UHeroEquipmentComponent::ClearSlot(FGameplayTag SlotTag)
+{
 	FActiveGameplayEffectHandle Handle;
 	if (!EquippedEffectHandles.RemoveAndCopyValue(SlotTag, Handle))
 	{
-		return false;
+		return;
 	}
 	EquippedItems.Remove(SlotTag);
 
@@ -198,7 +218,26 @@ bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 		ASC->RemoveActiveGameplayEffect(Handle);
 	}
 	ApplySlotAppearance(SlotTag);
-	return true;
+}
+
+bool UHeroEquipmentComponent::IsHoldingBothHandsWeapon() const
+{
+	const FWarriorItemInstance* Weapon = EquippedItems.Find(WarriorGameplayTags::Item_Slot_Weapon);
+	const UWarriorItemDefinition* Definition = Weapon ? UWarriorItemDefinition::LoadDefinition(Weapon->DefinitionId) : nullptr;
+	return Definition && Definition->bUsesBothHands;
+}
+
+bool UHeroEquipmentComponent::CanGuard() const
+{
+	return EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield) || IsHoldingBothHandsWeapon();
+}
+
+void UHeroEquipmentComponent::RefreshGuardTag() const
+{
+	if (UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent())
+	{
+		ASC->SetLooseGameplayTagCount(WarriorGameplayTags::Player_Status_NoGuard, CanGuard() ? 0 : 1);
+	}
 }
 
 float UHeroEquipmentComponent::GetSlotStat(FGameplayTag SlotTag, FGameplayTag StatTag) const
@@ -232,9 +271,16 @@ TArray<FWarriorItemInstance> UHeroEquipmentComponent::InitializeLoadout(TConstAr
 	TArray<FWarriorItemInstance> Rejected;
 	for (const FWarriorItemInstance& Item : Items)
 	{
+		const FWarriorItemInstance* WornShield = EquippedItems.Find(WarriorGameplayTags::Item_Slot_Shield);
+		const TOptional<FWarriorItemInstance> Shield = WornShield ? TOptional<FWarriorItemInstance>(*WornShield) : TOptional<FWarriorItemInstance>();
 		if (!Equip(Item))
 		{
 			Rejected.Add(Item);
+		}
+		// 양손 무기가 밀어낸 방패가 조용히 사라지지 않게 돌려준다
+		else if (Shield && !EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield))
+		{
+			Rejected.Add(*Shield);
 		}
 	}
 
@@ -261,7 +307,15 @@ const UWarriorItemDefinition* UHeroEquipmentComponent::FindEquippableDefinition(
 		WarriorGameplayTags::Item_Slot_Legs,
 		WarriorGameplayTags::Item_Slot_Shield
 	};
-	return Algo::Find(Slots, Definition->SlotTag) ? Definition : nullptr;
+	if (!Algo::Find(Slots, Definition->SlotTag))
+	{
+		return nullptr;
+	}
+	if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield && IsHoldingBothHandsWeapon())
+	{
+		return nullptr;
+	}
+	return Definition;
 }
 
 bool UHeroEquipmentComponent::IsBusy() const

@@ -83,10 +83,18 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 
 	const TArray<FWarriorItemInstance> Taken = GameInstance->GetStash()->TakeItemsForRun(LoadoutItemIds);
 	UHeroEquipmentComponent* Equipment = Hero->GetHeroEquipmentComponent();
-	Equipment->InitializeLoadout(Taken);
+	TArray<FWarriorItemInstance> Loose(Taken);
+	// 양손 무기가 밀어낸 기본 방패는 창고에서 온 것이 아니라 Taken에 없다
+	for (const FWarriorItemInstance& Item : Equipment->InitializeLoadout(Taken))
+	{
+		if (!Taken.ContainsByPredicate([&Item](const FWarriorItemInstance& Other) { return Other.InstanceId == Item.InstanceId; }))
+		{
+			Loose.Add(Item);
+		}
+	}
 	// 거절된 것뿐 아니라 같은 부위끼리 겹쳐 밀려난 것도 창고에서 이미 빠졌으므로 가방으로 보낸다.
 	const TArray<FWarriorItemInstance> Equipped = Equipment->GetEquippedItems();
-	for (const FWarriorItemInstance& Item : Taken)
+	for (const FWarriorItemInstance& Item : Loose)
 	{
 		if (!Equipped.ContainsByPredicate([&Item](const FWarriorItemInstance& Worn) { return Worn.InstanceId == Item.InstanceId; })
 			&& !Hero->GetHeroInventoryComponent()->AddToBag(Item))

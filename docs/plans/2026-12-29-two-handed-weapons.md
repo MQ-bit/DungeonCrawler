@@ -27,7 +27,7 @@
 2. 방패 칸이 빈 상태에서 막기·방패 돌진이 여전히 발동하는 것 → Task 1 Step 9, Task 2 Step 4
 3. 대검 막기 몽타주가 막힘 반응과 같은 슬롯을 써서 반씩 섞이거나 막기 능력이 끊기는 것 → Task 5 Step 6
 4. 제자리 공격 클립의 루트 모션 설정이 어긋나 메시만 움직였다가 캡슐 자리로 튀는 것(타락한 기사에서 본 문제) → Task 4 Step 5
-5. 방패 칸이 빈 세이브를 불러올 때 기본 방패가 다시 생기거나 불러오기가 실패하는 것 → Task 1 Step 9
+5. 창고에서 양손 무기를 골라 판을 시작할 때 판마다 주는 기본 방패가 사라지는 것 → Task 1 Step 9 (세이브는 낀 장비를 담지 않아 "빈 방패 칸 세이브"는 없는 경우였다)
 
 ---
 
@@ -48,24 +48,25 @@
 - Produces: `bool UHeroEquipmentComponent::IsHoldingBothHandsWeapon() const`, `bool UHeroEquipmentComponent::CanGuard() const`(방패를 끼었거나 양손 무기를 끼었으면 참)
 - Produces: 태그 `WarriorGameplayTags::Player_Status_NoGuard` = `"Player.Status.NoGuard"`
 
-- [ ] Step 1: 아이템 정의에 `bUsesBothHands`를 더한다. 주석: 방패 칸을 함께 차지하는 무기(대검, 대형 도끼).
-- [ ] Step 2: `Unequip`이 방패 칸을 비울 수 있게 한다. 무기 칸만 계속 거부하고, 경고 문구와 주석을 그에 맞게 고친다.
-- [ ] Step 3: `FindEquippableDefinition`에서 방패 부위 아이템은 `IsHoldingBothHandsWeapon()`이면 nullptr을 돌려준다. `CanEquip`과 `Equip`이 같이 거부한다.
-- [ ] Step 4: `Equip`이 `bUsesBothHands` 무기를 끼우는 데 성공하면 방패 칸의 효과와 아이템을 지우고 `ApplySlotAppearance(Item_Slot_Shield)`를 부른다. `Equip`과 `Unequip`의 끝에서 `CanGuard()`가 거짓이면 주인공 ASC에 `Player_Status_NoGuard` 루즈 태그를 1개 붙이고, 참이면 뗀다(겹쳐 붙지 않게).
-- [ ] Step 5: `EquipFromBag`: 끼우려는 무기가 `bUsesBothHands`이고 방패를 끼고 있으면, 이전 무기 자리와 방패 자리를 둘 다 찾는다. 끼우려는 아이템이 비우는 칸은 빈 것으로 보고, 두 자리는 서로 겹치면 안 된다. 하나라도 없으면 `NoRoom`을 돌려주고 아무것도 바꾸지 않는다. 성공하면 방패도 가방에 넣는다. `EquipFromPickup`: 방패 자리가 없으면 `false`를 돌려주고 아무것도 바꾸지 않는다. 이전 무기는 지금처럼 가방에 못 넣으면 바닥 아이템과 맞바꾼다.
-- [ ] Step 6: 가방을 거치지 않는 장착 경로 두 곳을 막는다. `InitializeLoadout`은 `bUsesBothHands` 무기와 방패가 함께 들어오면 방패를 끼우지 않고 돌려주는 목록에 넣는다(순서와 무관하게). `AWarriorHeroController`의 장착 명령(50행 근처)은 방패를 낀 채 양손 무기를 끼우면 방패를 가방에 넣고, 자리가 없으면 거부한다.
-- [ ] Step 7: 방패 돌진 `CanActivateAbility`에 방패를 끼었는지 확인을 더한다.
-- [ ] Step 8: 가방 화면에서 방패 칸도 끌어서 벗을 수 있게 한다(무기 칸만 제외). 양손 무기를 든 동안 가방 속 방패의 장착 버튼은 비활성이고 "양손 무기를 든 동안에는 방패를 끼울 수 없습니다"를 보인다. 양손 무기를 끼우려는데 자리가 없으면 "가방에 방패를 넣을 자리가 없습니다"를 보인다. 창고 화면에 같은 장착 경로가 있으면 같은 문구를 쓴다.
-- [ ] Step 9: 자동 테스트(단위 수준 Automation). 기존 `DungeonCrawler.Equipment.StarterShieldCannotBeUnequipped`는 `ShieldCanBeUnequipped`로 바꿔 반대로 검사한다. 새 테스트:
+- [x] Step 1: 아이템 정의에 `bUsesBothHands`를 더한다. 주석: 방패 칸을 함께 차지하는 무기(대검, 대형 도끼).
+- [x] Step 2: `Unequip`이 방패 칸을 비울 수 있게 한다. 무기 칸만 계속 거부하고, 경고 문구와 주석을 그에 맞게 고친다.
+- [x] Step 3: `FindEquippableDefinition`에서 방패 부위 아이템은 `IsHoldingBothHandsWeapon()`이면 nullptr을 돌려준다. `CanEquip`과 `Equip`이 같이 거부한다.
+- [x] Step 4: `Equip`이 `bUsesBothHands` 무기를 끼우는 데 성공하면 방패 칸의 효과와 아이템을 지우고 `ApplySlotAppearance(Item_Slot_Shield)`를 부른다. `Equip`과 `Unequip`의 끝에서 `CanGuard()`가 거짓이면 주인공 ASC에 `Player_Status_NoGuard` 루즈 태그를 1개 붙이고, 참이면 뗀다(겹쳐 붙지 않게).
+- [x] Step 5: `EquipFromBag`: 끼우려는 무기가 `bUsesBothHands`이고 방패를 끼고 있으면, 이전 무기 자리와 방패 자리를 둘 다 찾는다. 끼우려는 아이템이 비우는 칸은 빈 것으로 보고, 두 자리는 서로 겹치면 안 된다. 하나라도 없으면 `NoRoom`을 돌려주고 아무것도 바꾸지 않는다. 성공하면 방패도 가방에 넣는다. `EquipFromPickup`: 방패 자리가 없으면 `false`를 돌려주고 아무것도 바꾸지 않는다. 이전 무기는 지금처럼 가방에 못 넣으면 바닥 아이템과 맞바꾼다.
+- [x] Step 6: 가방을 거치지 않는 장착 경로 두 곳을 막는다. `InitializeLoadout`은 `bUsesBothHands` 무기와 방패가 함께 들어오면 방패를 끼우지 않고 돌려주는 목록에 넣는다(순서와 무관하게). `AWarriorHeroController`의 장착 명령(50행 근처, 디버그용)과 `AWarriorDungeonGameMode::StartRun`은 밀려난 방패를 가방에 넣고, 자리가 없으면 발밑에 떨어뜨린다. 막는 중에는 방패를 벗을 수 없다.
+- [x] Step 7: 방패 돌진 `CanActivateAbility`에 방패를 끼었는지 확인을 더한다.
+- [x] Step 8: 가방 화면에서 방패 칸도 끌어서 벗을 수 있게 한다(무기 칸만 제외). 양손 무기를 든 동안 가방 속 방패의 장착 버튼은 비활성이고 "양손 무기를 든 동안에는 방패를 끼울 수 없습니다"를 보인다. 양손 무기를 끼우려는데 자리가 없으면 "가방에 방패를 넣을 자리가 없습니다"를 보인다. 창고 화면에 같은 장착 경로가 있으면 같은 문구를 쓴다.
+- [x] Step 9: 자동 테스트(단위 수준 Automation). 기존 `DungeonCrawler.Equipment.StarterShieldCannotBeUnequipped`는 `ShieldCanBeUnequipped`로 바꿔 반대로 검사한다. 새 테스트:
   - `DungeonCrawler.Equipment.BothHandsWeaponRejectsShield`: 양손 무기를 든 채 방패 `Equip` → false, 방패 칸 비어 있음
   - `DungeonCrawler.Equipment.NoGuardTagFollowsLoadout`: 방패+한손 → 태그 없음, 방패를 벗음 → 태그 있음, 양손 무기 → 태그 없음
   - `DungeonCrawler.Inventory.BothHandsWeaponSendsShieldToBag`: 가방의 양손 무기를 끼움 → 가방에 이전 무기와 방패가 있고 방패 칸이 빔
   - `DungeonCrawler.Inventory.BothHandsWeaponNeedsRoomForShield`: 가방이 방패 한 개가 못 들어가게 차 있음 → `NoRoom`, 장비와 가방이 그대로
   - `DungeonCrawler.Inventory.PickupBothHandsWeaponNeedsRoomForShield`: 바닥의 양손 무기 줍기 → false, 그대로
-  - `DungeonCrawler.Inventory.LoadoutWithBothHandsWeaponReturnsShield`: `InitializeLoadout({방패, 양손 무기})`와 `({양손 무기, 방패})` 모두 방패가 돌려주는 목록에 있음
+  - `DungeonCrawler.Equipment.LoadoutWithBothHandsWeaponReturnsShield`: `InitializeLoadout({방패, 양손 무기})`와 `({양손 무기, 방패})` 모두 방패가 돌려주는 목록에 있음
   - `DungeonCrawler.Skill.ShieldChargeNeedsShield`: 방패 칸이 비면 방패 돌진이 발동하지 않고 마나가 그대로
-  - `DungeonCrawler.Run.EmptyShieldSlotSurvivesSave`: 방패 칸이 빈 장비로 저장하고 불러오면 방패 칸이 빈 채이고 기본 방패가 생기지 않음(`DungeonCrawlerTestSlot`)
-- [ ] Step 10: Verify: 빌드 성공, `Automation RunTests DungeonCrawler` 전부 통과(새 8개 포함).
+  - `DungeonCrawler.Run.StartRunBothHandsWeaponKeepsStarterShield`: 기본 방패를 낀 채 창고의 양손 무기로 판을 시작 → 방패 칸이 비고 기본 방패가 가방에 있음
+  - `DungeonCrawler.Inventory.PickupBothHandsWeaponSendsShieldToBag`: 자리가 있으면 바닥의 양손 무기를 줍고 이전 무기와 방패가 가방에 있음
+- [x] Step 10: Verify: 빌드 성공, `Automation RunTests DungeonCrawler` 전부 통과(새 8개 포함).
 
 ### Task 2: 에디터 확인과 막기 차단 연결
 

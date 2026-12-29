@@ -74,6 +74,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftClassPtr<AWarriorHeroWeapon> WeaponClass;
 
+	/** 방패 칸을 함께 차지하는 무기(대검, 대형 도끼). 끼우면 방패가 벗겨지고, 끼고 있는 동안 방패를 낄 수 없다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
+	bool bUsesBothHands = false;
+
 	/** 바닥에 놓였을 때 보일 모델. 무기 블루프린트가 붙인 메시는 클래스 기본값에서 읽을 수 없어 따로 둔다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftObjectPtr<UStaticMesh> WeaponMesh;

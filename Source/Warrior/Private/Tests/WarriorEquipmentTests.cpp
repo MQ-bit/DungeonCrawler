@@ -350,23 +350,80 @@ bool FWarriorEquipmentShieldItemMeshTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("item shield mesh shown"), Shield->GetStaticMesh() == Expected);
 	// 테스트 방패의 ShieldMeshTransform은 크기 2배다
 	TestEqual(TEXT("item shield transform applied"), Shield->GetRelativeScale3D(), FVector(2.0));
-
-	TestFalse(TEXT("shield slot cannot be emptied"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
-	TestTrue(TEXT("shield mesh kept"), Shield->GetStaticMesh() == Expected);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentStarterShieldTest, "DungeonCrawler.Equipment.StarterShieldCannotBeUnequipped",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentStarterShieldTest, "DungeonCrawler.Equipment.ShieldCanBeUnequipped",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorEquipmentStarterShieldTest::RunTest(const FString& Parameters)
 {
 	WarriorTests::FHeroTestRig Rig;
-	const FWarriorItemInstance Starter = MakeCommonItem(TEXT("DA_Item_Shield_Starter"));
-	TestTrue(TEXT("starter shield equipped"), Rig.Equipment()->Equip(Starter));
-	TestFalse(TEXT("unequip rejected"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
-	const FWarriorItemInstance* Worn = Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield);
-	TestTrue(TEXT("starter still worn"), Worn && Worn->InstanceId == Starter.InstanceId);
+	UAbilitySystemComponent* ASC = Rig.Hero->GetAbilitySystemComponent();
+	TestTrue(TEXT("starter shield equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Starter"))));
 	TestNotNull(TEXT("starter has a mesh"), Rig.Hero->GetShieldMesh()->GetStaticMesh().Get());
+
+	ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
+	TestFalse(TEXT("not while blocking"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Player_Status_Blocking);
+
+	TestTrue(TEXT("unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestNull(TEXT("slot empty"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield));
+	TestNull(TEXT("mesh cleared"), Rig.Hero->GetShieldMesh()->GetStaticMesh().Get());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentBothHandsRejectsShieldTest, "DungeonCrawler.Equipment.BothHandsWeaponRejectsShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentBothHandsRejectsShieldTest::RunTest(const FString& Parameters)
+{
+	AddExpectedMessage(TEXT("Equip rejected"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	WarriorTests::FHeroTestRig Rig;
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test")));
+	TestTrue(TEXT("both-hands weapon equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Weapon_Test_BothHands"))));
+	TestNull(TEXT("shield slot emptied"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield));
+
+	TestFalse(TEXT("shield rejected"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test"))));
+	TestNull(TEXT("shield slot still empty"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentNoGuardTagTest, "DungeonCrawler.Equipment.NoGuardTagFollowsLoadout",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentNoGuardTagTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	const UAbilitySystemComponent* ASC = Rig.Hero->GetAbilitySystemComponent();
+	const auto HasNoGuard = [ASC]() { return ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_NoGuard); };
+
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Weapon_Test")));
+	TestTrue(TEXT("one-hand weapon alone cannot guard"), HasNoGuard());
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Shield_Test")));
+	TestFalse(TEXT("shield guards"), HasNoGuard());
+	Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield);
+	TestTrue(TEXT("shield off"), HasNoGuard());
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Weapon_Test_BothHands")));
+	TestFalse(TEXT("both-hands weapon guards"), HasNoGuard());
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Weapon_Test")));
+	TestTrue(TEXT("back to one hand, shield stays in the bag"), HasNoGuard());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentLoadoutBothHandsTest, "DungeonCrawler.Equipment.LoadoutWithBothHandsWeaponReturnsShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentLoadoutBothHandsTest::RunTest(const FString& Parameters)
+{
+	// 방패가 뒤에 오는 순서에서만 거절 경고가 난다
+	AddExpectedMessage(TEXT("Equip rejected"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FWarriorItemInstance Shield = MakeCommonItem(TEXT("DA_Item_Shield_Test"));
+	const FWarriorItemInstance Weapon = MakeCommonItem(TEXT("DA_Item_Weapon_Test_BothHands"));
+	for (const TArray<FWarriorItemInstance>& Order : { TArray<FWarriorItemInstance>{ Shield, Weapon }, TArray<FWarriorItemInstance>{ Weapon, Shield } })
+	{
+		WarriorTests::FHeroTestRig Rig;
+		const TArray<FWarriorItemInstance> Returned = Rig.Equipment()->InitializeLoadout(Order);
+		TestEqual(TEXT("only the shield comes back"), Returned.Num(), 1);
+		TestTrue(TEXT("shield returned"), Returned.Num() == 1 && Returned[0].InstanceId == Shield.InstanceId);
+		TestNull(TEXT("shield slot empty"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield));
+	}
 	return true;
 }
 

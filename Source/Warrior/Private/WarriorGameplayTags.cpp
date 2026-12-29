@@ -63,6 +63,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_TargetLock,"Player.Status.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Drinking,"Player.Status.Drinking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_GuardBroken,"Player.Status.GuardBroken");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_NoGuard, "Player.Status.NoGuard");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Charging,"Player.Status.Charging");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_WarCry,"Player.Status.WarCry");
 
