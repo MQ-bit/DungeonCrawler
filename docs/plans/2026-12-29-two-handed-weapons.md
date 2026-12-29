@@ -76,10 +76,12 @@
 **Interfaces:**
 - Consumes: `Player_Status_NoGuard`, `DA_Item_Weapon_Test_BothHands`
 
-- [ ] Step 1: `GA_Hero_EquipAxe`와 `GA_Hero_UnequipAxe`의 그래프를 읽어, 재생하는 몽타주와 링크하는 애님 레이어를 들고 있는 무기의 `HeroWeaponData`(`EquipMontage`, `UnequipMontage`, `WeaponAnimLayerToLink`)에서 읽는지 적는다. 읽는다면 `GetPrimaryWeaponTag()`의 shortcut 주석만 "무기 종류와 무관하게 들고 다니는 무기 하나를 가리키는 태그"로 고친다. 고정 에셋을 쓴다면 무기 데이터에서 읽도록 그 두 능력을 먼저 고치고 PIE로 도끼 꺼내기·넣기를 확인한다.
-- [ ] Step 2: `GA_Hero_Block`의 Activation Blocked Tags에 `Player.Status.NoGuard`를 더하고 저장한 뒤 에디터를 다시 켜서 값이 남았는지 읽는다.
-- [ ] Step 3: 무기를 넣은(등에 멘) 상태에서 우클릭하면 지금 어떻게 되는지 적는다. 설계 11절의 그 줄을 본 대로 고친다.
-- [ ] Step 4: Verify(PIE, `CombatTestMap`): ① 도끼+방패로 우클릭 → 막기 자세. ② 가방에서 방패를 벗고 우클릭 → 아무 일 없음, Q → 발동 안 함. ③ `DA_Item_Weapon_Test_BothHands`를 끼움 → 방패가 가방에 있고 우클릭하면 막기 자세(아직 방패 모션). ④ 그 상태에서 가방의 방패 장착 버튼이 비활성이고 문구가 보임.
+- [x] Step 1: `GA_Hero_EquipAxe`와 `GA_Hero_UnequipAxe`의 그래프를 읽어, 재생하는 몽타주와 링크하는 애님 레이어를 들고 있는 무기의 `HeroWeaponData`(`EquipMontage`, `UnequipMontage`, `WeaponAnimLayerToLink`)에서 읽는지 적는다. 읽는다면 `GetPrimaryWeaponTag()`의 shortcut 주석만 "무기 종류와 무관하게 들고 다니는 무기 하나를 가리키는 태그"로 고친다. 고정 에셋을 쓴다면 무기 데이터에서 읽도록 그 두 능력을 먼저 고치고 PIE로 도끼 꺼내기·넣기를 확인한다.
+- [x] Step 2: `GA_Hero_Block`의 Activation Blocked Tags에 `Player.Status.NoGuard`를 더하고 저장한 뒤 에디터를 다시 켜서 값이 남았는지 읽는다.
+- [x] Step 3: 무기를 넣은(등에 멘) 상태에서 우클릭하면 지금 어떻게 되는지 적는다. 설계 11절의 그 줄을 본 대로 고친다.
+- [x] Step 4: Verify(PIE, `CombatTestMap`): ① 도끼+방패로 우클릭 → 막기 자세. ② 가방에서 방패를 벗고 우클릭 → 아무 일 없음, Q → 발동 안 함. ③ `DA_Item_Weapon_Test_BothHands`를 끼움 → 방패가 가방에 있고 우클릭하면 막기 자세(아직 방패 모션). ④ 그 상태에서 가방의 방패 장착 버튼이 비활성이고 문구가 보임.
+
+결과(2026-12-29): 두 능력 모두 무기 데이터에서 읽는다. 차단 태그는 에디터를 다시 켠 뒤에도 남았다. 무기를 넣은 상태의 우클릭은 아무 일도 없다. PIE: ① 막기 27/27 표본 ② 방패 없이 막기 0/27, Q 쿨다운 시작 안 함(방패를 다시 끼우면 시작) ③ 양손 표시를 임시로 켠 `DA_Item_Axe_Heavy`로 방패 없이 막기 27/27, 방패 장착 거부 ④ 가방의 기본 방패를 고르면 입기 버튼 비활성과 문구. 시험용 정의는 무기 블루프린트가 없어 PIE에서는 꺼낼 수 없으므로 ③은 실제 도끼에 표시를 메모리에서만 켜서 봤다(저장하지 않음).
 
 ### Task 3: 대검 에셋과 이동, 꺼내기·넣기
 

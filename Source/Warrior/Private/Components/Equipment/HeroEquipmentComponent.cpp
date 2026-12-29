@@ -19,7 +19,7 @@
 
 namespace
 {
-	// shortcut: 검과 도끼가 모두 도끼용 꺼내기·넣기 GA를 같이 써서 그 GA가 찾는 도끼 태그에 등록한다. 동작이 다른 무기 종류가 생기면 Player.Weapon.Primary로 바꾼다
+	// shortcut: 이름만 Axe이고 종류와 무관하게 들고 다니는 무기 하나를 가리킨다(꺼내기·넣기 GA가 몽타주와 애님 레이어를 무기 데이터에서 읽는다). 무기를 두 자루 들게 되면 Player.Weapon.Primary로 바꾼다
 	FGameplayTag GetPrimaryWeaponTag() { return WarriorGameplayTags::Player_Weapon_Axe; }
 }
 
