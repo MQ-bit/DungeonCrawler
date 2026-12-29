@@ -29,6 +29,8 @@
 #include "WarriorFunctionLibrary.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -225,6 +227,7 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
 	if (GetWorld()->GetTimeSeconds() - BlockStartTime <= ParryWindowSeconds)
 	{
+		PlayBlockReaction(ParryMontage);
 		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()) + ParryMana;
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentManaAttribute(),
 			FMath::Min(Mana, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxManaAttribute())));
@@ -248,6 +251,7 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 	ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Remaining);
 	if (Remaining > 0.f)
 	{
+		PlayBlockReaction(BlockHitMontage);
 		return EWarriorBlockResult::Blocked;
 	}
 
@@ -256,6 +260,15 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 	UWarriorFunctionLibrary::ApplyTimedStatus(*ASC, WarriorGameplayTags::Player_Status_GuardBroken, GuardBreakSeconds);
 	SendHitReact(this, Attacker);
 	return EWarriorBlockResult::GuardBroken;
+}
+
+void AWarriorHeroCharacter::PlayBlockReaction(UAnimMontage* Montage) const
+{
+	if (UAnimInstance* AnimInstance = Montage ? GetMesh()->GetAnimInstance() : nullptr)
+	{
+		// bStopAllMontages를 켜면 막기 몽타주가 끊겨 막기 능력이 끝난다
+		AnimInstance->Montage_Play(Montage, 1.f, EMontagePlayReturnType::MontageLength, 0.f, false);
+	}
 }
 
 void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount)
