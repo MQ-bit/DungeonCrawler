@@ -87,18 +87,35 @@
 
 **Files:**
 - Assets(git 제외): `/Game/Assets/HeroCharacter/Animations/RPG/TwoHandBase/`에 팩 `Two Hand Base`의 이동·대기, `Weapon_Change_1`, `Weapon_Change_2`를 Hero 골격으로 리타깃(한손 방패 모션을 들여온 커밋 `b683449`와 같은 방법)
-- Assets: `/Game/PlayerCharacter/AnimBP/AnimLayer/AnimLayer_HeroGreatsword`(`AnimLayer_HeroAxe` 복사 후 블렌드 스페이스 교체), `/Game/PlayerCharacter/Montages/AM_Hero_Greatsword_Equip`, `AM_Hero_Greatsword_Unequip`
+- Assets: `/Game/PlayerCharacter/AnimBP/AnimLayer/AnimLayer_HeroGreatsword`(`AnimLayer_HeroAxe` 복사 후 블렌드 스페이스 교체), `/Game/PlayerCharacter/AnimBP/BlendSpace/BS_DefaultLocomotion_Greatsword`, `BS_DirectionalLocomotion_Greatsword`, `/Game/PlayerCharacter/Montages/Equip/AM_Hero_Greatsword_Equip`, `AM_Hero_Greatsword_Unequip`
 - Assets: `/Game/PlayerCharacter/HeroWeapon/BP_HeroGreatsword`(`BP_HeroSword` 복사), `/Game/Items/Definitions/DA_Item_Greatsword`
 - Modify: `Private/GameModes/WarriorDungeonGameMode.cpp`(루팅 목록, 21행 근처)
 
 **Interfaces:**
 - Produces: `DA_Item_Greatsword`(`SlotTag` = `Item.Slot.Weapon`, `bUsesBothHands` = true, `AllowedClasses` = `Class.Warrior`, `WeaponClass` = `BP_HeroGreatsword`)
 
-- [ ] Step 1: `AnimLayer_HeroAxe`가 쓰는 블렌드 스페이스와 그 안의 클립 구성(방향 수, 속도 단계)을 읽고, 팩 `Movement` 폴더에서 같은 구성의 클립만 골라 들여온다. 제자리(InPlace) 버전을 쓴다.
-- [ ] Step 2: `SM_DKM_Sword`의 길이를 잰다. 칼날이 120~130cm가 되도록 `BP_HeroGreatsword`의 메시 스케일을 정하고, 판정 박스를 칼날에 맞춘다.
-- [ ] Step 3: `BP_HeroGreatsword`의 `HeroWeaponData`: `WeaponAnimLayerToLink` = `AnimLayer_HeroGreatsword`, `EquipMontage`·`UnequipMontage` = 위 두 몽타주, `HolsteredSocketName`은 등(도끼와 같은 뼈)이고 `HolsteredOffset`은 꺼내기 몽타주에서 손이 무기를 잡는 순간의 손 위치에 맞춘다. 공격 능력은 Task 4 전까지 도끼 것을 그대로 둔다.
-- [ ] Step 4: `DA_Item_Greatsword`를 만들고 `BagSize`는 도끼보다 세로 한 칸 길게, `WeaponBaseDamage`는 `DA_Item_Axe_Starter`의 1.6배로 둔다. 루팅 목록에 더한다.
-- [ ] Step 5: Verify(PIE): 대검을 주워 끼우면 방패가 가방으로 간다. 1을 누르면 등에서 꺼내 양손 자세로 서고, 걷기·달리기·막으며 걷기(막기 모션은 아직 방패 것)에서 발이 미끄러지지 않는다. 넣으면 등에 붙는다. 꺼내는 순간 무기가 튀지 않는다. GIF 2개(꺼내고 넣기, 8방향 이동).
+- [x] Step 1: `AnimLayer_HeroAxe`가 쓰는 블렌드 스페이스와 그 안의 클립 구성(방향 수, 속도 단계)을 읽고, 팩 `Movement` 폴더에서 같은 구성의 클립만 골라 들여온다. 제자리(InPlace) 버전을 쓴다.
+- [x] Step 2: `SM_DKM_Sword`의 길이를 잰다. 칼날이 120~130cm가 되도록 `BP_HeroGreatsword`의 메시 스케일을 정하고, 판정 박스를 칼날에 맞춘다.
+- [x] Step 3: `BP_HeroGreatsword`의 `HeroWeaponData`: `WeaponAnimLayerToLink` = `AnimLayer_HeroGreatsword`, `EquipMontage`·`UnequipMontage` = 위 두 몽타주, `HolsteredSocketName`은 등(도끼와 같은 뼈)이고 `HolsteredOffset`은 꺼내기 몽타주에서 손이 무기를 잡는 순간의 손 위치에 맞춘다. 공격 능력은 Task 4 전까지 도끼 것을 그대로 둔다.
+- [x] Step 4: `DA_Item_Greatsword`를 만들고 `BagSize`는 도끼보다 세로 한 칸 길게, `WeaponBaseDamage`는 `DA_Item_Axe_Starter`의 1.6배로 둔다. 루팅 목록에 더한다.
+- [x] Step 5: Verify(PIE): 대검을 주워 끼우면 방패가 가방으로 간다. 1을 누르면 등에서 꺼내 양손 자세로 서고, 걷기·달리기·막으며 걷기(막기 모션은 아직 방패 것)에서 발이 미끄러지지 않는다. 넣으면 등에 붙는다. 꺼내는 순간 무기가 튀지 않는다. GIF 2개(꺼내고 넣기, 8방향 이동).
+
+**결과 (2026-12-29):** 빌드 성공, 자동 테스트 144개 통과(`Data.LootPoolDefinitionsLoad`의 목록 개수는 13에서 14로 고쳤다). PIE(CombatTestMap)에서 확인했다.
+
+- 들여온 클립: 걷기 8방향, 달리기 8방향, 전력 질주(앞), 대기, `Weapon_Change_1`·`_2`. 모두 제자리 버전이다.
+- 대검: `SM_DKM_Sword`를 1.37배로 키워 칼날이 약 125cm다. 판정 박스는 반 크기 (10, 18, 72), 중심 높이 85. 가방 2×5, 기본 피해 54(34의 1.6배).
+- 발 미끄러짐: 땅에 닿은 발끝이 세계 기준으로 밀리는 속도를 쟀다. 걷기(200) 약 25, 달리기(400) 5~9, 전력 질주(600) 9~12cm/s이고, 같은 방법으로 잰 도끼는 4~33cm/s다. 타깃 고정 8방향은 21~32cm/s, 뒤 대각선 두 방향만 51~59cm/s다.
+- 꺼내는 순간과 넣는 순간 앞뒤 프레임을 확대해서 봤고, 무기가 튀는 프레임은 없었다.
+
+계획과 달라진 점:
+
+- 팩에 맨손에서 무기를 꺼내는 전용 클립이 없다. `Weapon_Change_2`(양손 자세에서 손을 등 뒤로 올렸다가 돌아오는 동작)를 꺼내기에는 전체(1.33초), 넣기에는 앞 1.0초만 쓰고, 무기를 옮겨 붙이는 알림은 둘 다 손이 등에 닿는 0.62초에 둔다.
+- `HolsteredOffset`은 잡는 순간의 손 위치 그대로가 아니다. 그 위치는 머리 위라서 넣어 둔 모습이 어색하다. 손잡이가 오른쪽 어깨 뒤, 칼끝이 왼쪽 아래를 향하는 자세로 두었고 잡는 순간의 위치와는 약 27cm 차이다.
+- 재생 속도는 팩 원본의 이동 속도가 아니라 게임 안에서 잰 값으로 정했다. 리타깃한 뒤의 보폭이 원본과 다르다(앞으로 걷기 152, 달리기 493, 전력 질주 562cm/s). 발목 높이로 착지를 판정하면 달리기에서 착지 직전 구간이 섞여 값이 틀리므로 발끝(ball) 뼈가 가장 낮은 구간만 썼다.
+- 방향 이동 블렌드 스페이스는 도끼 것처럼 속도 100·200에 걷기, 300에 달리기를 둔다. 속도 300의 앞·앞 대각선은 달리기 클립이 0.6배로 느리게 재생된다(타깃 고정 중 앞으로 전력 질주할 때만 해당).
+- 뒤 대각선 걷기는 재생 속도를 바꿔도 미끄러짐이 줄지 않는다. 클립 안에서 두 발의 속도가 다르다(184와 142cm/s).
+- `BP_HeroGreatsword`는 `BP_HeroSword`를 복사했으므로 공격 능력은 도끼 것이 아니라 장검 것이다. Task 4에서 바꾼다.
+- git에 올리지 않는 클립 폴더 `Content/Assets/RPGAnimations/TwoHandBase`와 `Content/Assets/HeroCharacter/Animations/RPG/TwoHandBase`는 메인 작업 폴더에도 복사해 두었다.
 
 ### Task 4: 약공격과 강공격
 
