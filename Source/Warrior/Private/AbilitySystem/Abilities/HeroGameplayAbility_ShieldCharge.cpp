@@ -145,6 +145,8 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets(bool bChargeEnded)
 		Data.Instigator = Hero;
 		Data.Target = Enemy;
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Enemy, WarriorGameplayTags::Shared_Event_HitReact, Data);
+		// 피격 반응 능력이 먼저 켜지므로 그 뒤에 재생해야 덮인다
+		Enemy->PlayKnockedBack();
 	}
 	if (bHitAny)
 	{

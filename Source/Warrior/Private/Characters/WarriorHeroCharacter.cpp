@@ -240,6 +240,8 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 		}
 		if (AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(StaggerTarget))
 		{
+			// 피격 반응 능력이 먼저 켜지므로 그 뒤에 재생해야 덮인다
+			Enemy->PlayParried();
 			Enemy->AddGroggy(ParryGroggy);
 		}
 		return EWarriorBlockResult::Parried;

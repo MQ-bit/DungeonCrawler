@@ -33,6 +33,12 @@ public:
 	/** 그로기를 쌓는다. GroggyMax에 닿으면 GroggySeconds 동안 Enemy.Status.Groggy가 되고 게이지는 비워진다. 그로기 중이거나 죽었으면 쌓이지 않는다. */
 	void AddGroggy(float Amount);
 
+	/** 패링당해 크게 휘청인다. ParriedMontage가 비어 있으면 일반 피격 반응만 남는다. */
+	void PlayParried() { PlayAnimMontage(ParriedMontage); }
+
+	/** 방패 돌진에 맞아 밀려난다. KnockedBackMontage가 비어 있으면 일반 피격 반응만 남는다. */
+	void PlayKnockedBack() { PlayAnimMontage(KnockedBackMontage); }
+
 	/** 그로기 중이고 처형 짝 모션이 둘 다 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. */
 	bool CanBeExecuted() const;
 
@@ -96,6 +102,14 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Groggy", meta = (ClampMin = "0"))
 	float GroggySeconds = 4.f;
+
+	/** 패링당했을 때의 휘청임 */
+	UPROPERTY(EditDefaultsOnly, Category = "Stagger")
+	TObjectPtr<UAnimMontage> ParriedMontage;
+
+	/** 방패 돌진에 맞았을 때의 휘청임 */
+	UPROPERTY(EditDefaultsOnly, Category = "Stagger")
+	TObjectPtr<UAnimMontage> KnockedBackMontage;
 
 	/** 처형당하고 살아남을 때의 짝 모션 */
 	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
