@@ -86,4 +86,8 @@ void UEnemyCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, E
 	{
 		OverlappedActors.Empty();
 	}
+	else
+	{
+		OwningEnemyCharacter->SetActorTickEnabled(true);
+	}
 }

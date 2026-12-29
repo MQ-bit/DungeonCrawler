@@ -11,6 +11,9 @@
 #include "GameModes/WarriorBaseGameMode.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
+#include "Animation/AnimInstance.h"
+#include "AIController.h"
+#include "BehaviorTree/BlackboardComponent.h"
 #include "WarriorGameplayTags.h"
 
 #include "WarriorDebugHelper.h"
@@ -18,6 +21,9 @@
 AWarriorEnemyCharacter::AWarriorEnemyCharacter()
 {
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+
+	// 공격 판정이 켜진 동안에만 틱을 돌린다(ToggleBodyCollsionBoxCollision이 켠다)
+	PrimaryActorTick.bCanEverTick = true;
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
@@ -141,6 +147,79 @@ void AWarriorEnemyCharacter::BeginPlay()
 	{
 		HealthWidget->InitEnemyCreatedWidget(this);
 	}
+
+	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+	if (MeleeLungeStopDistance > 0.f && AnimInstance)
+	{
+		AnimInstance->OnMontageStarted.AddUniqueDynamic(this, &ThisClass::OnMontageStartedScaleLunge);
+	}
+}
+
+float AWarriorEnemyCharacter::ComputeMeleeLungeScale(float DistanceToTarget, float StopDistance, float Travel)
+{
+	if (StopDistance <= 0.f || Travel <= KINDA_SMALL_NUMBER)
+	{
+		return 1.f;
+	}
+	return FMath::Clamp((DistanceToTarget - StopDistance) / Travel, 0.f, 1.3f);
+}
+
+void AWarriorEnemyCharacter::OnMontageStartedScaleLunge(UAnimMontage* Montage)
+{
+	const AAIController* AI = Cast<AAIController>(GetController());
+	const UBlackboardComponent* Blackboard = AI ? AI->GetBlackboardComponent() : nullptr;
+	const AActor* Target = Blackboard ? Cast<AActor>(Blackboard->GetValueAsObject(FName("TargetActor"))) : nullptr;
+	const bool bAttacking = WarriorAbilitySystemComponent->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Enemy_Ability_Melee);
+	});
+	if (!Target || !Montage || !bAttacking)
+	{
+		return;
+	}
+
+	const float Travel = Montage->ExtractRootMotionFromTrackRange(0.f, Montage->GetPlayLength(), FAnimExtractContext()).GetTranslation().Size2D();
+	const float Scale = ComputeMeleeLungeScale(FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()), MeleeLungeStopDistance, Travel);
+	// PlayMontageAndWait이 몽타주를 튼 직후 배율을 1로 덮어쓰므로 다음 틱에 넣는다. 공격이 끝나면 그 태스크가 1로 되돌린다.
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Scale]()
+	{
+		SetAnimRootMotionTranslationScale(Scale);
+	}));
+}
+
+void AWarriorEnemyCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	SweepAttackBox(LeftHandCollisionBox, LeftHandBoxLastLocation);
+	SweepAttackBox(RightHandCollisionBox, RightHandBoxLastLocation);
+	if (!LeftHandBoxLastLocation.IsSet() && !RightHandBoxLastLocation.IsSet())
+	{
+		SetActorTickEnabled(false);
+	}
+}
+
+void AWarriorEnemyCharacter::SweepAttackBox(const UBoxComponent* Box, TOptional<FVector>& LastLocation)
+{
+	if (Box->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+	{
+		LastLocation.Reset();
+		return;
+	}
+
+	// 겹침 검사는 프레임마다 한 자리만 보므로, 빠른 휘두름이 프레임 사이에 목표를 건너뛰지 않게 지난 자리부터 쓸어 본다
+	const FVector Now = Box->GetComponentLocation();
+	if (LastLocation.IsSet() && !Now.Equals(LastLocation.GetValue(), 1.f))
+	{
+		TArray<FHitResult> Hits;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(EnemyAttackSweep), false, this);
+		GetWorld()->SweepMultiByObjectType(Hits, LastLocation.GetValue(), Now, Box->GetComponentQuat(), FCollisionObjectQueryParams(ECC_Pawn), Box->GetCollisionShape(), Params);
+		for (const FHitResult& Hit : Hits)
+		{
+			HitByAttackBox(Hit.GetActor());
+		}
+	}
+	LastLocation = Now;
 }
 
 void AWarriorEnemyCharacter::PossessedBy(AController* NewController)
@@ -169,6 +248,11 @@ void AWarriorEnemyCharacter::PostEditChangeProperty(FPropertyChangedEvent& Prope
 #endif
 
 void AWarriorEnemyCharacter::OnBodyCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	HitByAttackBox(OtherActor);
+}
+
+void AWarriorEnemyCharacter::HitByAttackBox(AActor* OtherActor)
 {
 	if (APawn* HitPawn = Cast<APawn>(OtherActor))
 	{

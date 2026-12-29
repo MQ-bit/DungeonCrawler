@@ -43,6 +43,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Groggy")
 	UAnimMontage* GetExecutionDeathMontage() const;
 
+	/** 근접 공격 몽타주의 전진 거리(Travel)에 곱할 배율. 공격이 끝났을 때 목표와 StopDistance만큼 떨어져 서게 한다. 목표가 그보다 가까우면 0(제자리)이고, 멀어도 1.3배까지만 늘린다. StopDistance나 Travel이 0 이하면 1. */
+	static float ComputeMeleeLungeScale(float DistanceToTarget, float StopDistance, float Travel);
+
+	virtual void Tick(float DeltaSeconds) override;
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
@@ -79,6 +84,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
 	float BlockStaminaDamage = 20.f;
 
+	/** 근접 공격이 끝났을 때 목표와 벌려 둘 거리. 공격 몽타주의 전진을 여기에 맞춰 줄이거나 늘린다. 0이면 몽타주 그대로 움직인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0"))
+	float MeleeLungeStopDistance = 0.f;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	UWidgetComponent* EnemyHealthWidgetComponent;
 
@@ -101,6 +110,14 @@ protected:
 
 private:
 	void InitEnemyStartUpData();
+	void HitByAttackBox(AActor* OtherActor);
+	void SweepAttackBox(const UBoxComponent* Box, TOptional<FVector>& LastLocation);
+
+	UFUNCTION()
+	void OnMontageStartedScaleLunge(UAnimMontage* Montage);
+
+	TOptional<FVector> LeftHandBoxLastLocation;
+	TOptional<FVector> RightHandBoxLastLocation;
 
 	void OnGroggyTagChanged(const FGameplayTag Tag, int32 NewCount);
 
