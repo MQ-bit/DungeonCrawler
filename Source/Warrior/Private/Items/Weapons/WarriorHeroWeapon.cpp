@@ -10,6 +10,9 @@ AWarriorHeroWeapon::AWarriorHeroWeapon()
 	ScabbardMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ScabbardMesh"));
 	ScabbardMesh->SetupAttachment(GetRootComponent());
 	ScabbardMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 }
 
 void AWarriorHeroWeapon::AssignGrantedAbilitySpecHandles(const TArray<FGameplayAbilitySpecHandle>& InSpecHandles)
@@ -24,6 +27,9 @@ TArray<FGameplayAbilitySpecHandle> AWarriorHeroWeapon::GetGrantedAbilitySpecHand
 
 void AWarriorHeroWeapon::AttachToHolster(USceneComponent* HolsterParent)
 {
+	const bool bWasAttached = GetRootComponent()->GetAttachParent() != nullptr;
+	const FTransform PreviousWorldTransform = GetRootComponent()->GetComponentTransform();
+
 	if (const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(HolsterParent->GetOwner()))
 	{
 		Hero->AttachToVisibleBody(GetRootComponent(), HeroWeaponData.HolsteredSocketName, HeroWeaponData.HolsteredOffset);
@@ -39,5 +45,49 @@ void AWarriorHeroWeapon::AttachToHolster(USceneComponent* HolsterParent)
 	if (ScabbardMesh->GetStaticMesh() && ScabbardMesh->GetAttachParent() != Body)
 	{
 		ScabbardMesh->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform, GetRootComponent()->GetAttachSocketName());
+	}
+
+	if (bWasAttached)
+	{
+		BlendAttachFrom(PreviousWorldTransform);
+	}
+}
+
+void AWarriorHeroWeapon::BlendAttachFrom(const FTransform& PreviousWorldTransform)
+{
+	USceneComponent* Root = GetRootComponent();
+	if (AttachBlendTime <= 0.f || !Root->GetAttachParent())
+	{
+		return;
+	}
+
+	AttachBlendTarget = Root->GetRelativeTransform();
+	AttachBlendStart = PreviousWorldTransform.GetRelativeTransform(Root->GetAttachParent()->GetSocketTransform(Root->GetAttachSocketName()));
+	AttachBlendStart.SetScale3D(AttachBlendTarget.GetScale3D());
+	AttachBlendElapsed = 0.f;
+	bAttachBlending = true;
+	Root->SetRelativeTransform(AttachBlendStart);
+	SetActorTickEnabled(true);
+}
+
+void AWarriorHeroWeapon::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// 블루프린트가 다른 이유로 틱을 켜도 붙은 자리를 건드리지 않게 한다
+	if (!bAttachBlending)
+	{
+		return;
+	}
+
+	AttachBlendElapsed += DeltaSeconds;
+	const float Alpha = AttachBlendTime > 0.f ? FMath::Clamp(AttachBlendElapsed / AttachBlendTime, 0.f, 1.f) : 1.f;
+	FTransform Blended;
+	Blended.Blend(AttachBlendStart, AttachBlendTarget, FMath::SmoothStep(0.f, 1.f, Alpha));
+	GetRootComponent()->SetRelativeTransform(Blended);
+	if (Alpha >= 1.f)
+	{
+		bAttachBlending = false;
+		SetActorTickEnabled(false);
 	}
 }

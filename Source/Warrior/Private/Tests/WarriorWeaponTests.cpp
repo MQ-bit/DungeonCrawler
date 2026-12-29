@@ -268,6 +268,28 @@ bool FWarriorWeaponDrawnOnVisibleHandTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponAttachBlendTest, "DungeonCrawler.Weapon.AttachBlendStartsInPlaceAndEndsAtHand",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponAttachBlendTest::RunTest(const FString& Parameters)
+{
+	const FHeroTestRig Rig;
+	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->AttachBlendTime = 0.2f;
+	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("AxeBackSocket");
+	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+	const FVector HolsteredLocation = Weapon->GetActorLocation();
+
+	// 옮겨 붙는 순간에는 넣어 둔 자리에 그대로 있어야 무기가 튀지 않는다
+	Rig.Hero->AttachWeaponToHand(Weapon);
+	const FWarriorVisibleAttachPoint& Hand = Rig.Hero->VisibleAttachPoints.FindChecked(TEXT("AxeRightHandSocket"));
+	TestTrue(TEXT("starts where it was holstered"), Weapon->GetActorLocation().Equals(HolsteredLocation, 0.1f));
+	TestFalse(TEXT("not at the hand yet"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Hand.Offset.GetLocation(), 0.01f));
+
+	Weapon->Tick(0.2f);
+	TestTrue(TEXT("ends at the hand offset"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Hand.Offset.GetLocation(), 0.01f));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponHolsterOnVisibleBackTest, "DungeonCrawler.Weapon.HolsteredWeaponFollowsVisibleBack",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorWeaponHolsterOnVisibleBackTest::RunTest(const FString& Parameters)

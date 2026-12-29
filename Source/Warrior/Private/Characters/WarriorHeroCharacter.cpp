@@ -23,6 +23,7 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/Stamina/HeroStaminaComponent.h"
 #include "Controllers/WarriorHeroController.h"
+#include "Items/Weapons/WarriorHeroWeapon.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemGlobals.h"
 #include "WarriorFunctionLibrary.h"
@@ -328,7 +329,13 @@ void AWarriorHeroCharacter::AttachWeaponToHand(AActor* Weapon)
 {
 	if (Weapon)
 	{
+		const bool bWasAttached = Weapon->GetRootComponent()->GetAttachParent() != nullptr;
+		const FTransform PreviousWorldTransform = Weapon->GetActorTransform();
 		AttachToVisibleBody(Weapon->GetRootComponent(), TEXT("AxeRightHandSocket"), FTransform::Identity);
+		if (AWarriorHeroWeapon* HeroWeapon = bWasAttached ? Cast<AWarriorHeroWeapon>(Weapon) : nullptr)
+		{
+			HeroWeapon->BlendAttachFrom(PreviousWorldTransform);
+		}
 	}
 }
 

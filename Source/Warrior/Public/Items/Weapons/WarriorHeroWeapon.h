@@ -26,6 +26,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "WeaponData")
 	float ItemBaseDamage = 0.f;
 
+	/** 손과 넣는 자리 사이를 옮겨 붙을 때 이어 주는 시간(초). 0이면 바로 옮긴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "WeaponData", meta = (ClampMin = "0.0"))
+	float AttachBlendTime = 0.f;
+
 	UFUNCTION(BlueprintCallable)
 	void AssignGrantedAbilitySpecHandles(const TArray<FGameplayAbilitySpecHandle>& InSpecHandles);
 
@@ -36,6 +40,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void AttachToHolster(USceneComponent* HolsterParent);
 
+	/** 붙는 자리를 바꾼 직후에 부른다. 바꾸기 전 월드 자리에서 새 자리까지 AttachBlendTime 동안 이어 준다. */
+	void BlendAttachFrom(const FTransform& PreviousWorldTransform);
+
+	virtual void Tick(float DeltaSeconds) override;
+
 	FORCEINLINE UStaticMeshComponent* GetScabbardMesh() const { return ScabbardMesh; }
 
 protected:
@@ -45,4 +54,9 @@ protected:
 
 private:
 	TArray<FGameplayAbilitySpecHandle> GrantedAbilitySpecHandles;
+
+	FTransform AttachBlendStart;
+	FTransform AttachBlendTarget;
+	float AttachBlendElapsed = 0.f;
+	bool bAttachBlending = false;
 };
