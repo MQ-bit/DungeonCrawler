@@ -20,6 +20,9 @@ public:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
 
+	/** 판정 원 안의 적을 지금 맞힐지. 방패가 닿을 거리(ContactDistance)까지는 기다리고, 돌진이 끝날 때는 남은 적을 맞힌다 */
+	static bool ShouldHitNow(float ForwardDistance, float ContactDistance, bool bChargeEnded);
+
 protected:
 	/** 무기 기본 피해에 이 배율을 곱해 준다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Skill")
@@ -57,7 +60,7 @@ private:
 	void OnChargeFinished();
 
 	void StartCharge();
-	void SweepForTargets();
+	void SweepForTargets(bool bChargeEnded);
 	void FinishSkill();
 
 	FTimerHandle SweepTimer;

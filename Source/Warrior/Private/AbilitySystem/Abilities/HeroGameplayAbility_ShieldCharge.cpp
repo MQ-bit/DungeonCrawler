@@ -18,6 +18,8 @@ namespace
 {
 	constexpr float ChargeFlinchSeconds = 1.f;
 	constexpr float SweepInterval = 0.05f;
+	// 방패가 몸 앞으로 나와 있는 거리
+	constexpr float ShieldAhead = 25.f;
 
 	// 돌진 속도 곡선(진행 0~1, 속도 배율): 가속해서 달리다가 끝에서 제동한다
 	constexpr float ChargeSpeedKeys[][2] = { { 0.f, 0.4f }, { 0.25f, 1.3f }, { 0.75f, 1.3f }, { 1.f, 0.3f } };
@@ -88,13 +90,20 @@ void UHeroGameplayAbility_ShieldCharge::StartCharge()
 		ERootMotionFinishVelocityMode::SetVelocity, FVector::ZeroVector, 0.f, true);
 	Charge->OnFinish.AddDynamic(this, &ThisClass::OnChargeFinished);
 	Charge->ReadyForActivation();
-	GetWorld()->GetTimerManager().SetTimer(SweepTimer, FTimerDelegate::CreateUObject(this, &ThisClass::SweepForTargets), SweepInterval, true, 0.f);
+	GetWorld()->GetTimerManager().SetTimer(SweepTimer, FTimerDelegate::CreateUObject(this, &ThisClass::SweepForTargets, false), SweepInterval, true, 0.f);
 }
 
-void UHeroGameplayAbility_ShieldCharge::SweepForTargets()
+bool UHeroGameplayAbility_ShieldCharge::ShouldHitNow(float ForwardDistance, float ContactDistance, bool bChargeEnded)
+{
+	return bChargeEnded || ForwardDistance <= ContactDistance;
+}
+
+void UHeroGameplayAbility_ShieldCharge::SweepForTargets(bool bChargeEnded)
 {
 	AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
-	const FVector Center = Hero->GetActorLocation() + Hero->GetActorForwardVector() * HitReach;
+	const FVector Forward = Hero->GetActorForwardVector();
+	const FVector Center = Hero->GetActorLocation() + Forward * HitReach;
+	bool bHitAny = false;
 	for (TActorIterator<AWarriorEnemyCharacter> It(GetWorld()); It; ++It)
 	{
 		AWarriorEnemyCharacter* Enemy = *It;
@@ -104,11 +113,16 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets()
 		{
 			continue;
 		}
+		const float ContactDistance = Hero->GetSimpleCollisionRadius() + Enemy->GetSimpleCollisionRadius() + ShieldAhead;
+		if (!ShouldHitNow(FVector::DotProduct(Enemy->GetActorLocation() - Hero->GetActorLocation(), Forward), ContactDistance, bChargeEnded))
+		{
+			continue;
+		}
 		HitActors.Add(Enemy);
+		bHitAny = true;
 		if (SkillEffect)
 		{
-			// 판정은 방패가 닿기 조금 전에 잡히므로, 방패가 닿을 적의 앞면에 낸다
-			UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Enemy->GetActorLocation() - Hero->GetActorForwardVector() * Enemy->GetSimpleCollisionRadius());
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Enemy->GetActorLocation() - Forward * Enemy->GetSimpleCollisionRadius());
 		}
 
 		if (DamageEffectClass)
@@ -132,11 +146,16 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets()
 		Data.Target = Enemy;
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Enemy, WarriorGameplayTags::Shared_Event_HitReact, Data);
 	}
+	if (bHitAny)
+	{
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Hero, WarriorGameplayTags::Player_Event_HitPause, FGameplayEventData());
+	}
 }
 
 void UHeroGameplayAbility_ShieldCharge::OnChargeFinished()
 {
 	GetWorld()->GetTimerManager().ClearTimer(SweepTimer);
+	SweepForTargets(true);
 	if (RecoverSeconds > 0.f)
 	{
 		GetWorld()->GetTimerManager().SetTimer(PhaseTimer, FTimerDelegate::CreateUObject(this, &ThisClass::FinishSkill), RecoverSeconds, false);
