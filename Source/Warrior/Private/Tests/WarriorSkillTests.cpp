@@ -108,6 +108,15 @@ bool FWarriorShieldChargeNeedsShieldTest::RunTest(const FString& Parameters)
 
 	TestFalse(TEXT("no shield: no charge"), Rig.ASC->TryActivateAbility(Handle));
 	TestEqual(TEXT("mana kept"), Rig.ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()), 100.f);
+
+	// HUD가 Q를 못 쓰는 기술로 보이는 근거
+	const UHeroGameplayAbility_ShieldCharge* Charge = GetDefault<UHeroGameplayAbility_ShieldCharge>();
+	TestFalse(TEXT("no shield: reported as missing equipment"), Charge->HasRequiredEquipment(*Rig.Hero));
+	FWarriorItemInstance Shield;
+	Shield.InstanceId = FGuid::NewGuid();
+	Shield.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Shield_Test"));
+	Rig.Equipment()->Equip(Shield);
+	TestTrue(TEXT("shield worn: equipment ok"), Charge->HasRequiredEquipment(*Rig.Hero));
 	return true;
 }
 

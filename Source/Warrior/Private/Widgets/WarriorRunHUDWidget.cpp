@@ -115,7 +115,7 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			}
 			UTextBlock* SkillText = SkillCostTexts[bFirst ? 0 : 1];
 			SkillText->SetText(FText::Format(INVTEXT("{0} {1}"), bFirst ? INVTEXT("Q") : INVTEXT("R"), FMath::RoundToInt(Skill->GetManaCost())));
-			SkillText->SetColorAndOpacity(Mana >= Skill->GetManaCost() ? FLinearColor(0.80f, 0.72f, 0.56f) : WarriorUI::WarningColor);
+			SkillText->SetColorAndOpacity(Mana >= Skill->GetManaCost() && Skill->HasRequiredEquipment(*Hero) ? FLinearColor(0.80f, 0.72f, 0.56f) : WarriorUI::WarningColor);
 		}
 	}
 

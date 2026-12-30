@@ -190,8 +190,8 @@
 - Produces: `TObjectPtr<UAnimMontage> FWarriorHeroWeaponData::ExecuteMontage`, `float FWarriorHeroWeaponData::ExecutePairDistance = 0.f`(0이면 능력의 `PairDistance`)
 - Produces: `AWarriorEnemyCharacter`에 `BothHandsExecutedMontage`, `BothHandsExecutedDeathMontage`. `bool CanBeExecuted(bool bBothHands = false) const`, `void ReceiveExecution(TFunctionRef<void()> DealDamage, bool bBothHands = false)`. `bBothHands`가 참이면 양손용 한 벌이 둘 다 있어야 처형할 수 있다.
 
-- [ ] Step 1: 적과 무기 데이터에 위 칸을 더한다. `HeroCombatComponent`와 처형 능력은 든 무기의 아이템 정의가 `bUsesBothHands`인지에 따라 `bBothHands`를 넘기고, 처형 능력은 든 무기의 `ExecuteMontage`가 있으면 그것을 재생한다.
-- [ ] Step 2: 자동 테스트. `DungeonCrawler.Groggy.BothHandsExecutionNeedsItsOwnMontages`: 한손용 짝 모션만 있는 적은 `CanBeExecuted(true)`가 거짓이고 양손 무기로 쳐도 그로기 2배 피해만 받는다. 양손용이 있으면 참.
+- [x] Step 1: 적과 무기 데이터에 위 칸을 더한다. `HeroCombatComponent`와 처형 능력은 든 무기의 아이템 정의가 `bUsesBothHands`인지에 따라 `bBothHands`를 넘기고, 처형 능력은 든 무기의 `ExecuteMontage`가 있으면 그것을 재생한다.
+- [x] Step 2: 자동 테스트. `DungeonCrawler.Groggy.BothHandsExecutionNeedsItsOwnMontages`: 한손용 짝 모션만 있는 적은 `CanBeExecuted(true)`가 거짓이고 양손 무기로 쳐도 그로기 2배 피해만 받는다. 양손용이 있으면 참.
 - [ ] Step 3: 짝 5쌍 중 하나를 고른다. 두 캐릭터를 설계된 거리에 세워 다섯 쌍을 재생한 GIF를 찍어 사용자에게 확인받는다.
 - [ ] Step 4: 고른 쌍으로 몽타주 3개를 만들고, 두 캐릭터 사이 거리를 클립에서 재서 `ExecutePairDistance`에 넣는다. `BP_FallenKnight`와 `BP_HeroGreatsword`에 지정한다.
 - [ ] Step 5: Verify(PIE): 그로기에 빠진 타락한 기사를 대검으로 치면 양손 짝 모션이 나오고 기사가 죽는다. 처형 중 다른 적에게 맞아도 체력이 줄지 않는다. 도끼로 치면 전처럼 한손 처형이 나온다. 수호자를 대검으로 치면 처형 없이 2배 피해다. GIF 1개.
@@ -203,7 +203,7 @@
 - Modify: `Private/Tests/WarriorBalanceTests.cpp`, `docs/specs/2026-12-29-two-handed-weapons-design.md`(조정한 최종 수치 절)
 - Assets: `DA_Item_Greatsword`, `BP_HeroGreatsword`
 
-- [ ] Step 1: 방패 돌진을 쓸 수 없는 동안(방패 칸이 빔) HUD의 Q 아이콘을 마나 부족 때와 같은 비활성 모양으로 보인다.
+- [x] Step 1: 방패 돌진을 쓸 수 없는 동안(방패 칸이 빔) HUD의 Q 글자를 마나 부족 때와 같은 경고색으로 보인다(HUD에는 아이콘이 아니라 "Q 30" 글자가 있다). 스킬의 `HasRequiredEquipment`가 근거다.
 - [ ] Step 2: 도끼 약공격 4타와 대검 약공격 4타의 전체 시간과 타당 피해를 PIE에서 재서 표로 적는다. 대검의 초당 피해가 도끼의 1.1~1.25배가 되도록 `WeaponBaseDamage`를 맞추고, 설계 문서에 "조정한 최종 수치" 절로 남긴다. `WarriorBalanceTests`에 그 범위를 검사하는 테스트 하나를 더한다.
 - [ ] Step 3: 작업마다 든 시간과 손댄 파일·에셋 수를 설계 문서 15절 아래에 표로 적는다(다음 계열의 범위를 정하는 근거).
 - [ ] Step 4: Verify: 빌드, 전체 테스트 통과. PIE에서 한 판: 도끼+방패로 시작 → 대검을 주워 끼움 → 타락한 기사를 대검으로 잡음(공격, 막기, 패링, 처형) → 가방에서 도끼와 방패를 다시 끼움 → 탈출 후 다시 시작해도 장비가 그대로. 화면 모음과 노션 문서에 대검 절이 있고 체크 항목이 모두 달려 있다.
