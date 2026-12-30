@@ -1,5 +1,7 @@
 # 창 두 자루 설계
 
+> 동작 구성, 쥐는 각도, 막기는 [창 무기군](2026-12-30-weapon-families-spear.md)에서 바뀌었다.
+
 2026-12-30. 브랜치 `spear-weapons`(아직 main에 없는 `two-handed-weapons`에서 갈라 나왔다).
 
 ## 1. 의도
