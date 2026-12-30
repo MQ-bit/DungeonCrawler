@@ -23,20 +23,6 @@ class UHeroEquipmentComponent;
 class UHeroInventoryComponent;
 class UHeroStaminaComponent;
 
-/** 강의 메시의 소켓 하나를 보이는 Dark Knight 몸으로 옮긴 자리 */
-USTRUCT(BlueprintType)
-struct FWarriorVisibleAttachPoint
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	FName Bone;
-
-	/** 강의 소켓 자리를 Bone 기준으로 옮긴 변환 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	FTransform Offset;
-};
-
 UCLASS()
 class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 {
@@ -73,18 +59,9 @@ public:
 	/** 막기가 유효한 공격마다 부른다. 패링이면 비용 없이 적을 경직시키고 마나를 채운다. */
 	EWarriorBlockResult ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage);
 
-	/** 꺼낸 무기를 강의 손 소켓(AxeRightHandSocket) 자리에 붙인다. 매핑이 있으면 보이는 손뼈를 따른다. */
+	/** 꺼낸 무기를 몸의 손 소켓(AxeRightHandSocket)에 붙인다. 소켓은 Content/Python/bare_body.py가 몸 메시에 만든다. */
 	UFUNCTION(BlueprintCallable, Category = "Equipment")
 	void AttachWeaponToHand(AActor* Weapon);
-
-	/** Child를 강의 메시 CourseSocket 기준 RelativeTransform 자리에 붙인다. 숨은 강의 메시와 리타깃된 몸은 뼈마다 5~25cm 어긋나서, VisibleAttachPoints에 있는 소켓은 보이는 몸의 뼈에 붙인다. */
-	void AttachToVisibleBody(USceneComponent* Child, FName CourseSocket, const FTransform& RelativeTransform) const;
-
-	FORCEINLINE USkeletalMeshComponent* GetAppearanceLeaderMesh() const { return AppearanceLeaderMesh; }
-
-	/** 강의 메시의 소켓·뼈 이름 → 보이는 몸의 뼈와 오프셋. 기본값은 대기 자세에서 잰 값이고, 등 두 곳은 망토와 겹치지 않게 뒤로 뺐다. */
-	UPROPERTY(EditDefaultsOnly, Category = "Appearance")
-	TMap<FName, FWarriorVisibleAttachPoint> VisibleAttachPoints;
 
 	/** 무기를 넣으면 방패는 등에, 꺼내면 왼팔(MagicShieldSocket)에 둔다. */
 	UFUNCTION(BlueprintCallable, Category = "Shield")
@@ -94,11 +71,11 @@ public:
 	void SetShieldItemTransform(const FTransform& InItemTransform);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
-	FName ShieldBackBone = TEXT("spine_03");
+	FName ShieldBackBone = TEXT("spine_05");
 
 	/** 손 소켓 기준 방패 자리를 ShieldBackBone 기준으로 옮기는 오프셋. 방패마다 손에 맞춘 ShieldMeshTransform 위에 곱하므로 방패를 갈아도 등에 같은 식으로 업힌다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
-	FTransform ShieldBackOffset = FTransform(FRotator(25.43f, -169.94f, 8.94f), FVector(-26.04f, -17.08f, 6.09f));
+	FTransform ShieldBackOffset = FTransform(FRotator(25.41f, -166.6f, 8.9f), FVector(-25.35f, -19.56f, 5.43f));
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -164,10 +141,6 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stamina", meta = (AllowPrivateAccess = "true"))
 	UHeroStaminaComponent* HeroStaminaComponent;
-
-	/** 숨긴 채 강의 메시의 포즈를 리타깃해 받고, 부위 메시들이 이 포즈를 따른다. */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
-	USkeletalMeshComponent* AppearanceLeaderMesh;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
 	USkeletalMeshComponent* HelmetMesh;

@@ -1,4 +1,4 @@
-"""벗은 칸에 보일 다섯 조각(맨몸 넷과 헌 튜닉)과 그 재질을 만드는 에디터 도구.
+"""주인공의 뼈대가 되는 몸(SKM_Body)과, 벗은 칸에 보일 다섯 조각(맨몸 넷과 헌 튜닉), 그 재질을 만드는 에디터 도구.
 
 몸은 CoreCharacters 키트(Content/CoreC), 튜닉은 ROG Scout Base Set(Content/ROG_Modular_Assets)에서 나온다.
 원본과 결과물은 공개 레포에 올리지 않으므로, 새 PC에서는 둘을 넣고 이것을 한 번 돌린다.
@@ -39,6 +39,17 @@ CLOTH_OFFSETS = ((72.0, 0.5), (78.0, -1.3), (101.0, -1.3), (106.0, -0.3))
 # 튜닉의 목둘레로 보이는 살(가운데에서 좌우로, 이 높이 위로). 더 넓게 남기면 팔을 움직일 때 옷을 뚫는다.
 COLLAR_SKIN = (10.0, 138.0)
 LOD_COUNT = 4
+
+# 옷 조각과 무기가 따르는 몸. 팩 동작을 변환 없이 쓰려고 팩과 같은 표준 마네킹 골격에 얹는다.
+BODY_SKELETON = '/Game/Characters/Mannequins/Meshes/SK_Mannequin'
+# (소켓, 뼈, 위치, 회전(pitch, yaw, roll)). 이름은 무기 데이터와 몽타주의 궤적 노티파이가 찾는 것이다.
+# 손 소켓은 팩 동작의 무기 뼈(weapon_r)와 날 방향이 같고, 자루가 주먹 가운데를 지난다.
+BODY_SOCKETS = (
+    ('AxeRightHandSocket', 'hand_r', (-9.68, 2.15, 8.97), (9.06, 91.89, 17.41)),
+    ('WeaponTrailSocket', 'hand_r', (-33.87, -13.91, 74.27), (16.61, -4.37, -10.49)),
+    ('MagicShieldSocket', 'hand_l', (0.0, 0.0, 0.0), (12.19, -3.59, -8.95)),
+    ('AxeBackSocket', 'spine_04', (-4.64, -26.94, 15.23), (15.07, -77.66, 119.08)),
+)
 
 
 def _read(path):
@@ -108,13 +119,13 @@ def _save(asset):
         raise RuntimeError('%s: 저장하지 못했다' % asset.get_name())
 
 
-def _write(name, mesh, materials):
+def _write(name, mesh, materials, skeleton=None):
     options = unreal.GeometryScriptCreateNewSkeletalMeshAssetOptions()
     options.set_editor_property('materials', materials)
     # 키트와 기사는 관절 위치가 조금 달라서, 키트의 비율을 남겨야 스킨이 틀어지지 않는다
     options.set_editor_property('use_mesh_bone_proportions', True)
     result = unreal.GeometryScript_NewAssetUtils.create_new_skeletal_mesh_asset_from_mesh(
-        mesh, unreal.load_asset(KNIGHT).skeleton, OUT + name, options)
+        mesh, skeleton or unreal.load_asset(KNIGHT).skeleton, OUT + name, options)
     asset = result[0] if isinstance(result, tuple) else result
     if not asset:
         raise RuntimeError('%s: 메시를 만들지 못했다' % name)
@@ -282,6 +293,16 @@ def _feet(_skin, body, _cloth):
     return _read(KIT + 'Feet'), {'Body': body}
 
 
+def _make_body():
+    _write('SKM_Body', _read(KIT + 'Body_Combined'), {m.material_slot_name: m.material_interface for m in unreal.load_asset(KIT + 'Body_Combined').materials},
+           unreal.load_asset(BODY_SKELETON))
+    body = unreal.load_asset(OUT + 'SKM_Body')
+    sockets = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    for name, bone, location, (pitch, yaw, roll) in BODY_SOCKETS:
+        sockets.add_socket(body, name, bone, unreal.Transform(location, unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll), (1.0, 1.0, 1.0)))
+    _save(body)
+
+
 def _get_or_make(name, make):
     path = OUT + name
     return unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else make()
@@ -293,6 +314,9 @@ def build():
     body = _get_or_make('MI_BareSkin_Body', lambda: _skin_instance(parent, 'Body'))
     cloth = _get_or_make('M_BareCloth', _cloth_material)
     made = []
+    if not unreal.EditorAssetLibrary.does_asset_exist(OUT + 'SKM_Body'):
+        _make_body()
+        made.append('SKM_Body')
     for name, make in (('SKM_Bare_Head', _head), ('SKM_Worn_Tunic', _tunic), ('SKM_Bare_Arms', _arms), ('SKM_Bare_Legs', _legs), ('SKM_Bare_Feet', _feet)):
         if not unreal.EditorAssetLibrary.does_asset_exist(OUT + name):
             _write(name, *make(face, body, cloth))

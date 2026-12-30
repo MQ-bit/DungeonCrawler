@@ -71,27 +71,14 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 
 	HeroStaminaComponent = CreateDefaultSubobject<UHeroStaminaComponent>(TEXT("HeroStaminaComponent"));
 
-	AppearanceLeaderMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AppearanceLeaderMesh"));
-	AppearanceLeaderMesh->SetupAttachment(GetMesh());
-	AppearanceLeaderMesh->SetVisibility(false);
-	// 숨긴 컴포넌트도 포즈를 계산해야 부위 메시가 따라 움직인다
-	AppearanceLeaderMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-	AppearanceLeaderMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	const auto AddVisiblePoint = [this](FName CourseSocket, FName Bone, const FRotator& Rotation, const FVector& Location)
-	{
-		VisibleAttachPoints.Add(CourseSocket, { Bone, FTransform(Rotation, Location) });
-	};
-	AddVisiblePoint(TEXT("AxeRightHandSocket"), TEXT("hand_r"), FRotator(9.46f, 94.57f, 1.53f), FVector(-8.94f, 3.3f, 9.33f));
-	AddVisiblePoint(TEXT("MagicShieldSocket"), TEXT("hand_l"), FRotator(0.96f, 1.03f, -9.54f), FVector::ZeroVector);
-	AddVisiblePoint(TEXT("AxeBackSocket"), TEXT("spine_04"), FRotator(14.34f, -79.41f, 118.81f), FVector(-5.39f, -27.69f, 15.27f));
-	AddVisiblePoint(TEXT("spine_03"), TEXT("spine_05"), FRotator(-0.01f, -6.79f, 0.f), FVector(-0.66f, -2.07f, -0.18f));
-	AddVisiblePoint(TEXT("pelvis"), TEXT("pelvis"), FRotator(0.f, 11.31f, 0.f), FVector(6.8f, 1.1f, 0.3f));
+	// 몸은 뼈만 빌려주고 보이는 것은 부위 메시다. 숨긴 채로도 포즈를 계산해야 부위 메시가 따라 움직인다.
+	GetMesh()->SetVisibility(false);
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 
 	const auto MakeArmorPart = [this](FName Name)
 	{
 		USkeletalMeshComponent* Part = CreateDefaultSubobject<USkeletalMeshComponent>(Name);
-		Part->SetupAttachment(AppearanceLeaderMesh);
+		Part->SetupAttachment(GetMesh());
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Part;
 	};
@@ -158,7 +145,7 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 
 	for (USkeletalMeshComponent* Part : { HelmetMesh, ChestMesh, GauntletsMesh, PantsMesh, BootsMesh })
 	{
-		Part->SetLeaderPoseComponent(AppearanceLeaderMesh);
+		Part->SetLeaderPoseComponent(GetMesh());
 	}
 	WarriorAbilitySystemComponent->GenericGameplayEventCallbacks.FindOrAdd(WarriorGameplayTags::Shared_Event_HitReact)
 		.AddUObject(this, &ThisClass::OnHitReactEvent);
@@ -406,19 +393,12 @@ void AWarriorHeroCharacter::AttachWeaponToHand(AActor* Weapon)
 	{
 		const bool bWasAttached = Weapon->GetRootComponent()->GetAttachParent() != nullptr;
 		const FTransform PreviousWorldTransform = Weapon->GetActorTransform();
-		AttachToVisibleBody(Weapon->GetRootComponent(), TEXT("AxeRightHandSocket"), FTransform::Identity);
+		Weapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("AxeRightHandSocket"));
 		if (AWarriorHeroWeapon* HeroWeapon = bWasAttached ? Cast<AWarriorHeroWeapon>(Weapon) : nullptr)
 		{
 			HeroWeapon->BlendAttachFrom(PreviousWorldTransform);
 		}
 	}
-}
-
-void AWarriorHeroCharacter::AttachToVisibleBody(USceneComponent* Child, FName CourseSocket, const FTransform& RelativeTransform) const
-{
-	const FWarriorVisibleAttachPoint* Point = VisibleAttachPoints.Find(CourseSocket);
-	Child->AttachToComponent(Point ? AppearanceLeaderMesh : GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, Point ? Point->Bone : CourseSocket);
-	Child->SetRelativeTransform(Point ? RelativeTransform * Point->Offset : RelativeTransform);
 }
 
 void AWarriorHeroCharacter::SetShieldOnBack(bool bOnBack)
@@ -435,7 +415,8 @@ void AWarriorHeroCharacter::SetShieldItemTransform(const FTransform& InItemTrans
 
 void AWarriorHeroCharacter::ApplyShieldPlacement()
 {
-	AttachToVisibleBody(ShieldMesh, bShieldOnBack ? ShieldBackBone : FName(TEXT("MagicShieldSocket")), bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform);
+	ShieldMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, bShieldOnBack ? ShieldBackBone : FName(TEXT("MagicShieldSocket")));
+	ShieldMesh->SetRelativeTransform(bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform);
 }
 
 void AWarriorHeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
