@@ -226,9 +226,10 @@ namespace
 EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage)
 {
 	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
+	const AWarriorHeroWeapon* Weapon = HeroCombatComponent->GetHeroCurrentEquippedWeapon();
 	if (GetWorld()->GetTimeSeconds() - BlockStartTime <= ParryWindowSeconds)
 	{
-		PlayBlockReaction(ParryMontage);
+		PlayBlockReaction(Weapon && Weapon->HeroWeaponData.ParryMontage ? Weapon->HeroWeaponData.ParryMontage : ParryMontage);
 		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()) + ParryMana;
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentManaAttribute(),
 			FMath::Min(Mana, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxManaAttribute())));
@@ -248,13 +249,15 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 		return EWarriorBlockResult::Parried;
 	}
 
-	const float ShieldDefense = HeroEquipmentComponent->GetSlotStat(WarriorGameplayTags::Item_Slot_Shield, WarriorGameplayTags::Stat_DefensePower);
-	const float Cost = FMath::Max(MinBlockStaminaCost, StaminaDamage - ShieldDefense);
+	// 방패가 없으면 무기로 막는 것이라 든 무기의 배율만큼 더 든다
+	const float Cost = FMath::Max(MinBlockStaminaCost, HeroEquipmentComponent->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield)
+		? StaminaDamage - HeroEquipmentComponent->GetSlotStat(WarriorGameplayTags::Item_Slot_Shield, WarriorGameplayTags::Stat_DefensePower)
+		: StaminaDamage * (Weapon ? Weapon->HeroWeaponData.GuardCostScale : 1.f));
 	const float Remaining = FMath::Max(0.f, ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentStaminaAttribute()) - Cost);
 	ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Remaining);
 	if (Remaining > 0.f)
 	{
-		PlayBlockReaction(BlockHitMontage);
+		PlayBlockReaction(Weapon && Weapon->HeroWeaponData.GuardHitMontage ? Weapon->HeroWeaponData.GuardHitMontage : BlockHitMontage);
 		return EWarriorBlockResult::Blocked;
 	}
 

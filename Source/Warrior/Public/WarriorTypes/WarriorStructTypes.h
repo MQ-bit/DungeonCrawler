@@ -78,4 +78,19 @@ struct FWarriorHeroWeaponData
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float HeavyHitGroggy = 40.f;
+
+	/** 이 무기로 막는 자세. 비어 있으면 막기 능력의 기본 몽타주(방패)를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> GuardMontage;
+
+	/** 이 무기로 막았을 때와 패링했을 때의 반응. 비어 있으면 주인공의 기본 반응을 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> GuardHitMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> ParryMontage;
+
+	/** 방패 없이 이 무기로 막을 때 스태미나 피해에 곱한다 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float GuardCostScale = 1.5f;
 };
