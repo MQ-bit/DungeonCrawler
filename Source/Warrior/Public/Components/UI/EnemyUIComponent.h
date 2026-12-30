@@ -16,6 +16,10 @@ class WARRIOR_API UEnemyUIComponent : public UPawnUIComponent
 	GENERATED_BODY() 
 	 
 public:
+	/** 그로기 게이지 비율. 그로기에 빠져 있는 동안은 1, 풀리면 0 */
+	UPROPERTY(BlueprintAssignable)
+	FOnPercentChangedDelegate OnGroggyChanged;
+
 	UFUNCTION(BlueprintCallable)
 	void RegisterEnemyDrawnWidget(UWarriorWidgetBase* InWidgetToRegister);
 

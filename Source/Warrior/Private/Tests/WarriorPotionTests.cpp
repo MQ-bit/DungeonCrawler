@@ -139,4 +139,27 @@ bool FWarriorDrinkPotionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDrinkHidesWeaponTest, "DungeonCrawler.Potion.DrinkMotionHidesDrawnWeapon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorDrinkHidesWeaponTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	UAbilitySystemComponent* ASC = Rig.Hero->GetAbilitySystemComponent();
+	ASC->InitAbilityActorInfo(Rig.Hero, Rig.Hero);
+	AWarriorHeroWeapon* Weapon = Rig.CarriedWeapon();
+	if (!Weapon)
+	{
+		Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+		Rig.Combat()->RegisterSpawnedWeapon(WarriorGameplayTags::Player_Weapon_Axe, Weapon);
+	}
+	Rig.Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
+	Rig.Hero->GetHeroInventoryComponent()->AddPotion(EWarriorPotionType::Mana);
+
+	TestTrue(TEXT("starts drinking"), ASC->TryActivateAbility(ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestDrinkMotionAbility::StaticClass()))));
+	TestTrue(TEXT("weapon hidden while drinking"), Weapon->IsHidden());
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Rig.Hero, WarriorGameplayTags::Shared_Event_HitReact, FGameplayEventData());
+	TestFalse(TEXT("weapon back when drinking stops"), Weapon->IsHidden());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
