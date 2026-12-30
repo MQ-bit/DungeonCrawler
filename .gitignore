@@ -54,11 +54,15 @@ Content/AdvancedPortalsSystemVFX/
 Content/GuiParts/
 Content/ZombieAnimationPack/
 Content/InfectedNPCSampler/
+Content/CoreC/
+Content/ROG_Modular_Assets/
 # 위 모델들을 찍어 만든 아이템 아이콘
 Content/Items/Icons/
 # Dark Knight에서 파생된 리타깃·재질 설정(뼈 이름, 기준 포즈, 색 값)도 로컬에만 둔다.
 Content/PlayerCharacter/Retarget/
 Content/PlayerCharacter/Appearance/MI_DK_Worn_*
+# CoreC 키트와 ROG 튜닉으로 만든 벗은 칸의 모습. Content/Python/bare_body.py로 다시 만든다.
+Content/PlayerCharacter/Appearance/Bare/
 Content/EnemyCharacter/FallenKnight/Derived/
 Content/ThirdPerson/
 Content/Lighting/
