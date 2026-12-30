@@ -339,7 +339,8 @@ void AWarriorEnemyCharacter::InitEnemyStartUpData()
 
 	UAssetManager::GetStreamableManager().RequestAsyncLoad(
 		CharacterStartUpData.ToSoftObjectPath(),
-		FStreamableDelegate::CreateLambda(
+		// 로드가 끝나기 전에 적이 사라질 수 있다(판을 바로 끝내거나 PIE를 멈출 때)
+		FStreamableDelegate::CreateWeakLambda(this,
 
 			[this,AbilityApplyLevel]()
 			{

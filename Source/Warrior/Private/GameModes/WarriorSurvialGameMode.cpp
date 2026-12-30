@@ -149,7 +149,8 @@ void AWarriorSurvialGameMode::PreLoadNextWaveEnemies()
 
 		UAssetManager::GetStreamableManager().RequestAsyncLoad(
 			SpawnerInfo.SoftEnemyClassToSpawn.ToSoftObjectPath(),
-			FStreamableDelegate::CreateLambda(
+			// 로드가 끝나기 전에 맵을 떠나면 게임 모드가 먼저 사라진다
+			FStreamableDelegate::CreateWeakLambda(this,
 				[SpawnerInfo,this]()
 				{
 					if (UClass* LoadedEnemyClass = SpawnerInfo.SoftEnemyClassToSpawn.Get())
