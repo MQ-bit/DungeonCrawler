@@ -149,14 +149,14 @@
 - Produces: `float FWarriorHeroWeaponData::LightHitGroggy = 20.f`, `float FWarriorHeroWeaponData::HeavyHitGroggy = 40.f` (`EditDefaultsOnly, BlueprintReadOnly`). 적립 코드는 공격자가 든 무기의 값을 읽고, 무기가 없으면 20·40을 쓴다.
 
 - [x] Step 1: 무기 데이터에 그로기 두 값을 더하고 `WarriorAttributeSet.cpp`의 상수 대신 읽게 한다. 자동 테스트 `DungeonCrawler.Groggy.WeaponSetsGroggyPerHit`: 값이 30·60인 시험용 무기로 약공격 1대 → 그로기 30, 강공격 1대 → 60.
-- [ ] Step 2: 후보 클립 9개를 들여와 한 화면에 차례로 재생하는 GIF를 찍고, 약공격 4타의 순서와 강공격 2개를 사용자에게 확인받는다(노션 체크 항목). 확인 전에는 다음 단계의 클립 이름을 확정하지 않는다.
+- [x] Step 2: 후보 클립 9개를 들여와 한 화면에 차례로 재생하는 GIF를 찍고, 약공격 4타의 순서와 강공격 2개를 사용자에게 확인받는다(노션 체크 항목). 확인 전에는 다음 단계의 클립 이름을 확정하지 않는다.
 - [x] Step 3: 몽타주 6개를 만든다. 슬롯과 콤보 창 노티파이, 무기 판정을 켜고 끄는 노티파이는 `AM_Hero_Sword_LightAttack_1`과 같은 종류를 쓰고, 판정 구간은 측정표(`2h_base_clip_survey.csv`)의 휘두르는 시점을 시작점으로 잡아 에디터에서 칼날이 지나가는 구간에 맞춘다.
 - [x] Step 4: 두 능력의 몽타주 목록을 바꾸고 `BP_HeroGreatsword`의 `DefaultWeaponAbilities`에 넣는다. `LightHitGroggy` = 30, `HeavyHitGroggy` = 60.
 - [x] Step 5: 루트 모션 확인. 약공격 클립은 제자리 동작이라 루트 모션을 끄고, `C_2`·`C_4`처럼 뒤로 물러나는 클립은 캡슐과 메시가 어긋나는 거리를 잰다(공격 중 골반과 캡슐 중심의 수평 거리 15cm 이하). 강공격 클립은 루트 모션을 켜고, 적 앞 100cm에서 써서 적을 통과하지 않는지 잰다(두 캐릭터 골반 사이 최소 거리 60cm 이상).
 - [x] Step 5a: 왼손이 손잡이에서 뜨는지 잰다(2026-12-30 사용자와 정한 순서: 먼저 재고, 뜨면 IK를 넣는다). 몽타주 6개를 재생하며 보이는 몸의 왼손 손바닥과 무기 뿌리 아래 22cm 지점(대기 자세에서 왼손이 쥐는 곳)의 거리를 프레임마다 잰다. 두 손으로 쥐는 구간에서 4cm를 넘는 몽타주가 있으면 `ABP_DarkKnight_Retarget`에 왼손 Two Bone IK를 넣고, 손을 떼는 구간(꺼내기, 넣기, 구르기, 포션)에서는 커브로 끈다. 넘지 않으면 넣지 않고 잰 값만 적는다.
 - [x] Step 6: Verify(PIE): 타락한 기사에게 약공격 4타가 끊기지 않고 이어지고 타마다 한 번씩만 맞는다. 강공격이 좌클릭 0.4초 이상에서 나간다. 약공격 4대째에 그로기 막대가 가득 찬다(30×4). GIF 2개(약공격 연타, 강공격). 전체 테스트 통과.
 
-임시 구현(2026-12-30, 사용자 확인 전): Step 2의 답을 기다리는 동안 추천안으로 먼저 만들었다. 답이 다르면 클립만 바꿔 다시 만든다.
+추천안으로 먼저 만들었고(2026-12-30), 사용자가 그대로 확정했다(2026-12-31).
 
 - 클립: 약공격 `C_1` → `C_2` → `C_3` → `C_4`, 강공격 `A_4`, `B_1`.
 - 몽타주: `Montages/LightAttacks/AM_Hero_Greatsword_LightAttack_1~4`, `Montages/HeavyAttacks/AM_Hero_Greatsword_HeavyAttack_1~2`. 도끼 몽타주를 복사해 클립을 바꾸고, 노티파이는 아래 표의 "칼끝이 빠른 구간"에 맞춰 다시 놓았다(판정은 구간 0.03초 전부터 0.05초 뒤까지).
@@ -238,11 +238,11 @@
 
 - [x] Step 1: 적과 무기 데이터에 위 칸을 더한다. `HeroCombatComponent`와 처형 능력은 든 무기의 아이템 정의가 `bUsesBothHands`인지에 따라 `bBothHands`를 넘기고, 처형 능력은 든 무기의 `ExecuteMontage`가 있으면 그것을 재생한다.
 - [x] Step 2: 자동 테스트. `DungeonCrawler.Groggy.BothHandsExecutionNeedsItsOwnMontages`: 한손용 짝 모션만 있는 적은 `CanBeExecuted(true)`가 거짓이고 양손 무기로 쳐도 그로기 2배 피해만 받는다. 양손용이 있으면 참.
-- [ ] Step 3: 짝 5쌍 중 하나를 고른다. 두 캐릭터를 설계된 거리에 세워 다섯 쌍을 재생한 GIF를 찍어 사용자에게 확인받는다.
+- [x] Step 3: 짝 5쌍 중 하나를 고른다. 두 캐릭터를 설계된 거리에 세워 다섯 쌍을 재생한 GIF를 찍어 사용자에게 확인받는다.
 - [x] Step 4: 고른 쌍으로 몽타주 3개를 만들고, 두 캐릭터 사이 거리를 클립에서 재서 `ExecutePairDistance`에 넣는다. `BP_FallenKnight`와 `BP_HeroGreatsword`에 지정한다.
 - [ ] Step 5: Verify(PIE): 그로기에 빠진 타락한 기사를 대검으로 치면 양손 짝 모션이 나오고 기사가 죽는다. 처형 중 다른 적에게 맞아도 체력이 줄지 않는다. 도끼로 치면 전처럼 한손 처형이 나온다. 수호자를 대검으로 치면 처형 없이 2배 피해다. GIF 1개.
 
-임시 구현(2026-12-30, 사용자 확인 전): Step 3의 답을 기다리는 동안 추천한 2번 쌍으로 만들었다. `AM_Hero_Greatsword_Execute`(`Montages/`), `AM_Knight_Executed_BothHands`, `AM_Knight_ExecutedDeath_BothHands`(`FallenKnight/Derived/`, git 제외). 2번 쌍은 두 캐릭터가 제자리에서 맞물려 `ExecutePairDistance`는 0(능력의 기본 100cm)으로 둔다. PIE에서 그로기가 찬 기사를 대검으로 치니 양손 처형과 기사의 양손용 사망 모션이 나오고 기사가 죽었다. Step 5의 나머지를 PIE에서 본 결과:
+추천한 2번 쌍으로 먼저 만들었고(2026-12-30), 사용자가 그대로 확정했다(2026-12-31). `AM_Hero_Greatsword_Execute`(`Montages/`), `AM_Knight_Executed_BothHands`, `AM_Knight_ExecutedDeath_BothHands`(`FallenKnight/Derived/`, git 제외). 2번 쌍은 두 캐릭터가 제자리에서 맞물려 `ExecutePairDistance`는 0(능력의 기본 100cm)으로 둔다. PIE에서 그로기가 찬 기사를 대검으로 치니 양손 처형과 기사의 양손용 사망 모션이 나오고 기사가 죽었다. Step 5의 나머지를 PIE에서 본 결과:
 
 - 도끼로 그로기가 찬 기사를 치면 전처럼 한손 처형(`AM_Hero_Execute`, 기사 쪽 `AM_Knight_ExecutedDeath`)이 나온다.
 - 처형 몽타주가 도는 동안 주인공에게 `Shared.Status.Invincible` 태그가 있고 끝나면 없어진다. 다른 적에게 실제로 맞혀 보지는 않았다.
