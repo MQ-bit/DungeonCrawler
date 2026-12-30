@@ -27,7 +27,7 @@ void UHeroGameplayAbility_Execute::ActivateAbility(const FGameplayAbilitySpecHan
 {
 	AWarriorEnemyCharacter* Enemy = TriggerEventData ? Cast<AWarriorEnemyCharacter>(const_cast<AActor*>(TriggerEventData->Target.Get())) : nullptr;
 	AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
-	const bool bBothHands = Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon();
+	const bool bBothHands = GetHeroCombatComponentFromActorInfo()->UsesBothHandsExecution();
 	if (!Enemy || !Enemy->CanBeExecuted(bBothHands) || !CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);

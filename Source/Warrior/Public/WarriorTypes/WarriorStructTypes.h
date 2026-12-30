@@ -72,6 +72,10 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimMontage> UnequipMontage;
 
+	/** 약공격과 강공격에서 아이템의 기본 피해에 곱한다. 같은 무기를 방패와 함께 들 때와 방패 없이 들 때의 세기를 가른다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float DamageScale = 1.f;
+
 	/** 이 무기의 약공격·강공격 한 대가 적에게 쌓는 그로기. 적의 GroggyMax는 100이다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float LightHitGroggy = 20.f;

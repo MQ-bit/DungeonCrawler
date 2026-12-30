@@ -29,13 +29,20 @@ float UHeroCombatComponent::GetHeroCurrentEquippWeaponDamageAtLevel(float InLeve
 {
 	// 데미지는 무기 아이템이 정한다. InLevel은 블루프린트가 이 시그니처로 부르고 있어서 남겨 둔다.
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
-	return Weapon ? Weapon->ItemBaseDamage : 0.f;
+	return Weapon ? Weapon->ItemBaseDamage * Weapon->HeroWeaponData.DamageScale : 0.f;
 }
 
 UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) const
 {
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
 	return Weapon && Weapon->HeroWeaponData.GuardMontage ? Weapon->HeroWeaponData.GuardMontage.Get() : Fallback;
+}
+
+bool UHeroCombatComponent::UsesBothHandsExecution() const
+{
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	return (Weapon && Weapon->HeroWeaponData.ExecuteMontage) || (Hero && Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon());
 }
 
 void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
@@ -53,9 +60,8 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 
 	// 그로기에 빠진 적은 맞는 대신 처형된다. 처형 능력이 없거나 켜지지 못하면 평소처럼 맞는다.
 	const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(HitActor);
-	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
 	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwningPawn());
-	if (Enemy && Enemy->CanBeExecuted(Hero && Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon()) && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
+	if (Enemy && Enemy->CanBeExecuted(UsesBothHandsExecution()) && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
 	{
 		return;
 	}

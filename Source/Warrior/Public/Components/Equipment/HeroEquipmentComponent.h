@@ -24,14 +24,14 @@ public:
 	/** 정의를 찾을 수 있고, 직업이 허용되고, 부위가 Item.Slot.* 중 하나면 true */
 	bool CanEquip(const FWarriorItemInstance& Item) const;
 
-	/** 실패하면 아무것도 바꾸지 않고 false. 같은 부위에 입은 장비는 새 장비로 바뀐다. 양손 무기는 방패 칸도 비운다(방패를 가방으로 옮기는 일은 가방 컴포넌트가 한다). 무기를 꺼내 든 채 바꾸면 새 무기를 이어서 꺼낸다. */
+	/** 실패하면 아무것도 바꾸지 않고 false. 같은 부위에 입은 장비는 새 장비로 바뀐다. 양손 무기는 방패 칸도 비운다(방패를 가방으로 옮기는 일은 가방 컴포넌트가 한다). 무기를 꺼내 든 채 바꾸면 새 무기를 이어서 꺼낸다. 방패 없이 쥐는 법이 따로 있는 무기는 방패를 끼고 벗을 때도 넣었다가 다시 꺼낸다. */
 	bool Equip(const FWarriorItemInstance& Item);
 
 	bool Unequip(FGameplayTag SlotTag);
 
 	bool IsHoldingBothHandsWeapon() const;
 
-	/** 방패를 끼었거나 양손 무기를 끼었으면 true. 거짓인 동안 주인공에게 Player.Status.NoGuard가 붙어 막기 능력이 켜지지 않는다. */
+	/** 방패, 양손 무기, 방패 없이 쥐는 법이 따로 있는 무기 중 하나를 끼었으면 true. 거짓인 동안 주인공에게 Player.Status.NoGuard가 붙어 막기 능력이 켜지지 않는다. */
 	bool CanGuard() const;
 
 	/** 모두 입힌 뒤 현재 체력을 최대 체력으로 채운다. 입히지 못한 아이템을 돌려준다. */
@@ -62,6 +62,9 @@ private:
 	bool StowDrawnWeapon(UAbilitySystemComponent& ASC) const;
 	AWarriorHeroWeapon* SpawnHolsteredWeapon(const UWarriorItemDefinition& Definition) const;
 	void ReplaceCarriedWeapon(AWarriorHeroWeapon* NewWeapon) const;
+	/** 지금 든 무기에 방패 없이 쥐는 법이 따로 있으면 그 무기, 아니면 nullptr */
+	AWarriorHeroWeapon* FindShieldDependentWeapon() const;
+	void RefreshWeaponGrip() const;
 	UAbilitySystemComponent* GetOwnerAbilitySystemComponent() const;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Equipment")

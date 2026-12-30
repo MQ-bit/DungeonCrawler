@@ -3,6 +3,7 @@
 
 #include "Items/Weapons/WarriorHeroWeapon.h"
 
+#include "AnimInstances/Hero/WarriorHeroLinkedAnimLayer.h"
 #include "Characters/WarriorHeroCharacter.h"
 
 AWarriorHeroWeapon::AWarriorHeroWeapon()
@@ -13,6 +14,19 @@ AWarriorHeroWeapon::AWarriorHeroWeapon()
 
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
+}
+
+bool AWarriorHeroWeapon::HasUnshieldedGrip() const
+{
+	return UnshieldedWeaponData.WeaponAnimLayerToLink != nullptr;
+}
+
+void AWarriorHeroWeapon::SelectGrip(bool bWithShield)
+{
+	if (HasUnshieldedGrip())
+	{
+		HeroWeaponData = bWithShield ? GetClass()->GetDefaultObject<AWarriorHeroWeapon>()->HeroWeaponData : UnshieldedWeaponData;
+	}
 }
 
 void AWarriorHeroWeapon::AssignGrantedAbilitySpecHandles(const TArray<FGameplayAbilitySpecHandle>& InSpecHandles)

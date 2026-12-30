@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Animation/AnimInstance.h"
+#include "AnimInstances/Hero/WarriorHeroLinkedAnimLayer.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Items/WarriorItemDefinition.h"
@@ -435,6 +436,55 @@ bool FWarriorWeaponEquipPlaysToEndTest::RunTest(const FString& Parameters)
 		Rig.ASC->CancelAbilityHandle(OwnStow);
 		TestNull(Name + TEXT(" own stow is taken back when it ends"), Rig.ASC->FindAbilitySpecFromHandle(OwnStow));
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponShieldChangesGripTest, "DungeonCrawler.Weapon.ShieldChangesGrip",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponShieldChangesGripTest::RunTest(const FString& Parameters)
+{
+	const FWarriorItemInstance Spear = MakeWeaponItem(TEXT("DA_Item_Spear_Short"));
+	const FWarriorItemInstance Shield = MakeWeaponItem(TEXT("DA_Item_Shield_Test"));
+	const AWarriorHeroWeapon* Defaults = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroSpear_Short.BP_HeroSpear_Short_C")));
+	const UClass* ShieldLayer = Defaults->HeroWeaponData.WeaponAnimLayerToLink;
+	const UClass* UnshieldedLayer = Defaults->UnshieldedWeaponData.WeaponAnimLayerToLink;
+	if (!TestTrue(TEXT("the two grips differ"), UnshieldedLayer && ShieldLayer != UnshieldedLayer))
+	{
+		return true;
+	}
+
+	for (const TArray<FWarriorItemInstance>& Order : { TArray<FWarriorItemInstance>{ Shield, Spear }, TArray<FWarriorItemInstance>{ Spear, Shield } })
+	{
+		const FHeroTestRig Rig;
+		TestEqual(TEXT("nothing returned, the shield fits"), Rig.Equipment()->InitializeLoadout(Order).Num(), 0);
+		TestTrue(TEXT("shield grip in either order"), Rig.CarriedWeapon()->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
+	}
+
+	const FDrawnWeaponRig Rig(AxeClassPath);
+	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayEventData Data;
+	TestTrue(TEXT("spear equipped"), Rig.Equipment()->Equip(Spear));
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+	const AWarriorHeroWeapon* Weapon = Rig.CarriedWeapon();
+	TestTrue(TEXT("unshielded grip"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == UnshieldedLayer);
+	TestTrue(TEXT("guards with the weapon"), Rig.Equipment()->CanGuard());
+	TestEqual(TEXT("damage scaled by the grip"), Rig.Combat()->GetHeroCurrentEquippWeaponDamageAtLevel(1.f), Weapon->ItemBaseDamage * Defaults->UnshieldedWeaponData.DamageScale);
+
+	TestTrue(TEXT("shield accepted while drawn"), Rig.Equipment()->Equip(Shield));
+	TestTrue(TEXT("same weapon, shield grip"), Rig.CarriedWeapon() == Weapon && Weapon->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
+	TestTrue(TEXT("drawn again by itself"), Rig.IsActive(Draw));
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+	TestTrue(TEXT("back in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Weapon);
+
+	Rig.ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_Rolling);
+	TestFalse(TEXT("shield stays on while busy"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestTrue(TEXT("grip untouched"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
+	Rig.ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Player_Status_Rolling);
+
+	TestTrue(TEXT("shield taken off while drawn"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestTrue(TEXT("unshielded grip again"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == UnshieldedLayer);
+	TestTrue(TEXT("drawing again"), Rig.IsActive(Draw));
 	return true;
 }
 

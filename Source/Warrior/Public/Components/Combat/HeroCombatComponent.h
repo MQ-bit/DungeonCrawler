@@ -30,6 +30,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetGuardMontageOr(UAnimMontage* Fallback) const;
 
+	/** 양손 처형의 짝 모션을 쓸지. 양손 무기이거나, 든 무기에 처형 몽타주가 따로 있으면 true */
+	bool UsesBothHandsExecution() const;
+
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
 	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
