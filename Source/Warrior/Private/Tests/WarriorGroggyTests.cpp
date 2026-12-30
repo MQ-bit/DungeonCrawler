@@ -168,6 +168,41 @@ bool FWarriorLethalExecutionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBothHandsExecutionTest, "DungeonCrawler.Groggy.BothHandsExecutionNeedsItsOwnMontages",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBothHandsExecutionTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	FWarriorItemInstance Greatsword;
+	Greatsword.InstanceId = FGuid::NewGuid();
+	Greatsword.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Weapon_Test_BothHands"));
+	TestTrue(TEXT("both-hands weapon equipped"), Rig.Equipment()->Equip(Greatsword));
+	Rig.ArmForExecution();
+
+	// Rig.Enemy에는 한손용 짝 모션만 있다
+	Rig.Enemy->AddGroggy(100.f);
+	TestTrue(TEXT("one-hand pair exists"), Rig.Enemy->CanBeExecuted());
+	TestFalse(TEXT("no both-hands pair"), Rig.Enemy->CanBeExecuted(true));
+	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
+	TestTrue(TEXT("not executed: still groggy"), Rig.IsGroggy());
+	TestEqual(TEXT("not executed: no execution damage"), Rig.EnemyHealth(), 100.f);
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWarriorTestBothHandsExecutableEnemyCharacter* Both = Rig.World->SpawnActor<AWarriorTestBothHandsExecutableEnemyCharacter>(FVector(0.f, 300.f, 0.f), FRotator::ZeroRotator, Params);
+	UAbilitySystemComponent* BothASC = Both->GetAbilitySystemComponent();
+	BothASC->InitAbilityActorInfo(Both, Both);
+	BothASC->SetNumericAttributeBase(UWarriorAttributeSet::GetDefensePowerAttribute(), 0.f);
+	BothASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxHealthAttribute(), 100.f);
+	BothASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 30.f);
+	Both->AddGroggy(100.f);
+	TestTrue(TEXT("both-hands pair exists"), Both->CanBeExecuted(true));
+	Rig.Combat()->OnHitTargetActor(Both);
+	TestTrue(TEXT("executed and killed"), BothASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead));
+	TestNotNull(TEXT("death ability gets the both-hands execution death"), Both->GetExecutionDeathMontage());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorNoPairMotionTest, "DungeonCrawler.Groggy.EnemyWithoutPairMotionIsNotExecuted",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorNoPairMotionTest::RunTest(const FString& Parameters)

@@ -93,4 +93,12 @@ struct FWarriorHeroWeaponData
 	/** 방패 없이 이 무기로 막을 때 스태미나 피해에 곱한다 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float GuardCostScale = 1.5f;
+
+	/** 이 무기의 처형 동작. 비어 있으면 처형 능력의 기본 몽타주를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> ExecuteMontage;
+
+	/** ExecuteMontage의 짝 모션이 만들어진 두 캐릭터 사이 거리. 0이면 처형 능력의 PairDistance를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float ExecutePairDistance = 0.f;
 };

@@ -101,20 +101,21 @@ void AWarriorEnemyCharacter::AddGroggy(float Amount)
 	}
 }
 
-bool AWarriorEnemyCharacter::CanBeExecuted() const
+bool AWarriorEnemyCharacter::CanBeExecuted(bool bBothHands) const
 {
-	return ExecutedMontage && ExecutedDeathMontage
+	return (bBothHands ? BothHandsExecutedMontage && BothHandsExecutedDeathMontage : ExecutedMontage && ExecutedDeathMontage)
 		&& WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy)
 		&& !WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
 }
 
-void AWarriorEnemyCharacter::ReceiveExecution(TFunctionRef<void()> DealDamage)
+void AWarriorEnemyCharacter::ReceiveExecution(TFunctionRef<void()> DealDamage, bool bBothHands)
 {
 	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
 	ASC->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(WarriorGameplayTags::Enemy_Status_Groggy));
 
 	// 피해로 죽으면 사망 능력이 바로 켜지므로, 그 전에 켜 둬야 처형 사망 모션을 고른다
 	bBeingExecuted = true;
+	bExecutedWithBothHands = bBothHands;
 	DealDamage();
 	if (ASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead))
 	{
@@ -122,7 +123,7 @@ void AWarriorEnemyCharacter::ReceiveExecution(TFunctionRef<void()> DealDamage)
 	}
 	bBeingExecuted = false;
 
-	const float Seconds = PlayAnimMontage(ExecutedMontage);
+	const float Seconds = PlayAnimMontage(bBothHands ? BothHandsExecutedMontage : ExecutedMontage);
 	if (Seconds > 0.f)
 	{
 		// 쓰러졌다 일어날 때까지 반격하지 못하게 한다
@@ -133,7 +134,7 @@ void AWarriorEnemyCharacter::ReceiveExecution(TFunctionRef<void()> DealDamage)
 
 UAnimMontage* AWarriorEnemyCharacter::GetExecutionDeathMontage() const
 {
-	return bBeingExecuted ? ExecutedDeathMontage : nullptr;
+	return !bBeingExecuted ? nullptr : bExecutedWithBothHands ? BothHandsExecutedDeathMontage.Get() : ExecutedDeathMontage.Get();
 }
 
 void AWarriorEnemyCharacter::OnGroggyTagChanged(const FGameplayTag Tag, int32 NewCount)

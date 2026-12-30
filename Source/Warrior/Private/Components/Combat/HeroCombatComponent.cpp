@@ -8,6 +8,8 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Characters/WarriorEnemyCharacter.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
 #include "WarriorGameplayTags.h"
 
 #include "WarriorDebugHelper.h"
@@ -50,8 +52,9 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 
 	// 그로기에 빠진 적은 맞는 대신 처형된다. 처형 능력이 없거나 켜지지 못하면 평소처럼 맞는다.
 	const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(HitActor);
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
 	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwningPawn());
-	if (Enemy && Enemy->CanBeExecuted() && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
+	if (Enemy && Enemy->CanBeExecuted(Hero && Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon()) && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
 	{
 		return;
 	}

@@ -31,3 +31,17 @@ public:
 		ExecutedDeathMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("ExecutedDeathMontage"));
 	}
 };
+
+/** 자동 테스트 전용: 양손 무기용 처형 짝 모션까지 지정된 적 */
+UCLASS(NotBlueprintable, HideDropdown)
+class AWarriorTestBothHandsExecutableEnemyCharacter : public AWarriorTestExecutableEnemyCharacter
+{
+	GENERATED_BODY()
+
+public:
+	AWarriorTestBothHandsExecutableEnemyCharacter()
+	{
+		BothHandsExecutedMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("BothHandsExecutedMontage"));
+		BothHandsExecutedDeathMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("BothHandsExecutedDeathMontage"));
+	}
+};

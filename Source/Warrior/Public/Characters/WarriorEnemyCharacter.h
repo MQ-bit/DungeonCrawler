@@ -40,11 +40,11 @@ public:
 	/** 방패 돌진에 맞아 밀려난다. KnockedBackMontage가 비어 있으면 일반 피격 반응만 남는다. */
 	void PlayKnockedBack() { PlayAnimMontage(KnockedBackMontage); }
 
-	/** 그로기 중이고 처형 짝 모션이 둘 다 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. */
-	bool CanBeExecuted() const;
+	/** 그로기 중이고 처형 짝 모션이 둘 다 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. bBothHands면 양손 무기용 한 벌을 본다. */
+	bool CanBeExecuted(bool bBothHands = false) const;
 
 	/** 처형당한다. 그로기를 끝내고 DealDamage를 부른 뒤, 살아남았으면 ExecutedMontage를 재생한다. 죽으면 사망 능력이 GetExecutionDeathMontage를 재생한다. */
-	void ReceiveExecution(TFunctionRef<void()> DealDamage);
+	void ReceiveExecution(TFunctionRef<void()> DealDamage, bool bBothHands = false);
 
 	/** 처형으로 죽는 중이면 그 사망 모션, 아니면 null. 사망 능력이 평소 사망 모션 대신 재생한다. */
 	UFUNCTION(BlueprintPure, Category = "Groggy")
@@ -130,6 +130,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
 	TObjectPtr<UAnimMontage> ExecutedDeathMontage;
 
+	/** 양손 무기에 처형당할 때의 한 벌. 둘 다 있어야 양손 무기로 처형할 수 있다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
+	TObjectPtr<UAnimMontage> BothHandsExecutedMontage;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
+	TObjectPtr<UAnimMontage> BothHandsExecutedDeathMontage;
+
 	UFUNCTION()
 	virtual void OnBodyCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
@@ -151,6 +158,8 @@ private:
 	float Groggy = 0.f;
 
 	bool bBeingExecuted = false;
+
+	bool bExecutedWithBothHands = false;
 
 public:
 	FORCEINLINE UEnemyCombatComponent* GetEnemyCombatComponent() const { return EnemyCombatComponent;}

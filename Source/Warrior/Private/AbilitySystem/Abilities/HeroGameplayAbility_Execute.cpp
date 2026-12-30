@@ -3,6 +3,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
 #include "WarriorGameplayTags.h"
 
@@ -25,39 +26,42 @@ UHeroGameplayAbility_Execute::UHeroGameplayAbility_Execute()
 void UHeroGameplayAbility_Execute::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
 	AWarriorEnemyCharacter* Enemy = TriggerEventData ? Cast<AWarriorEnemyCharacter>(const_cast<AActor*>(TriggerEventData->Target.Get())) : nullptr;
-	if (!Enemy || !Enemy->CanBeExecuted() || !CommitAbility(Handle, ActorInfo, ActivationInfo))
+	AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
+	const bool bBothHands = Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon();
+	if (!Enemy || !Enemy->CanBeExecuted(bBothHands) || !CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}
 
-	AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
+	const AWarriorHeroWeapon* DrawnWeapon = GetHeroCombatComponentFromActorInfo()->GetHeroCurrentEquippedWeapon();
+	const FWarriorHeroWeaponData WeaponData = DrawnWeapon ? DrawnWeapon->HeroWeaponData : FWarriorHeroWeaponData();
 	FVector ToEnemy = (Enemy->GetActorLocation() - Hero->GetActorLocation()).GetSafeNormal2D();
 	if (ToEnemy.IsNearlyZero())
 	{
 		ToEnemy = Hero->GetActorForwardVector();
 	}
 	Hero->SetActorRotation(ToEnemy.Rotation());
-	FVector EnemySpot = Hero->GetActorLocation() + ToEnemy * PairDistance;
+	FVector EnemySpot = Hero->GetActorLocation() + ToEnemy * (WeaponData.ExecutePairDistance > 0.f ? WeaponData.ExecutePairDistance : PairDistance);
 	EnemySpot.Z = Enemy->GetActorLocation().Z;
 	Enemy->SetActorLocationAndRotation(EnemySpot, (-ToEnemy).Rotation(), true);
 
-	Enemy->ReceiveExecution([this, Enemy]()
+	Enemy->ReceiveExecution([this, Enemy, DrawnWeapon]()
 	{
 		if (!DamageEffectClass)
 		{
 			return;
 		}
-		const AWarriorHeroWeapon* Weapon = GetHeroCombatComponentFromActorInfo()->GetHeroCurrentEquippedWeapon();
-		NativeApplyEffectSpecHandleToTarget(Enemy, MakeHeroDamageEffectSpecHandle(DamageEffectClass, (Weapon ? Weapon->ItemBaseDamage : 0.f) * DamageScale, FGameplayTag(), 0));
-	});
+		NativeApplyEffectSpecHandleToTarget(Enemy, MakeHeroDamageEffectSpecHandle(DamageEffectClass, (DrawnWeapon ? DrawnWeapon->ItemBaseDamage : 0.f) * DamageScale, FGameplayTag(), 0));
+	}, bBothHands);
 
-	if (!ExecuteMontage)
+	UAnimMontage* Montage = WeaponData.ExecuteMontage ? WeaponData.ExecuteMontage.Get() : ExecuteMontage.Get();
+	if (!Montage)
 	{
 		OnMontageEnded();
 		return;
 	}
-	UAbilityTask_PlayMontageAndWait* Task = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, ExecuteMontage);
+	UAbilityTask_PlayMontageAndWait* Task = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, Montage);
 	Task->OnCompleted.AddDynamic(this, &ThisClass::OnMontageEnded);
 	Task->OnBlendOut.AddDynamic(this, &ThisClass::OnMontageEnded);
 	Task->OnInterrupted.AddDynamic(this, &ThisClass::OnMontageEnded);
