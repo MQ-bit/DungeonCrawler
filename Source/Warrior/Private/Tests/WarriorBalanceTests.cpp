@@ -7,6 +7,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Engine/CurveTable.h"
 #include "Items/WarriorItemDefinition.h"
+#include "Items/Weapons/WarriorHeroWeapon.h"
 
 namespace
 {
@@ -112,12 +113,12 @@ bool FWarriorBalanceGreatswordDpsTest::RunTest(const FString& Parameters)
 }
 
 /**
- * 창 두 자루의 약공격 초당 피해를 기본 도끼와 견준다(창 설계 7절).
- * 짧은 창은 방패를 그대로 쓰므로 도끼와 같은 폭, 긴 창은 방패를 못 쓰므로 대검과 같은 폭이다.
+ * 무기군의 약공격 초당 피해를 기본 도끼와 견준다(무기군 설계 4절).
+ * 방패와 함께 0.9~1.1배, 방패 없이 1.0~1.2배, 방패를 못 드는 대형 무기 1.1~1.25배다.
  */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceSpearDpsTest, "DungeonCrawler.Balance.SpearLightDpsVsAxe",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceWeaponFamilyDpsTest, "DungeonCrawler.Balance.WeaponFamilyLightDpsVsAxe",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FWarriorBalanceSpearDpsTest::RunTest(const FString& Parameters)
+bool FWarriorBalanceWeaponFamilyDpsTest::RunTest(const FString& Parameters)
 {
 	const UWarriorItemDefinition* Axe = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Axe_Starter.DA_Item_Axe_Starter"));
 	const float AxeSeconds = LightComboSeconds(*this, TEXT("Axe"));
@@ -127,18 +128,29 @@ bool FWarriorBalanceSpearDpsTest::RunTest(const FString& Parameters)
 	}
 	const float AxeDps = Axe->WeaponBaseDamage * 4.f / AxeSeconds;
 
-	struct FCase { const TCHAR* Item; const TCHAR* Montages; int32 Hits; float Min; float Max; };
-	for (const FCase& Case : { FCase{TEXT("DA_Item_Spear_Short"), TEXT("SpearShort"), 2, 0.9f, 1.1f}, FCase{TEXT("DA_Item_Spear_Long"), TEXT("SpearLong"), 3, 1.1f, 1.25f} })
+	enum class EGrip { Shielded, Unshielded, Great };
+	struct FCase { const TCHAR* Item; const TCHAR* Montages; int32 Hits; EGrip Grip; };
+	const FCase Cases[] = {
+		{ TEXT("DA_Item_Spear_Short"), TEXT("SpearShort"), 2, EGrip::Shielded },
+		{ TEXT("DA_Item_Spear_Short"), TEXT("SpearLong"), 3, EGrip::Unshielded },
+		{ TEXT("DA_Item_Spear_Long"), TEXT("SpearLong"), 3, EGrip::Great },
+	};
+	for (const FCase& Case : Cases)
 	{
-		const UWarriorItemDefinition* Spear = LoadObject<UWarriorItemDefinition>(nullptr, *FString::Printf(TEXT("/Game/Items/Definitions/%s.%s"), Case.Item, Case.Item));
+		const UWarriorItemDefinition* Weapon = LoadObject<UWarriorItemDefinition>(nullptr, *FString::Printf(TEXT("/Game/Items/Definitions/%s.%s"), Case.Item, Case.Item));
 		const float Seconds = LightComboSeconds(*this, Case.Montages, Case.Hits);
-		if (!TestNotNull(Case.Item, Spear) || Seconds <= 0.f)
+		if (!TestNotNull(Case.Item, Weapon) || Seconds <= 0.f)
 		{
 			continue;
 		}
-		const float Ratio = Spear->WeaponBaseDamage * Case.Hits / Seconds / AxeDps;
-		TestTrue(FString::Printf(TEXT("%s light DPS is %.3fx axe (damage %.0f x %d in %.2fs)"), Case.Item, Ratio, Spear->WeaponBaseDamage, Case.Hits, Seconds),
-			Ratio >= Case.Min && Ratio <= Case.Max);
+		const AWarriorHeroWeapon* Defaults = Weapon->WeaponClass.LoadSynchronous()->GetDefaultObject<AWarriorHeroWeapon>();
+		const float Scale = Case.Grip == EGrip::Unshielded ? Defaults->UnshieldedWeaponData.DamageScale : Defaults->HeroWeaponData.DamageScale;
+		const float Damage = Weapon->WeaponBaseDamage * Scale;
+		const float Ratio = Damage * Case.Hits / Seconds / AxeDps;
+		const float Min = Case.Grip == EGrip::Shielded ? 0.9f : Case.Grip == EGrip::Unshielded ? 1.f : 1.1f;
+		const float Max = Case.Grip == EGrip::Shielded ? 1.1f : Case.Grip == EGrip::Unshielded ? 1.2f : 1.25f;
+		TestTrue(FString::Printf(TEXT("%s (%s) light DPS is %.3fx axe (damage %.1f x %d in %.2fs)"), Case.Item, Case.Montages, Ratio, Damage, Case.Hits, Seconds),
+			Ratio >= Min && Ratio <= Max);
 	}
 	return true;
 }
