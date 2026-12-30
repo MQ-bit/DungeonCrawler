@@ -31,7 +31,7 @@ public:
 
 	bool IsHoldingBothHandsWeapon() const;
 
-	/** 방패, 양손 무기, 방패 없이 쥐는 법이 따로 있는 무기 중 하나를 끼었으면 true. 거짓인 동안 주인공에게 Player.Status.NoGuard가 붙어 막기 능력이 켜지지 않는다. */
+	/** 방패나 양손 무기를 끼었으면 true. 거짓인 동안 주인공에게 Player.Status.NoGuard가 붙어 막기 능력이 켜지지 않는다. */
 	bool CanGuard() const;
 
 	/** 모두 입힌 뒤 현재 체력을 최대 체력으로 채운다. 입히지 못한 아이템을 돌려준다. */
