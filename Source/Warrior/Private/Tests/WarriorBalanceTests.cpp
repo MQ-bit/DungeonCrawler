@@ -25,10 +25,10 @@ namespace
 	}
 
 	// 다음 타는 앞 몽타주가 풀리기 시작할 때 나가므로, 한 타에 드는 시간은 길이 ÷ 재생 배율 − 블렌드 아웃이다
-	float LightComboSeconds(FAutomationTestBase& Test, const TCHAR* WeaponName)
+	float LightComboSeconds(FAutomationTestBase& Test, const TCHAR* WeaponName, int32 Hits = 4)
 	{
 		float Seconds = 0.f;
-		for (int32 Index = 1; Index <= 4; ++Index)
+		for (int32 Index = 1; Index <= Hits; ++Index)
 		{
 			const FString Name = FString::Printf(TEXT("AM_Hero_%s_LightAttack_%d"), WeaponName, Index);
 			const UAnimMontage* Montage = LoadObject<UAnimMontage>(nullptr, *FString::Printf(TEXT("/Game/PlayerCharacter/Montages/LightAttacks/%s.%s"), *Name, *Name));
@@ -108,6 +108,38 @@ bool FWarriorBalanceGreatswordDpsTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("Greatsword light DPS is %.3fx axe (damage %.0f vs %.0f, combo %.2fs vs %.2fs)"), Ratio, Greatsword->WeaponBaseDamage,
 				 Axe->WeaponBaseDamage, GreatswordSeconds, AxeSeconds),
 		Ratio >= 1.1f && Ratio <= 1.25f);
+	return true;
+}
+
+/**
+ * 창 두 자루의 약공격 초당 피해를 기본 도끼와 견준다(창 설계 7절).
+ * 짧은 창은 방패를 그대로 쓰므로 도끼와 같은 폭, 긴 창은 방패를 못 쓰므로 대검과 같은 폭이다.
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceSpearDpsTest, "DungeonCrawler.Balance.SpearLightDpsVsAxe",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBalanceSpearDpsTest::RunTest(const FString& Parameters)
+{
+	const UWarriorItemDefinition* Axe = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Axe_Starter.DA_Item_Axe_Starter"));
+	const float AxeSeconds = LightComboSeconds(*this, TEXT("Axe"));
+	if (!TestNotNull(TEXT("DA_Item_Axe_Starter"), Axe) || AxeSeconds <= 0.f || Axe->WeaponBaseDamage <= 0.f)
+	{
+		return true;
+	}
+	const float AxeDps = Axe->WeaponBaseDamage * 4.f / AxeSeconds;
+
+	struct FCase { const TCHAR* Item; const TCHAR* Montages; int32 Hits; float Min; float Max; };
+	for (const FCase& Case : { FCase{TEXT("DA_Item_Spear_Short"), TEXT("SpearShort"), 2, 0.9f, 1.1f}, FCase{TEXT("DA_Item_Spear_Long"), TEXT("SpearLong"), 3, 1.1f, 1.25f} })
+	{
+		const UWarriorItemDefinition* Spear = LoadObject<UWarriorItemDefinition>(nullptr, *FString::Printf(TEXT("/Game/Items/Definitions/%s.%s"), Case.Item, Case.Item));
+		const float Seconds = LightComboSeconds(*this, Case.Montages, Case.Hits);
+		if (!TestNotNull(Case.Item, Spear) || Seconds <= 0.f)
+		{
+			continue;
+		}
+		const float Ratio = Spear->WeaponBaseDamage * Case.Hits / Seconds / AxeDps;
+		TestTrue(FString::Printf(TEXT("%s light DPS is %.3fx axe (damage %.0f x %d in %.2fs)"), Case.Item, Ratio, Spear->WeaponBaseDamage, Case.Hits, Seconds),
+			Ratio >= Case.Min && Ratio <= Case.Max);
+	}
 	return true;
 }
 
