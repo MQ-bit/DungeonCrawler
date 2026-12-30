@@ -36,4 +36,19 @@ public:
 
 	/** 공격과 무기 특수 능력의 AssetTags. 공격 속도와 장비 교체 금지가 같은 묶음을 쓴다. */
 	static const FGameplayTagContainer& GetAttackAbilityTags();
+
+	/** 재생 중인 공격이 다음 공격으로 넘어갈 수 있는 지점에 왔다. 조금 먼저 누른 공격 입력이 있으면 바로 잇는다. */
+	void OpenComboLink();
+
+	bool IsAttacking() const { return FindActiveAttack() != nullptr; }
+
+	/** 넘어갈 수 있는 지점보다 이만큼 먼저 뗀 공격까지 받아 둔다(초) */
+	static constexpr float ComboInputBufferSeconds = 0.4f;
+
+private:
+	const FGameplayAbilitySpec* FindActiveAttack() const;
+
+	bool bComboLinkOpen = false;
+	FGameplayTag BufferedAttackInput;
+	double BufferedAttackTime = 0.0;
 };

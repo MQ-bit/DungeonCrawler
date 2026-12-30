@@ -41,6 +41,12 @@ UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) co
 	return Weapon && Weapon->HeroWeaponData.GuardMontage ? Weapon->HeroWeaponData.GuardMontage.Get() : Fallback;
 }
 
+UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback) const
+{
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	return Weapon && Weapon->HeroWeaponData.RollMontage ? Weapon->HeroWeaponData.RollMontage.Get() : Fallback;
+}
+
 bool UHeroCombatComponent::UsesBothHandsExecution() const
 {
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();

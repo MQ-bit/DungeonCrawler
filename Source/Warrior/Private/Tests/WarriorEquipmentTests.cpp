@@ -5,6 +5,7 @@
 #include "Tests/WarriorTestRig.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "AbilitySystem/GE_HeroEquipment.h"
+#include "AnimNotifies/WarriorAnimNotifies.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemRolling.h"
@@ -15,6 +16,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "Materials/MaterialInterface.h"
+#include "Engine/LatentActionManager.h"
 #include "TimerManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -441,13 +443,30 @@ bool FWarriorEquipmentShieldOnBackTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("holstered: on the back bone"), Shield->GetAttachSocketName(), Back);
 	TestTrue(TEXT("holstered: back offset over the item transform"), Shield->GetRelativeLocation().Equals((Item * Rig.Hero->ShieldBackOffset).GetLocation(), 0.01f));
 
+	const auto FinishMove = [&Rig]()
+	{
+		FLatentActionManager& Latent = Rig.World->GetLatentActionManager();
+		Latent.BeginFrame();
+		Latent.ProcessLatentActions(nullptr, 1.f);
+	};
+	FinishMove();
+	const FVector BackLocation = Shield->GetComponentLocation();
 	Rig.Hero->SetShieldOnBack(false);
+	TestTrue(TEXT("drawn: starts from the back instead of jumping"), Shield->GetComponentLocation().Equals(BackLocation, 0.1f));
+	FinishMove();
 	TestEqual(TEXT("drawn: on the arm"), Shield->GetAttachSocketName(), FName(TEXT("MagicShieldSocket")));
 	TestTrue(TEXT("drawn: item transform"), Shield->GetRelativeLocation().Equals(Item.GetLocation(), 0.01f));
 	TestEqual(TEXT("drawn: item scale kept"), Shield->GetRelativeScale3D(), Item.GetScale3D());
 
 	Rig.Hero->SetShieldOnBack(true);
 	TestEqual(TEXT("holstered again"), Shield->GetAttachSocketName(), Back);
+
+	// 무기를 쥐기 전에 꺼내기가 끊기면 방패도 등으로 돌아간다
+	UAnimNotifyState_ShieldPlacement* Placement = NewObject<UAnimNotifyState_ShieldPlacement>();
+	Placement->NotifyBegin(Rig.Hero->GetMesh(), nullptr, 1.f, FAnimNotifyEventReference());
+	TestEqual(TEXT("drawing: the shield goes first"), Shield->GetAttachSocketName(), FName(TEXT("MagicShieldSocket")));
+	Placement->NotifyEnd(Rig.Hero->GetMesh(), nullptr, FAnimNotifyEventReference());
+	TestEqual(TEXT("cut short: back with the weapon"), Shield->GetAttachSocketName(), Back);
 	return true;
 }
 

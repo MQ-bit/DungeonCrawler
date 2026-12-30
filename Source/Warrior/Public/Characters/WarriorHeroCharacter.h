@@ -172,7 +172,7 @@ private:
 
 	FTransform ShieldItemTransform;
 	bool bShieldOnBack = true;
-	void ApplyShieldPlacement();
+	void ApplyShieldPlacement(float MoveSeconds);
 
 #pragma endregion
 

@@ -98,6 +98,10 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float GuardCostScale = 1.5f;
 
+	/** 이 무기를 들고 구르는 동작. 비어 있으면 구르기 능력의 기본 몽타주를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> RollMontage;
+
 	/** 이 무기의 처형 동작. 비어 있으면 처형 능력의 기본 몽타주를 쓴다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimMontage> ExecuteMontage;

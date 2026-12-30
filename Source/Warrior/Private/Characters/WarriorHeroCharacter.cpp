@@ -35,6 +35,7 @@
 #include "TimerManager.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -349,7 +350,7 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 void AWarriorHeroCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	ApplyShieldPlacement();
+	ApplyShieldPlacement(0.f);
 	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
 	{
 		AnimInstance->OnMontageStarted.AddUniqueDynamic(this, &ThisClass::OnMontageStartedLimitLunge);
@@ -370,11 +371,7 @@ void AWarriorHeroCharacter::OnMontageStartedLimitLunge(UAnimMontage* Montage)
 {
 	const AWarriorHeroWeapon* Weapon = HeroCombatComponent->GetHeroCurrentEquippedWeapon();
 	const float StopDistance = Weapon ? Weapon->HeroWeaponData.AttackStopDistance : 0.f;
-	const bool bAttacking = StopDistance > 0.f && Montage && WarriorAbilitySystemComponent->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
-	{
-		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack);
-	});
-	if (!bAttacking)
+	if (StopDistance <= 0.f || !Montage || !WarriorAbilitySystemComponent->IsAttacking())
 	{
 		return;
 	}
@@ -418,20 +415,37 @@ void AWarriorHeroCharacter::AttachWeaponToHand(AActor* Weapon)
 
 void AWarriorHeroCharacter::SetShieldOnBack(bool bOnBack)
 {
+	// 몽타주가 방패를 먼저 옮긴 뒤 무기 이벤트가 같은 값으로 다시 부른다
+	if (bShieldOnBack == bOnBack)
+	{
+		return;
+	}
+	constexpr float MoveSeconds = 0.2f;
 	bShieldOnBack = bOnBack;
-	ApplyShieldPlacement();
+	ApplyShieldPlacement(MoveSeconds);
 }
 
 void AWarriorHeroCharacter::SetShieldItemTransform(const FTransform& InItemTransform)
 {
 	ShieldItemTransform = InItemTransform;
-	ApplyShieldPlacement();
+	ApplyShieldPlacement(0.f);
 }
 
-void AWarriorHeroCharacter::ApplyShieldPlacement()
+void AWarriorHeroCharacter::ApplyShieldPlacement(float MoveSeconds)
 {
+	const FTransform Previous = ShieldMesh->GetComponentTransform();
+	const FTransform Target = bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform;
 	ShieldMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, bShieldOnBack ? ShieldBackBone : FName(TEXT("MagicShieldSocket")));
-	ShieldMesh->SetRelativeTransform(bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform);
+	ShieldMesh->SetRelativeTransform(Target);
+	if (MoveSeconds > 0.f)
+	{
+		ShieldMesh->SetWorldLocationAndRotation(Previous.GetLocation(), Previous.GetRotation());
+	}
+
+	// 옮기는 도중에 방패를 갈아 끼우면 옛 방패의 자리로 가지 않게, 바로 놓을 때도 목표를 새로 준다
+	FLatentActionInfo Move;
+	Move.CallbackTarget = ShieldMesh;
+	UKismetSystemLibrary::MoveComponentTo(ShieldMesh, Target.GetLocation(), Target.Rotator(), true, true, MoveSeconds, true, EMoveComponentAction::Move, Move);
 }
 
 void AWarriorHeroCharacter::Input_Move(const FInputActionValue& InputActionValue)

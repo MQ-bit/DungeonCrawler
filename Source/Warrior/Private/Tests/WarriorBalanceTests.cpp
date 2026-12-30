@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "AbilitySystem/WarriorDamageMath.h"
+#include "AnimNotifies/WarriorAnimNotifies.h"
 #include "Animation/AnimMontage.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Engine/CurveTable.h"
@@ -25,7 +26,7 @@ namespace
 		return FMath::Abs(Actual - Expected) <= Expected * 0.1f;
 	}
 
-	// 다음 타는 앞 몽타주가 풀리기 시작할 때 나가므로, 한 타에 드는 시간은 길이 ÷ 재생 배율 − 블렌드 아웃이다
+	// 콤보 이음 지점이 있으면 거기서 다음 타가 나간다. 없으면(마지막 타) 몽타주가 풀리기 시작할 때다.
 	float LightComboSeconds(FAutomationTestBase& Test, const TCHAR* WeaponName, int32 Hits = 4)
 	{
 		float Seconds = 0.f;
@@ -37,9 +38,22 @@ namespace
 			{
 				return 0.f;
 			}
-			Seconds += Montage->GetPlayLength() / Montage->RateScale - Montage->BlendOut.GetBlendTime();
+			const FAnimNotifyEvent* Link = Montage->Notifies.FindByPredicate([](const FAnimNotifyEvent& Event)
+			{
+				return Event.Notify && Event.Notify->IsA<UAnimNotify_ComboLink>();
+			});
+			Seconds += Link ? Link->GetTriggerTime() / Montage->RateScale : Montage->GetPlayLength() / Montage->RateScale - Montage->BlendOut.GetBlendTime();
 		}
 		return Seconds;
+	}
+
+	// 적의 체력을 맞춰 둔 기준. 2026-12-30까지의 기본 도끼는 피해 34로 네 타에 5.85초가 걸렸다.
+	constexpr float BaselineAxeDps = 34.f * 4.f / 5.85f;
+
+	float LightDamage(const UWarriorItemDefinition* Weapon, bool bUnshielded = false)
+	{
+		const AWarriorHeroWeapon* Defaults = Weapon->WeaponClass.LoadSynchronous()->GetDefaultObject<AWarriorHeroWeapon>();
+		return Weapon->WeaponBaseDamage * (bUnshielded ? Defaults->UnshieldedWeaponData : Defaults->HeroWeaponData).DamageScale;
 	}
 }
 
@@ -91,23 +105,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceGreatswordDpsTest, "DungeonCrawl
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBalanceGreatswordDpsTest::RunTest(const FString& Parameters)
 {
-	const UWarriorItemDefinition* Axe = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Axe_Starter.DA_Item_Axe_Starter"));
 	const UWarriorItemDefinition* Greatsword = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Greatsword.DA_Item_Greatsword"));
-	if (!TestNotNull(TEXT("DA_Item_Axe_Starter"), Axe) || !TestNotNull(TEXT("DA_Item_Greatsword"), Greatsword))
+	const float Seconds = LightComboSeconds(*this, TEXT("Greatsword"));
+	if (!TestNotNull(TEXT("DA_Item_Greatsword"), Greatsword) || Seconds <= 0.f)
 	{
 		return true;
 	}
 
-	const float AxeSeconds = LightComboSeconds(*this, TEXT("Axe"));
-	const float GreatswordSeconds = LightComboSeconds(*this, TEXT("Greatsword"));
-	if (AxeSeconds <= 0.f || GreatswordSeconds <= 0.f || Axe->WeaponBaseDamage <= 0.f)
-	{
-		return true;
-	}
-
-	const float Ratio = (Greatsword->WeaponBaseDamage / GreatswordSeconds) / (Axe->WeaponBaseDamage / AxeSeconds);
-	TestTrue(FString::Printf(TEXT("Greatsword light DPS is %.3fx axe (damage %.0f vs %.0f, combo %.2fs vs %.2fs)"), Ratio, Greatsword->WeaponBaseDamage,
-				 Axe->WeaponBaseDamage, GreatswordSeconds, AxeSeconds),
+	const float Ratio = LightDamage(Greatsword) * 4.f / Seconds / BaselineAxeDps;
+	TestTrue(FString::Printf(TEXT("Greatsword light DPS is %.3fx axe (damage %.1f x 4 in %.2fs)"), Ratio, LightDamage(Greatsword), Seconds),
 		Ratio >= 1.1f && Ratio <= 1.25f);
 	return true;
 }
@@ -120,14 +126,6 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceWeaponFamilyDpsTest, "DungeonCra
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBalanceWeaponFamilyDpsTest::RunTest(const FString& Parameters)
 {
-	const UWarriorItemDefinition* Axe = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Axe_Starter.DA_Item_Axe_Starter"));
-	const float AxeSeconds = LightComboSeconds(*this, TEXT("Axe"));
-	if (!TestNotNull(TEXT("DA_Item_Axe_Starter"), Axe) || AxeSeconds <= 0.f || Axe->WeaponBaseDamage <= 0.f)
-	{
-		return true;
-	}
-	const float AxeDps = Axe->WeaponBaseDamage * 4.f / AxeSeconds;
-
 	enum class EGrip { Shielded, Unshielded, Great };
 	struct FCase { const TCHAR* Item; const TCHAR* Montages; int32 Hits; EGrip Grip; };
 	const FCase Cases[] = {
@@ -148,10 +146,8 @@ bool FWarriorBalanceWeaponFamilyDpsTest::RunTest(const FString& Parameters)
 		{
 			continue;
 		}
-		const AWarriorHeroWeapon* Defaults = Weapon->WeaponClass.LoadSynchronous()->GetDefaultObject<AWarriorHeroWeapon>();
-		const float Scale = Case.Grip == EGrip::Unshielded ? Defaults->UnshieldedWeaponData.DamageScale : Defaults->HeroWeaponData.DamageScale;
-		const float Damage = Weapon->WeaponBaseDamage * Scale;
-		const float Ratio = Damage * Case.Hits / Seconds / AxeDps;
+		const float Damage = LightDamage(Weapon, Case.Grip == EGrip::Unshielded);
+		const float Ratio = Damage * Case.Hits / Seconds / BaselineAxeDps;
 		const float Min = Case.Grip == EGrip::Shielded ? 0.9f : Case.Grip == EGrip::Unshielded ? 1.f : 1.1f;
 		const float Max = Case.Grip == EGrip::Shielded ? 1.1f : Case.Grip == EGrip::Unshielded ? 1.2f : 1.25f;
 		TestTrue(FString::Printf(TEXT("%s (%s) light DPS is %.3fx axe (damage %.1f x %d in %.2fs)"), Case.Item, Case.Montages, Ratio, Damage, Case.Hits, Seconds),

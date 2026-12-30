@@ -23,13 +23,47 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 			}
 			else
 			{
+				const FGameplayAbilitySpec* ActiveAttack = AbilitySpec.Ability->GetAssetTags().HasAny(GetAttackAbilityTags()) ? FindActiveAttack() : nullptr;
+				if (ActiveAttack && !bComboLinkOpen)
+				{
+					BufferedAttackInput = InInputTag;
+					// 강공격 입력은 누르고 있는 동안 한 번만 오므로, 뗄 때까지는 잊지 않는다
+					BufferedAttackTime = TNumericLimits<double>::Max();
+					return;
+				}
+				if (ActiveAttack)
+				{
+					CancelAbilityHandle(ActiveAttack->Handle);
+				}
 				TryActivateAbility(AbilitySpec.Handle);
 			}
 	}
 }
 
+void UWarriorAbilitySystemComponent::OpenComboLink()
+{
+	bComboLinkOpen = true;
+	if (BufferedAttackInput.IsValid() && GetWorld()->TimeSince(BufferedAttackTime) <= ComboInputBufferSeconds)
+	{
+		OnAbilityInputPressed(BufferedAttackInput);
+	}
+}
+
+const FGameplayAbilitySpec* UWarriorAbilitySystemComponent::FindActiveAttack() const
+{
+	return GetActivatableAbilities().FindByPredicate([](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(GetAttackAbilityTags());
+	});
+}
+
 void UWarriorAbilitySystemComponent::OnAbilityInputReleased(const FGameplayTag& InInputTag)
 {
+	if (InInputTag.IsValid() && InInputTag == BufferedAttackInput)
+	{
+		BufferedAttackTime = GetWorld()->GetTimeSeconds();
+	}
+
 	if (!InInputTag.IsValid() || !InInputTag.MatchesTag(WarriorGameplayTags::InputTag_MustBeHeld))
 	{
 		return;
@@ -124,6 +158,11 @@ bool UWarriorAbilitySystemComponent::TryActivateAbilityByTag(FGameplayTag Abilit
 }
 float UWarriorAbilitySystemComponent::PlayMontage(UGameplayAbility* AnimatingAbility, FGameplayAbilityActivationInfo ActivationInfo, UAnimMontage* Montage, float InPlayRate, FName StartSectionName, float StartTimeSeconds)
 {
+	if (AnimatingAbility && AnimatingAbility->GetAssetTags().HasAny(GetAttackAbilityTags()))
+	{
+		bComboLinkOpen = false;
+		BufferedAttackInput = FGameplayTag();
+	}
 	const float PlayRate = AnimatingAbility ? GetAttackMontagePlayRate(AnimatingAbility->GetAssetTags(), InPlayRate) : InPlayRate;
 	return Super::PlayMontage(AnimatingAbility, ActivationInfo, Montage, PlayRate, StartSectionName, StartTimeSeconds);
 }
