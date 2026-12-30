@@ -57,6 +57,8 @@ public:
 	FORCEINLINE UStaticMeshComponent* GetScabbardMesh() const { return ScabbardMesh; }
 
 protected:
+	virtual bool WantsTick() const override { return bAttachBlending || Super::WantsTick(); }
+
 	/** 칼집. 메시를 넣은 무기만 보이고, 무기를 넣은 자세 기준으로 칼날을 감싸게 배치한다. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons")
 	TObjectPtr<UStaticMeshComponent> ScabbardMesh;

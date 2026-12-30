@@ -21,7 +21,12 @@ public:
 	AWarriorWeaponBase();
 	FOnTargetInteractedDelegate OnWeaponHitTarget;
 	FOnTargetInteractedDelegate OnWeaponPulledFromTarget;
+
+	void SetHitDetectionEnabled(bool bEnable);
+
+	virtual void Tick(float DeltaSeconds) override;
 protected:
+	virtual bool WantsTick() const;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapons")
 	UStaticMeshComponent* WeaponMesh;
@@ -36,5 +41,10 @@ protected:
 	virtual void OnCollisionBoxEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
 public:
 	FORCEINLINE UBoxComponent* GetWeaponCollisionBox() const { return WeaponCollisionBox; }
+
+private:
+	void SweepSwing(const FTransform& From, const FTransform& To);
+
+	TOptional<FTransform> LastBoxTransform;
 
 };

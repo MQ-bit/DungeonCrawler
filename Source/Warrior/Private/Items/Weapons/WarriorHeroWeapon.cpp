@@ -10,9 +10,6 @@ AWarriorHeroWeapon::AWarriorHeroWeapon()
 	ScabbardMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ScabbardMesh"));
 	ScabbardMesh->SetupAttachment(GetRootComponent());
 	ScabbardMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	PrimaryActorTick.bCanEverTick = true;
-	PrimaryActorTick.bStartWithTickEnabled = false;
 }
 
 bool AWarriorHeroWeapon::HasUnshieldedGrip() const
@@ -94,6 +91,6 @@ void AWarriorHeroWeapon::Tick(float DeltaSeconds)
 	if (Alpha >= 1.f)
 	{
 		bAttachBlending = false;
-		SetActorTickEnabled(false);
+		SetActorTickEnabled(WantsTick());
 	}
 }
