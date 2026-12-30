@@ -9,7 +9,10 @@
 #include "AbilitySystemGlobals.h"
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/BoxComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
 #include "WarriorGameplayTags.h"
 
@@ -82,6 +85,23 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack_Heavy);
 	});
 	StartHitStop(bHeavy ? HeavyHitStopSeconds : LightHitStopSeconds);
+}
+
+void UHeroCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)
+{
+	const AWarriorHeroCharacter* Hero = GetOwningPawn<AWarriorHeroCharacter>();
+	UBoxComponent* Box = Hero->GetShieldCollisionBox();
+	const UStaticMesh* Shield = Hero->GetShieldMesh()->GetStaticMesh();
+	if (bShouldEnable && Shield && ToggleDamageType == EToggleDamageType::LeftHand)
+	{
+		const FBoxSphereBounds Bounds = Shield->GetBounds();
+		Box->SetRelativeLocation(Bounds.Origin);
+		Box->SetBoxExtent(Bounds.BoxExtent);
+		Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		return;
+	}
+	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	OverlappedActors.Empty();
 }
 
 void UHeroCombatComponent::StartHitStop(float RealSeconds)

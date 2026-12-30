@@ -50,6 +50,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Warrior|HitStop")
 	float HitStopTimeDilation = 0.1f;
 
+protected:
+	/** LeftHand는 왼손에 든 방패다. 방패가 없으면 켜지지 않는다. */
+	virtual void ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType) override;
+
 private:
 	FTSTicker::FDelegateHandle HitStopHandle;
 };
