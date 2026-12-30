@@ -101,4 +101,12 @@ struct FWarriorHeroWeaponData
 	/** ExecuteMontage의 짝 모션이 만들어진 두 캐릭터 사이 거리. 0이면 처형 능력의 PairDistance를 쓴다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float ExecutePairDistance = 0.f;
+
+	/** 처형 때 적을 주인공의 오른쪽으로 옮기는 거리. 찌르는 칼이 몸 가운데를 지나게 맞춘다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	float ExecutePairSideOffset = 0.f;
+
+	/** 공격의 전진이 앞에 있는 적과 이 거리를 남기고 멈춘다. 0이면 몽타주대로 나아간다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float AttackStopDistance = 0.f;
 };

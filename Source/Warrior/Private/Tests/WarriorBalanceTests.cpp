@@ -4,6 +4,7 @@
 
 #include "AbilitySystem/WarriorDamageMath.h"
 #include "Animation/AnimMontage.h"
+#include "Characters/WarriorHeroCharacter.h"
 #include "Engine/CurveTable.h"
 #include "Items/WarriorItemDefinition.h"
 
@@ -107,6 +108,23 @@ bool FWarriorBalanceGreatswordDpsTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("Greatsword light DPS is %.3fx axe (damage %.0f vs %.0f, combo %.2fs vs %.2fs)"), Ratio, Greatsword->WeaponBaseDamage,
 				 Axe->WeaponBaseDamage, GreatswordSeconds, AxeSeconds),
 		Ratio >= 1.1f && Ratio <= 1.25f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceGreatswordReachTest, "DungeonCrawler.Balance.GreatswordLungeReach",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBalanceGreatswordReachTest::RunTest(const FString& Parameters)
+{
+	// 약공격 첫 타는 40cm쯤 나갔다가 돌아온다. 끝 위치로 재면 멈춤 거리가 듣지 않는다.
+	const UAnimMontage* Light = LoadObject<UAnimMontage>(nullptr, TEXT("/Game/PlayerCharacter/Montages/LightAttacks/AM_Hero_Greatsword_LightAttack_1.AM_Hero_Greatsword_LightAttack_1"));
+	if (!TestNotNull(TEXT("AM_Hero_Greatsword_LightAttack_1"), Light))
+	{
+		return true;
+	}
+	const float Net = Light->ExtractRootMotionFromTrackRange(0.f, Light->GetPlayLength(), FAnimExtractContext()).GetTranslation().Size2D();
+	const float Reach = AWarriorHeroCharacter::ComputeMontageReach(Light);
+	TestTrue(FString::Printf(TEXT("reach %.1f is the farthest point, past the end position %.1f"), Reach, Net), Reach > 30.f && Reach > Net + 10.f);
+	TestEqual(TEXT("no montage"), AWarriorHeroCharacter::ComputeMontageReach(nullptr), 0.f);
 	return true;
 }
 

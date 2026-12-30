@@ -28,6 +28,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemGlobals.h"
 #include "WarriorFunctionLibrary.h"
+#include "EngineUtils.h"
+#include "TimerManager.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
 #include "Animation/AnimInstance.h"
@@ -346,7 +348,56 @@ void AWarriorHeroCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	ApplyShieldPlacement();
+	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+	{
+		AnimInstance->OnMontageStarted.AddUniqueDynamic(this, &ThisClass::OnMontageStartedLimitLunge);
+	}
+}
 
+float AWarriorHeroCharacter::ComputeMontageReach(const UAnimMontage* Montage)
+{
+	float Reach = 0.f;
+	for (float Time = 0.1f; Montage && Time < Montage->GetPlayLength() + 0.1f; Time += 0.1f)
+	{
+		Reach = FMath::Max(Reach, Montage->ExtractRootMotionFromTrackRange(0.f, FMath::Min(Time, Montage->GetPlayLength()), FAnimExtractContext()).GetTranslation().Size2D());
+	}
+	return Reach;
+}
+
+void AWarriorHeroCharacter::OnMontageStartedLimitLunge(UAnimMontage* Montage)
+{
+	const AWarriorHeroWeapon* Weapon = HeroCombatComponent->GetHeroCurrentEquippedWeapon();
+	const float StopDistance = Weapon ? Weapon->HeroWeaponData.AttackStopDistance : 0.f;
+	const bool bAttacking = StopDistance > 0.f && Montage && WarriorAbilitySystemComponent->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack);
+	});
+	if (!bAttacking)
+	{
+		return;
+	}
+	// PlayMontageAndWait이 몽타주를 튼 직후 배율을 1로 덮어쓰므로 다음 틱에 넣는다. 공격이 끝나면 그 태스크가 1로 되돌린다.
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Montage, StopDistance]()
+	{
+		if (GetCurrentMontage() != Montage)
+		{
+			return;
+		}
+		const float Travel = ComputeMontageReach(Montage);
+		float Nearest = StopDistance + Travel;
+		for (TActorIterator<AWarriorEnemyCharacter> It(GetWorld()); It; ++It)
+		{
+			const FVector ToEnemy = It->GetActorLocation() - GetActorLocation();
+			// 정면 60도 안의 살아 있는 적만 본다
+			if (FVector::DotProduct(ToEnemy.GetSafeNormal2D(), GetActorForwardVector()) > 0.5f
+				&& !UWarriorFunctionLibrary::NativeDoesActorHaveTag(*It, WarriorGameplayTags::Shared_Status_Dead))
+			{
+				Nearest = FMath::Min(Nearest, ToEnemy.Size2D());
+			}
+		}
+		// 멀리 있는 적에게 닿으려고 전진을 늘리지는 않는다
+		SetAnimRootMotionTranslationScale(FMath::Min(1.f, AWarriorEnemyCharacter::ComputeMeleeLungeScale(Nearest, StopDistance, Travel)));
+	}));
 }
 
 void AWarriorHeroCharacter::AttachWeaponToHand(AActor* Weapon)

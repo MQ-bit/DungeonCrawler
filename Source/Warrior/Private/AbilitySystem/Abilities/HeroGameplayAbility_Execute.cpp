@@ -42,7 +42,8 @@ void UHeroGameplayAbility_Execute::ActivateAbility(const FGameplayAbilitySpecHan
 		ToEnemy = Hero->GetActorForwardVector();
 	}
 	Hero->SetActorRotation(ToEnemy.Rotation());
-	FVector EnemySpot = Hero->GetActorLocation() + ToEnemy * (WeaponData.ExecutePairDistance > 0.f ? WeaponData.ExecutePairDistance : PairDistance);
+	FVector EnemySpot = Hero->GetActorLocation() + ToEnemy * (WeaponData.ExecutePairDistance > 0.f ? WeaponData.ExecutePairDistance : PairDistance)
+		+ FVector::CrossProduct(FVector::UpVector, ToEnemy) * WeaponData.ExecutePairSideOffset;
 	EnemySpot.Z = Enemy->GetActorLocation().Z;
 	Enemy->SetActorLocationAndRotation(EnemySpot, (-ToEnemy).Rotation(), true);
 

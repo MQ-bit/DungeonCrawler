@@ -44,6 +44,9 @@ class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 
 public:
 	AWarriorHeroCharacter();
+
+	/** 몽타주의 루트 모션이 시작점에서 가장 멀리 나가는 수평 거리. 나갔다가 돌아오는 휘두름은 끝 위치만으로는 알 수 없다. */
+	static float ComputeMontageReach(const UAnimMontage* Montage);
 	//~ Begin IPawnCombatInterface Interface.
 	virtual UPawnCombatComponent* GetPawnCombatComponent() const override;
 	//~ End IPawnCombatInterface Interface
@@ -135,6 +138,9 @@ private:
 	TObjectPtr<UAnimMontage> ParryMontage;
 
 	void PlayBlockReaction(UAnimMontage* Montage) const;
+
+	UFUNCTION()
+	void OnMontageStartedLimitLunge(UAnimMontage* Montage);
 
 #pragma region Components
 
