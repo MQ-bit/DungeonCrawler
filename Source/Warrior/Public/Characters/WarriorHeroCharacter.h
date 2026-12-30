@@ -8,6 +8,7 @@
 #include "WarriorTypes/WarriorEnumTypes.h"
 #include "WarriorHeroCharacter.generated.h"
 
+class UBoxComponent;
 class USpringArmComponent;
 class UCameraComponent;
 class UDataAsset_InputConfig;
@@ -48,6 +49,7 @@ public:
 	TArray<USkeletalMeshComponent*> GetArmorPartComponents(FGameplayTag SlotTag) const;
 
 	FORCEINLINE UStaticMeshComponent* GetShieldMesh() const { return ShieldMesh; }
+	FORCEINLINE UBoxComponent* GetShieldCollisionBox() const { return ShieldCollisionBox; }
 
 	/** 타겟 락처럼 걷기 속도 기준을 바꾸는 쪽이 부른다. 장비의 이동 속도 배율은 그 위에 곱해진다. */
 	void SetWalkSpeedBase(float NewBase);
@@ -160,6 +162,13 @@ private:
 	/** 입은 방패 아이템의 메시. 비어 있으면 아무것도 그리지 않는다. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (AllowPrivateAccess = "true"))
 	UStaticMeshComponent* ShieldMesh;
+
+	/** 방패로 치는 공격의 판정. 크기는 판정을 켤 때 입은 방패 메시에 맞춘다. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
+	UBoxComponent* ShieldCollisionBox;
+
+	UFUNCTION()
+	void OnShieldCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 	FTransform ShieldItemTransform;
 	bool bShieldOnBack = true;

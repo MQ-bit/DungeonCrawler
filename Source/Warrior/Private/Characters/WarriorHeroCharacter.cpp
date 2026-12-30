@@ -3,6 +3,7 @@
 
 #include "Characters/WarriorHeroCharacter.h"
 #include "Characters/WarriorEnemyCharacter.h"
+#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -93,6 +94,20 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	ShieldMesh->SetupAttachment(GetMesh(), ShieldBackBone);
 	ShieldMesh->SetRelativeTransform(ShieldBackOffset);
 	ShieldMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	ShieldCollisionBox = CreateDefaultSubobject<UBoxComponent>(TEXT("ShieldCollisionBox"));
+	ShieldCollisionBox->SetupAttachment(ShieldMesh);
+	ShieldCollisionBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	ShieldCollisionBox->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::OnShieldCollisionBoxBeginOverlap);
+}
+
+void AWarriorHeroCharacter::OnShieldCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	APawn* HitPawn = Cast<APawn>(OtherActor);
+	if (HitPawn && UWarriorFunctionLibrary::IsTargetPawnHostile(this, HitPawn))
+	{
+		HeroCombatComponent->OnHitTargetActor(HitPawn);
+	}
 }
 
 

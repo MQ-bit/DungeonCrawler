@@ -131,6 +131,8 @@ bool FWarriorBalanceWeaponFamilyDpsTest::RunTest(const FString& Parameters)
 	enum class EGrip { Shielded, Unshielded, Great };
 	struct FCase { const TCHAR* Item; const TCHAR* Montages; int32 Hits; EGrip Grip; };
 	const FCase Cases[] = {
+		{ TEXT("DA_Item_Sword"), TEXT("Sword"), 3, EGrip::Shielded },
+		{ TEXT("DA_Item_Sword"), TEXT("SwordUnshielded"), 4, EGrip::Unshielded },
 		{ TEXT("DA_Item_Spear_Short"), TEXT("SpearShort"), 2, EGrip::Shielded },
 		{ TEXT("DA_Item_Spear_Short"), TEXT("SpearUnshielded"), 3, EGrip::Unshielded },
 		{ TEXT("DA_Item_Spear_Long"), TEXT("SpearLong"), 3, EGrip::Great },

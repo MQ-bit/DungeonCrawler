@@ -6,7 +6,9 @@
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimNotifies/AnimNotifyState_DisableRootMotion.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/Combat/EnemyCombatComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Controllers/WarriorAIController.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -56,6 +58,47 @@ bool FWarriorEnemyFastSwingTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the sweep between frames hits"), Hits, 1);
 	Enemy->Tick(0.016f);
 	TestEqual(TEXT("one hit per swing"), Hits, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorShieldStrikeTest, "DungeonCrawler.Combat.ShieldStrikeHitsWithTheShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorShieldStrikeTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWarriorTestEnemyCharacter* Enemy = Rig.World->SpawnActor<AWarriorTestEnemyCharacter>(FVector(400.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+	Enemy->Controller = Rig.World->SpawnActor<AWarriorAIController>();
+	AAIController* HeroController = Rig.World->SpawnActor<AAIController>();
+	HeroController->SetGenericTeamId(FGenericTeamId(0));
+	Rig.Hero->Controller = HeroController;
+	Rig.Hero->GetAbilitySystemComponent()->InitAbilityActorInfo(Rig.Hero, Rig.Hero);
+
+	int32 Hits = 0;
+	Rig.Hero->GetAbilitySystemComponent()->GenericGameplayEventCallbacks.FindOrAdd(WarriorGameplayTags::Shared_Event_MeleeHit).AddLambda([&Hits](const FGameplayEventData*) { ++Hits; });
+
+	UBoxComponent* Box = Rig.Hero->GetShieldCollisionBox();
+	// 시험 월드의 배우는 플레이를 시작하지 않아 엔진이 겹침을 계산하지 않으므로 닿은 것을 직접 알린다
+	const auto Touch = [&]() { Box->OnComponentBeginOverlap.Broadcast(Box, Enemy, Enemy->GetCapsuleComponent(), 0, false, FHitResult()); };
+	const auto Toggle = [&](bool bEnable) { Rig.Combat()->ToggleWeaponCollision(bEnable, EToggleDamageType::LeftHand); };
+
+	Toggle(true);
+	TestFalse(TEXT("no shield worn: nothing to hit with"), Box->IsQueryCollisionEnabled());
+
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	Rig.Hero->GetShieldMesh()->SetStaticMesh(Mesh);
+	Toggle(true);
+	TestTrue(TEXT("on during the swing"), Box->IsQueryCollisionEnabled());
+	TestEqual(TEXT("as big as the worn shield"), Box->GetUnscaledBoxExtent(), FVector(Mesh->GetBounds().BoxExtent));
+	Touch();
+	Touch();
+	TestEqual(TEXT("one hit per swing"), Hits, 1);
+	Toggle(false);
+	TestFalse(TEXT("off after the swing"), Box->IsQueryCollisionEnabled());
+	Toggle(true);
+	Touch();
+	TestEqual(TEXT("the next swing hits again"), Hits, 2);
 	return true;
 }
 
