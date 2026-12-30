@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Animation/AnimMontage.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -135,6 +136,21 @@ bool FWarriorWeaponGuardParryTest::RunTest(const FString& Parameters)
 	Rig.StartBlock(0.1f);
 	TestTrue(TEXT("parried"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Parried);
 	TestEqual(TEXT("parry costs no stamina"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorGuardMontageTest, "DungeonCrawler.Block.GuardMontageComesFromWeapon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorGuardMontageTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	UAnimMontage* ShieldGuard = NewObject<UAnimMontage>();
+	UAnimMontage* WeaponGuard = NewObject<UAnimMontage>();
+	TestTrue(TEXT("no weapon drawn: fallback"), Rig.Combat()->GetGuardMontageOr(ShieldGuard) == ShieldGuard);
+	Rig.DrawWeapon();
+	TestTrue(TEXT("weapon without a guard montage: fallback"), Rig.Combat()->GetGuardMontageOr(ShieldGuard) == ShieldGuard);
+	Rig.CarriedWeapon()->HeroWeaponData.GuardMontage = WeaponGuard;
+	TestTrue(TEXT("weapon's guard montage wins"), Rig.Combat()->GetGuardMontageOr(ShieldGuard) == WeaponGuard);
 	return true;
 }
 

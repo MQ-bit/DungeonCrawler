@@ -3,6 +3,7 @@
 
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
+#include "Animation/AnimMontage.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
@@ -26,6 +27,12 @@ float UHeroCombatComponent::GetHeroCurrentEquippWeaponDamageAtLevel(float InLeve
 	// 데미지는 무기 아이템이 정한다. InLevel은 블루프린트가 이 시그니처로 부르고 있어서 남겨 둔다.
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
 	return Weapon ? Weapon->ItemBaseDamage : 0.f;
+}
+
+UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) const
+{
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	return Weapon && Weapon->HeroWeaponData.GuardMontage ? Weapon->HeroWeaponData.GuardMontage.Get() : Fallback;
 }
 
 void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)

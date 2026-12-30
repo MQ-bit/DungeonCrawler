@@ -148,7 +148,7 @@
 **Interfaces:**
 - Produces: `float FWarriorHeroWeaponData::LightHitGroggy = 20.f`, `float FWarriorHeroWeaponData::HeavyHitGroggy = 40.f` (`EditDefaultsOnly, BlueprintReadOnly`). 적립 코드는 공격자가 든 무기의 값을 읽고, 무기가 없으면 20·40을 쓴다.
 
-- [ ] Step 1: 무기 데이터에 그로기 두 값을 더하고 `WarriorAttributeSet.cpp`의 상수 대신 읽게 한다. 자동 테스트 `DungeonCrawler.Groggy.WeaponSetsGroggyPerHit`: 값이 30·60인 시험용 무기로 약공격 1대 → 그로기 30, 강공격 1대 → 60.
+- [x] Step 1: 무기 데이터에 그로기 두 값을 더하고 `WarriorAttributeSet.cpp`의 상수 대신 읽게 한다. 자동 테스트 `DungeonCrawler.Groggy.WeaponSetsGroggyPerHit`: 값이 30·60인 시험용 무기로 약공격 1대 → 그로기 30, 강공격 1대 → 60.
 - [ ] Step 2: 후보 클립 9개를 들여와 한 화면에 차례로 재생하는 GIF를 찍고, 약공격 4타의 순서와 강공격 2개를 사용자에게 확인받는다(노션 체크 항목). 확인 전에는 다음 단계의 클립 이름을 확정하지 않는다.
 - [ ] Step 3: 몽타주 6개를 만든다. 슬롯과 콤보 창 노티파이, 무기 판정을 켜고 끄는 노티파이는 `AM_Hero_Sword_LightAttack_1`과 같은 종류를 쓰고, 판정 구간은 측정표(`2h_base_clip_survey.csv`)의 휘두르는 시점을 시작점으로 잡아 에디터에서 칼날이 지나가는 구간에 맞춘다.
 - [ ] Step 4: 두 능력의 몽타주 목록을 바꾸고 `BP_HeroGreatsword`의 `DefaultWeaponAbilities`에 넣는다. `LightHitGroggy` = 30, `HeavyHitGroggy` = 60.
@@ -168,12 +168,14 @@
 - Produces: `FWarriorHeroWeaponData`에 `TObjectPtr<UAnimMontage> GuardMontage`, `GuardHitMontage`, `ParryMontage`, `float GuardCostScale = 1.5f`
 - Consumes: `UHeroEquipmentComponent::FindEquippedItem(Item_Slot_Shield)`, `UHeroCombatComponent::GetHeroCurrentEquippedWeapon()`
 
-- [ ] Step 1: 무기 데이터에 네 칸을 더한다. `ReceiveBlockedAttack`의 비용: 방패를 끼었으면 지금 식 그대로, 아니면 `max(MinBlockStaminaCost, StaminaDamage × 든 무기의 GuardCostScale)`. 반응 동작: 든 무기의 `ParryMontage`·`GuardHitMontage`가 있으면 그것, 없으면 주인공의 기본값. 가드 브레이크는 무기와 무관하게 지금의 피격 반응을 그대로 쓴다(`Block_Hit_3`은 쓰지 않는다).
-- [ ] Step 2: 자동 테스트. `DungeonCrawler.Block.WeaponGuardCostsMore`: 방패 없이 양손 시험 무기로 막기 피해 30을 막으면 스태미나가 45 준다. `DungeonCrawler.Block.ShieldGuardCostUnchanged`: 방패를 끼면 30(기존 `BlockCostsStamina`와 같은 값). `DungeonCrawler.Block.WeaponGuardParries`: 양손 무기로도 0.25초 안이면 `Parried`이고 스태미나가 줄지 않는다.
-- [ ] Step 3: 몽타주 3개. `AM_Hero_Greatsword_Block`은 `AM_Hero_StandingBlock_Idle`과 같은 슬롯과 구간 구성(올리기 → 유지 반복 → 내리기), 반응 두 개는 `AM_Hero_BlockHit`·`AM_Hero_Parry`와 같은 슬롯. 반응 길이는 한손 때처럼 동작의 정점 직후에 풀리게 자른다.
-- [ ] Step 4: `GA_Hero_Block`이 재생할 몽타주를 든 무기의 `GuardMontage`에서 읽고, 비어 있으면 지금 몽타주를 쓰게 한다. 비동기 노드가 있는 이벤트이므로 고친 뒤 종료 배선을 PIE로 확인한다.
-- [ ] Step 5: `BP_HeroGreatsword`에 세 몽타주와 `GuardCostScale` = 1.5를 넣는다.
-- [ ] Step 6: Verify(PIE): 대검으로 타락한 기사의 공격을 막으면 대검 막기 자세에서 막힘 반응이 나오고 막기가 풀리지 않는다(반응 중에도 `Player.Status.Blocking` 유지). 스태미나가 45 준다. 0.25초 안에 누르면 패링 동작이 나오고 기사가 경직되며 그로기가 50 찬다. 스태미나가 0이면 가드 브레이크. 도끼+방패의 막기는 전과 같다. GIF 3개(막기, 막힘, 패링).
+- [x] Step 1: 무기 데이터에 네 칸을 더한다. `ReceiveBlockedAttack`의 비용: 방패를 끼었으면 지금 식 그대로, 아니면 `max(MinBlockStaminaCost, StaminaDamage × 든 무기의 GuardCostScale)`. 반응 동작: 든 무기의 `ParryMontage`·`GuardHitMontage`가 있으면 그것, 없으면 주인공의 기본값. 가드 브레이크는 무기와 무관하게 지금의 피격 반응을 그대로 쓴다(`Block_Hit_3`은 쓰지 않는다).
+- [x] Step 2: 자동 테스트. `DungeonCrawler.Block.WeaponGuardCostsMore`: 방패 없이 양손 시험 무기로 막기 피해 30을 막으면 스태미나가 45 준다. `DungeonCrawler.Block.ShieldGuardCostUnchanged`: 방패를 끼면 30(기존 `BlockCostsStamina`와 같은 값). `DungeonCrawler.Block.WeaponGuardParries`: 양손 무기로도 0.25초 안이면 `Parried`이고 스태미나가 줄지 않는다.
+- [x] Step 3: 몽타주 3개. `AM_Hero_Greatsword_Block`은 `AM_Hero_StandingBlock_Idle`과 같은 구성(상체 슬롯에서 유지 자세 한 구간을 반복. 기존 몽타주에 올리기·내리기 구간은 없고 블렌드로 오르내린다), 반응 두 개는 `AM_Hero_BlockHit`·`AM_Hero_Parry`와 같은 슬롯. 반응 길이는 한손 때처럼 동작의 정점 직후에 풀리게 자른다.
+- [x] Step 4: `GA_Hero_Block`이 재생할 몽타주를 `UHeroCombatComponent::GetGuardMontageOr(Fallback)`로 고른다(든 무기의 `GuardMontage`, 비어 있으면 지금 몽타주). 비동기 노드가 있는 이벤트이므로 고친 뒤 종료 배선을 PIE로 확인한다.
+- [x] Step 5: `BP_HeroGreatsword`에 세 몽타주와 `GuardCostScale` = 1.5를 넣는다.
+- [x] Step 6: Verify(PIE): 대검으로 타락한 기사의 공격을 막으면 대검 막기 자세에서 막힘 반응이 나오고 막기가 풀리지 않는다(반응 중에도 `Player.Status.Blocking` 유지). 스태미나가 45 준다. 0.25초 안에 누르면 패링 동작이 나오고 기사가 경직되며 그로기가 50 찬다. 스태미나가 0이면 가드 브레이크. 도끼+방패의 막기는 전과 같다. GIF 3개(막기, 막힘, 패링).
+
+확인한 값(2026-12-30, PIE): 대검 막기는 `AM_Hero_Greatsword_Block`, 도끼+방패는 전과 같은 `AM_Hero_StandingBlock_Idle`. 타락한 기사의 공격(막기 피해 30)을 막으면 스태미나 100 → 55, 체력 그대로, 막힘 반응 뒤에도 막기 유지. 0.25초 안이면 패링 동작이 나오고 기사가 경직되며 스태미나는 줄지 않는다. 대검을 넣은 채로는 우클릭해도 막기가 켜지지 않는다. 몽타주는 `/Game/PlayerCharacter/Montages/` 바로 아래에 있다.
 
 ### Task 6: 양손 처형
 

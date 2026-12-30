@@ -25,6 +25,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Warrior|Combat")
 	float GetHeroCurrentEquippWeaponDamageAtLevel(float InLevel) const;
 
+	/** 든 무기에 막는 자세가 지정돼 있으면 그것, 아니면 Fallback. 막기 능력이 재생할 몽타주를 고를 때 쓴다. */
+	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
+	UAnimMontage* GetGuardMontageOr(UAnimMontage* Fallback) const;
+
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
 };
