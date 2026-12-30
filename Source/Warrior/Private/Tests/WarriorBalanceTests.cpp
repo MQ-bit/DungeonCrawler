@@ -3,7 +3,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "AbilitySystem/WarriorDamageMath.h"
+#include "Animation/AnimMontage.h"
 #include "Engine/CurveTable.h"
+#include "Items/WarriorItemDefinition.h"
 
 namespace
 {
@@ -19,6 +21,23 @@ namespace
 	bool WithinTenPercent(float Actual, float Expected)
 	{
 		return FMath::Abs(Actual - Expected) <= Expected * 0.1f;
+	}
+
+	// 다음 타는 앞 몽타주가 풀리기 시작할 때 나가므로, 한 타에 드는 시간은 길이 ÷ 재생 배율 − 블렌드 아웃이다
+	float LightComboSeconds(FAutomationTestBase& Test, const TCHAR* WeaponName)
+	{
+		float Seconds = 0.f;
+		for (int32 Index = 1; Index <= 4; ++Index)
+		{
+			const FString Name = FString::Printf(TEXT("AM_Hero_%s_LightAttack_%d"), WeaponName, Index);
+			const UAnimMontage* Montage = LoadObject<UAnimMontage>(nullptr, *FString::Printf(TEXT("/Game/PlayerCharacter/Montages/LightAttacks/%s.%s"), *Name, *Name));
+			if (!Test.TestNotNull(*Name, Montage))
+			{
+				return 0.f;
+			}
+			Seconds += Montage->GetPlayLength() / Montage->RateScale - Montage->BlendOut.GetBlendTime();
+		}
+		return Seconds;
 	}
 }
 
@@ -59,6 +78,35 @@ bool FWarriorBalanceNormalDamageTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(FString::Printf(TEXT("%s: %.2f vs baseline %.2f"), Case.Name, Case.Actual, Case.Baseline), WithinTenPercent(Case.Actual, Case.Baseline));
 	}
+	return true;
+}
+
+/**
+ * 대검 약공격 4타 한 바퀴의 초당 피해가 기본 도끼의 1.1~1.25배인지 확인한다(대검 설계 9절).
+ * 대검은 방패 돌진과 방패 막기를 못 쓰는 만큼만 더 세야 한다.
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceGreatswordDpsTest, "DungeonCrawler.Balance.GreatswordLightDpsVsAxe",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBalanceGreatswordDpsTest::RunTest(const FString& Parameters)
+{
+	const UWarriorItemDefinition* Axe = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Axe_Starter.DA_Item_Axe_Starter"));
+	const UWarriorItemDefinition* Greatsword = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Greatsword.DA_Item_Greatsword"));
+	if (!TestNotNull(TEXT("DA_Item_Axe_Starter"), Axe) || !TestNotNull(TEXT("DA_Item_Greatsword"), Greatsword))
+	{
+		return true;
+	}
+
+	const float AxeSeconds = LightComboSeconds(*this, TEXT("Axe"));
+	const float GreatswordSeconds = LightComboSeconds(*this, TEXT("Greatsword"));
+	if (AxeSeconds <= 0.f || GreatswordSeconds <= 0.f || Axe->WeaponBaseDamage <= 0.f)
+	{
+		return true;
+	}
+
+	const float Ratio = (Greatsword->WeaponBaseDamage / GreatswordSeconds) / (Axe->WeaponBaseDamage / AxeSeconds);
+	TestTrue(FString::Printf(TEXT("Greatsword light DPS is %.3fx axe (damage %.0f vs %.0f, combo %.2fs vs %.2fs)"), Ratio, Greatsword->WeaponBaseDamage,
+				 Axe->WeaponBaseDamage, GreatswordSeconds, AxeSeconds),
+		Ratio >= 1.1f && Ratio <= 1.25f);
 	return true;
 }
 
