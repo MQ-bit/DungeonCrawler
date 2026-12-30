@@ -71,6 +71,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Appearance", meta = (Categories = "Item.Slot"))
 	TMap<FGameplayTag, FWarriorArmorPartList> DefaultArmorParts;
 
+	/** 장갑을 낀 채 몸통이 비었을 때 보일 부위. 기본 튜닉은 소매가 장갑보다 굵어서 장갑이 소매를 뚫는다. 비면 DefaultArmorParts를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Appearance")
+	FWarriorArmorPartList DefaultChestPartsWithGloves;
+
 	UPROPERTY()
 	TMap<FGameplayTag, FWarriorItemInstance> EquippedItems;
 

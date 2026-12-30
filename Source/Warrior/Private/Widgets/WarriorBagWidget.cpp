@@ -98,7 +98,7 @@ void UWarriorBagWidget::NativeOnInitialized()
 		Column->AddChildToVerticalBox(WarriorUI::MakeHeader(Tree, Title));
 		USizeBox* ContentBox = Tree.ConstructWidget<USizeBox>();
 		ContentBox->SetWidthOverride(Width);
-		ContentBox->SetHeightOverride(424.f);
+		ContentBox->SetHeightOverride(520.f);
 		ContentBox->SetContent(Content);
 		Column->AddChildToVerticalBox(ContentBox)->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
 		Columns->AddChildToHorizontalBox(Column)->SetPadding(FMargin(LeftPadding, 0.f, 0.f, 0.f));
@@ -189,6 +189,7 @@ void UWarriorBagWidget::Rebuild()
 	};
 	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Head);
 	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Chest);
+	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Hands);
 	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Legs);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Weapon);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Shield);

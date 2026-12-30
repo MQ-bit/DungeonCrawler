@@ -59,6 +59,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item")
 	FTransform GroundTransform;
 
+	/** 바닥에 놓였을 때 ArmorParts 대신 그릴 메시. 장갑은 원래 메시의 두 짝이 팔 폭만큼 벌어져 있어 따로 둔다. 부위가 하나인 아이템에만 쓰고, 비면 ArmorParts를 그린다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item")
+	TSoftObjectPtr<USkeletalMesh> GroundMesh;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item", meta = (Categories = "Item.Slot"))
 	FGameplayTag SlotTag;
 
@@ -82,7 +86,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TSoftObjectPtr<UStaticMesh> WeaponMesh;
 
-	/** 주인공의 그 부위 메시 컴포넌트 순서대로 대응한다(몸통: 갑옷, 건틀릿 / 다리: 바지, 장화). */
+	/** 주인공의 그 부위 메시 컴포넌트 순서대로 대응한다(몸통: 갑옷 / 팔: 건틀릿 / 다리: 바지, 장화). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Armor")
 	TArray<FWarriorArmorPart> ArmorParts;
 

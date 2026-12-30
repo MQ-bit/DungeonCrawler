@@ -58,7 +58,7 @@ public:
 	virtual UHeroUIComponent* GetHeroUIComponent() const override;
 	//~ End IPawnUIInterface Interface
 
-	/** 머리는 투구, 몸통은 갑옷과 건틀릿, 다리는 바지와 장화. 다른 부위는 빈 배열 */
+	/** 머리는 투구, 몸통은 갑옷, 팔은 건틀릿, 다리는 바지와 장화. 다른 부위는 빈 배열 */
 	TArray<USkeletalMeshComponent*> GetArmorPartComponents(FGameplayTag SlotTag) const;
 
 	FORCEINLINE UStaticMeshComponent* GetShieldMesh() const { return ShieldMesh; }

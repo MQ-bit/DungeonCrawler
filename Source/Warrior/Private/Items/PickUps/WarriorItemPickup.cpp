@@ -89,7 +89,11 @@ void AWarriorItemPickup::SetItem(const FWarriorItemInstance& InItem)
 	{
 		for (const FWarriorArmorPart& Part : Definition->ArmorParts)
 		{
-			USkeletalMesh* PartMesh = Part.Mesh.LoadSynchronous();
+			USkeletalMesh* PartMesh = Definition->GroundMesh.LoadSynchronous();
+			if (!PartMesh)
+			{
+				PartMesh = Part.Mesh.LoadSynchronous();
+			}
 			if (!PartMesh)
 			{
 				continue;

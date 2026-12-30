@@ -34,7 +34,7 @@ void UWarriorStashWidget::NativeOnInitialized()
 
 	Loadout->AddChildToVerticalBox(WarriorUI::MakeHeader(Tree, INVTEXT("가져갈 장비")));
 	for (const FGameplayTag& SlotTag : { WarriorGameplayTags::Item_Slot_Head.GetTag(), WarriorGameplayTags::Item_Slot_Chest.GetTag(),
-		WarriorGameplayTags::Item_Slot_Legs.GetTag(), WarriorGameplayTags::Item_Slot_Shield.GetTag(), WarriorGameplayTags::Item_Slot_Weapon.GetTag() })
+		WarriorGameplayTags::Item_Slot_Hands.GetTag(), WarriorGameplayTags::Item_Slot_Legs.GetTag(), WarriorGameplayTags::Item_Slot_Shield.GetTag(), WarriorGameplayTags::Item_Slot_Weapon.GetTag() })
 	{
 		const int32 RowIndex = Rows.Num();
 		FSlotRow& Row = Rows.AddDefaulted_GetRef();

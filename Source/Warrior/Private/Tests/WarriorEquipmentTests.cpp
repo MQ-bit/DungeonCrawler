@@ -25,7 +25,7 @@ namespace
 	// Content/Items/Definitions의 테스트용 정의: 투구(Head, Warrior, MaxHealth 20, DefensePower 5), 로브(Chest, Mage, MaxHealth 10)
 	const TCHAR* HelmName = TEXT("DA_Item_Helm_Test");
 	const TCHAR* RobeName = TEXT("DA_Item_Robe_MageOnly");
-	// 테스트 투구와 다리의 ArmorParts가 가리키는 엔진 메시. 서드파티 메시 없이도 돈다.
+	// 테스트 투구, 장갑, 다리의 ArmorParts가 가리키는 엔진 메시. 서드파티 메시 없이도 돈다.
 	const TCHAR* ArmorTestMeshPath = TEXT("/Engine/EngineMeshes/SkeletalCube.SkeletalCube");
 	// 테스트 방패(DA_Item_Shield_Test)의 ShieldMesh가 가리키는 엔진 메시
 	const TCHAR* ShieldTestMeshPath = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
@@ -279,6 +279,60 @@ bool FWarriorEquipmentArmorPartsClearUnusedTest::RunTest(const FString& Paramete
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentHandsSeparateFromChestTest, "DungeonCrawler.Equipment.HandsSeparateFromChest",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentHandsSeparateFromChestTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	const TArray<USkeletalMeshComponent*> ChestParts = Rig.Hero->GetArmorPartComponents(WarriorGameplayTags::Item_Slot_Chest);
+	const TArray<USkeletalMeshComponent*> HandParts = Rig.Hero->GetArmorPartComponents(WarriorGameplayTags::Item_Slot_Hands);
+	if (!TestEqual(TEXT("one chest part"), ChestParts.Num(), 1) || !TestEqual(TEXT("one hand part"), HandParts.Num(), 1))
+	{
+		return false;
+	}
+	USkeletalMesh* TestMesh = LoadObject<USkeletalMesh>(nullptr, ArmorTestMeshPath);
+
+	TestTrue(TEXT("gloves equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Hands_Test"))));
+	TestTrue(TEXT("gloves shown"), HandParts[0]->GetSkeletalMeshAsset() == TestMesh);
+	TestNull(TEXT("chest untouched"), ChestParts[0]->GetSkeletalMeshAsset());
+
+	TestTrue(TEXT("chest equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Chest_Padded"))));
+	TestTrue(TEXT("chest unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Chest));
+	TestNotNull(TEXT("gloves still worn"), Rig.Equipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Hands));
+	TestTrue(TEXT("gloves still shown"), HandParts[0]->GetSkeletalMeshAsset() == TestMesh);
+
+	TestTrue(TEXT("gloves unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Hands));
+	TestNull(TEXT("back to the default, none in a bare hero"), HandParts[0]->GetSkeletalMeshAsset());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentGlovesSwapEmptyChestTest, "DungeonCrawler.Equipment.GlovesSwapEmptyChest",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentGlovesSwapEmptyChestTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	USkeletalMesh* GlovedMesh = LoadObject<USkeletalMesh>(nullptr, ArmorTestMeshPath);
+	FStructProperty* GlovedProperty = FindFProperty<FStructProperty>(UHeroEquipmentComponent::StaticClass(), TEXT("DefaultChestPartsWithGloves"));
+	if (!TestNotNull(TEXT("gloved chest property"), GlovedProperty))
+	{
+		return false;
+	}
+	GlovedProperty->ContainerPtrToValuePtr<FWarriorArmorPartList>(Rig.Equipment())->Parts.AddDefaulted_GetRef().Mesh = GlovedMesh;
+	const USkeletalMeshComponent* Chest = Rig.Hero->GetArmorPartComponents(WarriorGameplayTags::Item_Slot_Chest)[0];
+
+	TestTrue(TEXT("gloves equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Hands_Test"))));
+	TestTrue(TEXT("empty chest swaps for gloves"), Chest->GetSkeletalMeshAsset() == GlovedMesh);
+
+	TestTrue(TEXT("chest equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Chest_Padded"))));
+	TestFalse(TEXT("worn chest wins over the gloved default"), Chest->GetSkeletalMeshAsset() == GlovedMesh);
+	TestTrue(TEXT("chest unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Chest));
+	TestTrue(TEXT("gloved default again"), Chest->GetSkeletalMeshAsset() == GlovedMesh);
+
+	TestTrue(TEXT("gloves unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Hands));
+	TestNull(TEXT("plain default without gloves"), Chest->GetSkeletalMeshAsset());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentHitFlashTest, "DungeonCrawler.Equipment.HitReactFlashesArmorParts",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorEquipmentHitFlashTest::RunTest(const FString& Parameters)
@@ -293,7 +347,8 @@ bool FWarriorEquipmentHitFlashTest::RunTest(const FString& Parameters)
 	FlashProperty->SetObjectPropertyValue_InContainer(Rig.Hero, Flash);
 
 	TArray<USkeletalMeshComponent*> Parts;
-	for (const FGameplayTag& SlotTag : { FGameplayTag(WarriorGameplayTags::Item_Slot_Head), FGameplayTag(WarriorGameplayTags::Item_Slot_Chest), FGameplayTag(WarriorGameplayTags::Item_Slot_Legs) })
+	for (const FGameplayTag& SlotTag : { FGameplayTag(WarriorGameplayTags::Item_Slot_Head), FGameplayTag(WarriorGameplayTags::Item_Slot_Chest),
+		FGameplayTag(WarriorGameplayTags::Item_Slot_Hands), FGameplayTag(WarriorGameplayTags::Item_Slot_Legs) })
 	{
 		Parts.Append(Rig.Hero->GetArmorPartComponents(SlotTag));
 	}
