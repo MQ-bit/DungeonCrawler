@@ -37,7 +37,7 @@ FGameplayEffectSpecHandle UWarriorEnemyGameplayAbility::MakeEnemyDamageEffectSpe
 
 	EffectSpecHandle.Data->SetSetByCallerMagnitude(
 		WarriorGameplayTags::Shared_SetByCaller_BaseDamage,
-		InDamageScalableFloat.GetValueAtLevel(GetAbilityLevel())
+		InDamageScalableFloat.GetValueAtLevel(GetAbilityLevel()) * GetEnemyCharacterFromActorInfo()->GetSwingDamageShare()
 	);
 
 	return EffectSpecHandle;

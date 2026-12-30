@@ -90,6 +90,20 @@ bool FWarriorBlockParryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockParryGroggyTest, "DungeonCrawler.Block.TwoParriesMakeAttackerGroggy",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockParryGroggyTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	const UAbilitySystemComponent* EnemyASC = Rig.Enemy->GetAbilitySystemComponent();
+	Rig.StartBlock(0.1f);
+	Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f);
+	TestFalse(TEXT("one parry is not enough"), EnemyASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
+	Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f);
+	TestTrue(TEXT("second parry fills the gauge"), EnemyASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockGuardBreakTest, "DungeonCrawler.Block.EmptyStaminaBreaksGuard",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBlockGuardBreakTest::RunTest(const FString& Parameters)

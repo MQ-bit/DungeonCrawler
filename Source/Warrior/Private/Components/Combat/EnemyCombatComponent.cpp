@@ -10,7 +10,7 @@
 
 void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 {
-	if (OverlappedActors.Contains(HitActor))
+	if (OverlappedActors.Contains(HitActor) || UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitActor, WarriorGameplayTags::Shared_Status_Invincible))
 	{
 		return;
 	}
@@ -39,7 +39,7 @@ void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 		if (Hero && bIsPlayerBlocking)
 		{
 			const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(GetOwningPawn());
-			Hero->ReceiveBlockedAttack(GetOwningPawn(), Enemy ? Enemy->GetBlockStaminaDamage() : 20.f);
+			Hero->ReceiveBlockedAttack(GetOwningPawn(), Enemy ? Enemy->GetBlockStaminaDamage() * Enemy->GetSwingDamageShare() : 20.f);
 		}
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 			HitActor,
@@ -85,5 +85,9 @@ void UEnemyCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, E
 	if (!bShouldEnable)
 	{
 		OverlappedActors.Empty();
+	}
+	else
+	{
+		OwningEnemyCharacter->SetActorTickEnabled(true);
 	}
 }

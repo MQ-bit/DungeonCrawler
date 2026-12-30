@@ -29,6 +29,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Potion")
 	TSubclassOf<UGameplayEffect> PotionEffect;
 
+	/** 마시는 동안 재생한다. 능력이 끝나거나 끊기면 같이 멈춘다. 무기를 든 손으로 마시는 동작이라 그동안 꺼낸 무기는 숨긴다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Potion")
+	TObjectPtr<UAnimMontage> DrinkMontage;
+
 	/** 다 마셨을 때 낼 소리 */
 	UPROPERTY(EditDefaultsOnly, Category = "Potion")
 	TObjectPtr<USoundBase> DrinkSound;
@@ -41,4 +45,6 @@ private:
 	void OnHitWhileDrinking(FGameplayEventData Payload);
 
 	bool bHoldingPotion = false;
+
+	TWeakObjectPtr<AActor> HiddenWeapon;
 };

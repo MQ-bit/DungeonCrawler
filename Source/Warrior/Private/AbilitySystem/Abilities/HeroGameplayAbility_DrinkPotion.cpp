@@ -1,9 +1,12 @@
 #include "AbilitySystem/Abilities/HeroGameplayAbility_DrinkPotion.h"
 #include "AbilitySystemComponent.h"
+#include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/Combat/HeroCombatComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Items/Weapons/WarriorWeaponBase.h"
 #include "Kismet/GameplayStatics.h"
 #include "WarriorGameplayTags.h"
 
@@ -39,6 +42,15 @@ void UHeroGameplayAbility_DrinkPotion::ActivateAbility(const FGameplayAbilitySpe
 		return;
 	}
 	bHoldingPotion = true;
+	if (DrinkMontage)
+	{
+		UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, DrinkMontage)->ReadyForActivation();
+		HiddenWeapon = GetHeroCombatComponentFromActorInfo()->GetCharacterCurrentEquippedWeapon();
+		if (HiddenWeapon.IsValid())
+		{
+			HiddenWeapon->SetActorHiddenInGame(true);
+		}
+	}
 	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, WarriorGameplayTags::Shared_Event_HitReact, nullptr, true);
 	WaitHit->EventReceived.AddDynamic(this, &ThisClass::OnHitWhileDrinking);
 	WaitHit->ReadyForActivation();
@@ -73,6 +85,11 @@ void UHeroGameplayAbility_DrinkPotion::EndAbility(const FGameplayAbilitySpecHand
 			Hero->GetHeroInventoryComponent()->AddPotion(PotionType);
 		}
 	}
+	if (HiddenWeapon.IsValid())
+	{
+		HiddenWeapon->SetActorHiddenInGame(false);
+	}
+	HiddenWeapon.Reset();
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 

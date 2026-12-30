@@ -4,6 +4,10 @@
 #include "Abilities/GameplayAbility.h"
 #include "AbilitySystem/GE_HeroPotions.h"
 #include "AbilitySystem/Abilities/HeroGameplayAbility_DrinkPotion.h"
+#include "AbilitySystem/Abilities/HeroGameplayAbility_Execute.h"
+#include "AbilitySystem/GEExecCalc/GEExecCalc_DamageTaken.h"
+#include "Animation/AnimMontage.h"
+#include "GameplayEffect.h"
 #include "WarriorGameplayTags.h"
 #include "WarriorTestAbilities.generated.h"
 
@@ -46,5 +50,46 @@ public:
 	{
 		PotionType = EWarriorPotionType::Mana;
 		PotionEffect = UGE_PotionMana::StaticClass();
+	}
+};
+
+/** 자동 테스트 전용: 마시는 몽타주가 지정된 마나 포션 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestDrinkMotionAbility : public UWarriorTestDrinkManaAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestDrinkMotionAbility()
+	{
+		DrinkMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("DrinkMontage"));
+	}
+};
+
+/** 자동 테스트 전용: 피해 계산만 실행하는 즉시 효과 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestDamageEffect : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestDamageEffect()
+	{
+		FGameplayEffectExecutionDefinition Execution;
+		Execution.CalculationClass = UGEExecCalc_DamageTaken::StaticClass();
+		Executions.Add(Execution);
+	}
+};
+
+/** 자동 테스트 전용: 모션 없이 피해만 주는 처형 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestExecuteAbility : public UHeroGameplayAbility_Execute
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestExecuteAbility()
+	{
+		DamageEffectClass = UWarriorTestDamageEffect::StaticClass();
 	}
 };

@@ -111,4 +111,14 @@ bool FWarriorShieldChargeNeedsShieldTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorShieldChargeContactTest, "DungeonCrawler.Skill.ShieldChargeHitsAtContact",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorShieldChargeContactTest::RunTest(const FString& Parameters)
+{
+	TestFalse(TEXT("in range but the shield has not reached it: wait"), UHeroGameplayAbility_ShieldCharge::ShouldHitNow(200.f, 95.f, false));
+	TestTrue(TEXT("shield reached it: hit"), UHeroGameplayAbility_ShieldCharge::ShouldHitNow(90.f, 95.f, false));
+	TestTrue(TEXT("charge ended: hit what is left in range"), UHeroGameplayAbility_ShieldCharge::ShouldHitNow(200.f, 95.f, true));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
