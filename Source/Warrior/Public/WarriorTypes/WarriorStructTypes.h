@@ -71,4 +71,11 @@ struct FWarriorHeroWeaponData
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimMontage> UnequipMontage;
+
+	/** 이 무기의 약공격·강공격 한 대가 적에게 쌓는 그로기. 적의 GroggyMax는 100이다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float LightHitGroggy = 20.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float HeavyHitGroggy = 40.f;
 };

@@ -94,6 +94,35 @@ bool FWarriorGroggyHeavyHitsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponGroggyTest, "DungeonCrawler.Groggy.WeaponSetsGroggyPerHit",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponGroggyTest::RunTest(const FString& Parameters)
+{
+	// 게이지는 100이다. 기본값(20, 40)이면 약공격 5대, 강공격 3대가 든다.
+	{
+		const FGroggyRig Rig;
+		Rig.ArmForExecution();
+		Rig.CarriedWeapon()->HeroWeaponData.LightHitGroggy = 30.f;
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
+		}
+		TestFalse(TEXT("light 30: three hits are 90"), Rig.IsGroggy());
+		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
+		TestTrue(TEXT("light 30: fourth hit fills the gauge"), Rig.IsGroggy());
+	}
+	{
+		const FGroggyRig Rig;
+		Rig.ArmForExecution();
+		Rig.CarriedWeapon()->HeroWeaponData.HeavyHitGroggy = 60.f;
+		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
+		TestFalse(TEXT("heavy 60: one hit is 60"), Rig.IsGroggy());
+		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
+		TestTrue(TEXT("heavy 60: second hit fills the gauge"), Rig.IsGroggy());
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInvincibleNoDamageTest, "DungeonCrawler.Groggy.InvincibleTargetTakesNoDamage",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorInvincibleNoDamageTest::RunTest(const FString& Parameters)
