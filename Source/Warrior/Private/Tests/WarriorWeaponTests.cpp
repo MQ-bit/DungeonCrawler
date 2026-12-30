@@ -445,10 +445,11 @@ bool FWarriorWeaponShieldChangesGripTest::RunTest(const FString& Parameters)
 	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
 	const AWarriorHeroWeapon* Weapon = Rig.CarriedWeapon();
 	TestTrue(TEXT("unshielded grip"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == UnshieldedLayer);
-	TestTrue(TEXT("guards with the weapon"), Rig.Equipment()->CanGuard());
+	TestFalse(TEXT("cannot guard without the shield"), Rig.Equipment()->CanGuard());
 	TestEqual(TEXT("damage scaled by the grip"), Rig.Combat()->GetHeroCurrentEquippWeaponDamageAtLevel(1.f), Weapon->ItemBaseDamage * Defaults->UnshieldedWeaponData.DamageScale);
 
 	TestTrue(TEXT("shield accepted while drawn"), Rig.Equipment()->Equip(Shield));
+	TestTrue(TEXT("guards with the shield"), Rig.Equipment()->CanGuard());
 	TestTrue(TEXT("same weapon, shield grip"), Rig.CarriedWeapon() == Weapon && Weapon->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
 	TestTrue(TEXT("drawn again by itself"), Rig.IsActive(Draw));
 	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);

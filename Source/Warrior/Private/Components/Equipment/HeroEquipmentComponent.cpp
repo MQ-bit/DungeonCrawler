@@ -248,7 +248,7 @@ bool UHeroEquipmentComponent::IsHoldingBothHandsWeapon() const
 
 bool UHeroEquipmentComponent::CanGuard() const
 {
-	return EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield) || IsHoldingBothHandsWeapon() || FindShieldDependentWeapon();
+	return EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield) || IsHoldingBothHandsWeapon();
 }
 
 void UHeroEquipmentComponent::RefreshGuardTag() const
