@@ -157,6 +157,7 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets(bool bChargeEnded)
 	if (bHitAny)
 	{
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Hero, WarriorGameplayTags::Player_Event_HitPause, FGameplayEventData());
+		Hero->GetHeroCombatComponent()->StartHitStop(Hero->GetHeroCombatComponent()->HeavyHitStopSeconds);
 	}
 }
 

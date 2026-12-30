@@ -10,6 +10,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "WarriorGameplayTags.h"
 
 #include "WarriorDebugHelper.h"
@@ -69,10 +70,45 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 		WarriorGameplayTags::Player_Event_HitPause,
 		FGameplayEventData()
 	);
+
+	const bool bHeavy = ASC && ASC->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack_Heavy);
+	});
+	StartHitStop(bHeavy ? HeavyHitStopSeconds : LightHitStopSeconds);
 }
 
+void UHeroCombatComponent::StartHitStop(float RealSeconds)
+{
+	if (RealSeconds <= 0.f)
+	{
+		return;
+	}
+	FTSTicker::RemoveTicker(HitStopHandle);
+	UGameplayStatics::SetGlobalTimeDilation(this, HitStopTimeDilation);
+	// 월드 타이머는 느려진 게임 시간으로 흐르므로 실제 시간으로 도는 코어 티커로 되돌린다
+	HitStopHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this](float)
+	{
+		UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+		HitStopHandle.Reset();
+		return false;
+	}), RealSeconds);
+}
 
-
+void UHeroCombatComponent::OnComponentDestroyed(bool bDestroyingHierarchy)
+{
+	// 멈춤 도중에 사라지면 되돌릴 티커가 불리지 않아 게임이 느린 채로 남는다
+	if (HitStopHandle.IsValid())
+	{
+		FTSTicker::RemoveTicker(HitStopHandle);
+		HitStopHandle.Reset();
+		if (GetWorld())
+		{
+			UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+		}
+	}
+	Super::OnComponentDestroyed(bDestroyingHierarchy);
+}
 
 void UHeroCombatComponent::OnWeaponPulledFromTargetActor(AActor* InteractedActor)
 {

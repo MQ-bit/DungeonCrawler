@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/Combat/PawnCombatComponent.h"
+#include "Containers/Ticker.h"
 #include "HeroCombatComponent.generated.h"
 
 class AWarriorHeroWeapon;
@@ -31,4 +32,21 @@ public:
 
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
+	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
+
+	/** 맞는 순간 게임 전체를 잠깐 느리게 한다. 길이는 게임 시간이 아니라 실제 시간(초)이다. */
+	void StartHitStop(float RealSeconds);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Warrior|HitStop")
+	float LightHitStopSeconds = 0.07f;
+
+	/** 강공격과 방패 돌진 */
+	UPROPERTY(EditDefaultsOnly, Category = "Warrior|HitStop")
+	float HeavyHitStopSeconds = 0.12f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Warrior|HitStop")
+	float HitStopTimeDilation = 0.1f;
+
+private:
+	FTSTicker::FDelegateHandle HitStopHandle;
 };

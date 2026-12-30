@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Kismet/GameplayStatics.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -215,6 +216,20 @@ bool FWarriorNoPairMotionTest::RunTest(const FString& Parameters)
 	Plain->AddGroggy(100.f);
 	TestTrue(TEXT("groggy"), Plain->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
 	TestFalse(TEXT("but not executable"), Plain->CanBeExecuted());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorHitStopRestoresTest, "DungeonCrawler.Combat.HitStopRestoresWhenHeroIsGone",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorHitStopRestoresTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	TestEqual(TEXT("light"), Rig.Combat()->LightHitStopSeconds, 0.07f);
+	TestEqual(TEXT("heavy"), Rig.Combat()->HeavyHitStopSeconds, 0.12f);
+	Rig.Combat()->StartHitStop(Rig.Combat()->HeavyHitStopSeconds);
+	TestEqual(TEXT("slowed while stopped"), UGameplayStatics::GetGlobalTimeDilation(Rig.World), 0.1f);
+	Rig.Hero->Destroy();
+	TestEqual(TEXT("restored although the ticker never ran"), UGameplayStatics::GetGlobalTimeDilation(Rig.World), 1.f);
 	return true;
 }
 
