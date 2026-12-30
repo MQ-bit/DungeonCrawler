@@ -123,8 +123,8 @@
 
 - [ ] Step 1: Verify: `git status`에 `Content/Atris_swords`, `Content/Weapon_Pack`의 파일이 나오지 않는다.
 - [ ] Step 2: 지금 도끼 정의 셋(`DA_Item_Axe_Starter`, `_Heavy`, `_Swift`)이 쓰는 메시를 확인해 남는 메시를 적는다.
-- [ ] Step 3: 무기마다 `BP_HeroAxe_Starter`를 복제해 메시를 바꾼다. 능력, 입력, 동작 레이어는 그대로 둔다(한손 무기는 모두 같은 동작을 쓴다). 기존 검 정의(`DA_Item_Sword`)의 블루프린트 `BP_HeroSword`가 도끼와 다른 능력을 주고 있으면 먼저 사용자에게 알린다. 손에 쥔 위치와 등에 멘 위치가 어긋나면 메시의 상대 위치로 맞춘다. 팩의 원본 메시 파일은 고치지 않는다.
-- [ ] Step 4: 판정 상자를 날(도끼는 머리, 철퇴는 머리)의 길이와 폭에 맞춘다.
+- [ ] Step 3: 무기마다 `BP_HeroAxe_Starter`를 복제한다(메시는 Step 4의 도구가 바꾼다). 능력, 입력, 동작 레이어는 그대로 둔다(한손 무기는 모두 같은 동작을 쓴다). 기존 검 정의(`DA_Item_Sword`)의 블루프린트 `BP_HeroSword`가 도끼와 다른 능력을 주고 있으면 먼저 사용자에게 알린다. 손에 쥔 위치와 등에 멘 위치가 어긋나면 메시의 상대 위치로 맞춘다. 팩의 원본 메시 파일은 고치지 않는다.
+- [ ] Step 4: 메시 위치·회전, 판정 상자, 바닥 배치는 `weapon_fit`으로 넣는다(브랜치 `weapon-fit-tool`의 `Content/Python/weapon_fit.py`, 이 작업 전에 main에 합쳐져 있어야 한다). 에디터 Python 콘솔에서 `weapon_fit.fit('<블루프린트>', '<아이템 정의>', 'sword' 또는 'hafted', mesh_path='<메시>', apply=True)`. 검 6개, 철퇴, 도끼 7개 모두 자동으로 자리를 찾는 것을 2026-12-30에 사진으로 확인했다. 아이템 정의의 `GroundTransform`도 이때 들어가므로 Step 5보다 뒤에 돌리거나 Step 5 뒤에 한 번 더 돌린다.
 - [ ] Step 5: 무기마다 아이템 정의를 만든다. `WeaponBaseDamage`, `BaseStats`, `BagSize`, `SlotTag`, `AllowedClasses`는 `DA_Item_Axe_Starter`와 같게 하고 `DisplayName`, `Icon`, `WeaponClass`, `WeaponMesh`, `GroundTransform`만 다르다. 아이콘은 `Content/Items/Icons`의 기존 아이콘과 같은 크기와 배경으로 찍는다.
 - [ ] Step 6: Verify: 무기마다 에디터에서 `DebugEquipItem`으로 끼고 본다. 손에 쥔 모습, 등에 멘 모습, 바닥에 놓인 모습, 약공격 세 번과 강공격에서 판정 상자가 날을 덮는지(상자를 보이게 켜고 본다), 타락한 기사가 맞는지.
 - [ ] Step 7: 새 정의를 `ItemPool`에 넣는다. Verify: 얕은 곳에서 적을 잡아 새 무기가 떨어지고, 주워서 끼면 카드와 가방 아이콘이 나온다.
