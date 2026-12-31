@@ -111,7 +111,7 @@ namespace WarriorItemDisplay
 	{
 		const EWarriorEquipLoad Tier = WarriorEquipLoad::GetTier(Weight);
 		return FText::FromString(FString::Printf(TEXT("무게 %s / %s (%d%%) · %s 구르기"), *FormatDisplayNumber(Weight), *FormatDisplayNumber(WarriorEquipLoad::MaxWeight),
-			FMath::FloorToInt32(Weight / WarriorEquipLoad::MaxWeight * 100.f + UE_KINDA_SMALL_NUMBER),
+			WarriorEquipLoad::GetPercent(Weight),
 			Tier == EWarriorEquipLoad::Heavy ? TEXT("무거운") : Tier == EWarriorEquipLoad::Medium ? TEXT("보통") : TEXT("가벼운")));
 	}
 }

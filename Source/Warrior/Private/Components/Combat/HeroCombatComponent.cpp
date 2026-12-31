@@ -12,6 +12,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/BoxComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
@@ -62,7 +63,7 @@ float UHeroCombatComponent::GetRollDistance() const
 EWarriorEquipLoad UHeroCombatComponent::GetEquipLoad() const
 {
 	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
-	return WarriorEquipLoad::GetTier(Hero ? Hero->GetHeroEquipmentComponent()->GetEquippedWeight() : 0.f);
+	return WarriorEquipLoad::GetTier(Hero ? Hero->GetHeroInventoryComponent()->GetCarriedWeight() : 0.f);
 }
 
 UAnimMontage* UHeroCombatComponent::GetMoveAttackMontageOr(UAnimMontage* Fallback) const

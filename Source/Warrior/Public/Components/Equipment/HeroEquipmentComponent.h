@@ -42,9 +42,6 @@ public:
 
 	TArray<FWarriorItemInstance> GetEquippedItems() const;
 
-	/** 입은 장비의 무게 합. 가방에 든 것은 세지 않는다. */
-	float GetEquippedWeight() const;
-
 	/** 그 부위에 입은 아이템의 기본 능력치와 접사 합. 없으면 0 */
 	float GetSlotStat(FGameplayTag SlotTag, FGameplayTag StatTag) const;
 

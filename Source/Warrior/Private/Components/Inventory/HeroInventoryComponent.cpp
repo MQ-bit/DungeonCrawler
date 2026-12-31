@@ -243,6 +243,18 @@ TArray<FWarriorItemInstance> UHeroInventoryComponent::GetCarriedItems() const
 	return Carried;
 }
 
+float UHeroInventoryComponent::GetCarriedWeight() const
+{
+	// shortcut: 부를 때마다 더한다(HUD는 매 프레임). 든 물건이 수십 개를 넘으면 바뀔 때만 더하기
+	float Total = 0.f;
+	for (const FWarriorItemInstance& Item : GetCarriedItems())
+	{
+		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
+		Total += Definition ? Definition->Weight : 0.f;
+	}
+	return Total;
+}
+
 TArray<FWarriorItemInstance> UHeroInventoryComponent::GetBagItems() const
 {
 	TArray<FWarriorItemInstance> Items;

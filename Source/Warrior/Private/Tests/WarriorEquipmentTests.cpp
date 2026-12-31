@@ -7,6 +7,7 @@
 #include "AbilitySystem/GE_HeroEquipment.h"
 #include "AnimNotifies/WarriorAnimNotifies.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Items/WarriorEquipLoad.h"
 #include "Items/WarriorItemDefinition.h"
@@ -478,10 +479,10 @@ bool FWarriorEquipLoadTierTest::RunTest(const FString& Parameters)
 {
 	using namespace WarriorEquipLoad;
 	TestTrue(TEXT("empty is light"), GetTier(0.f) == EWarriorEquipLoad::Light);
-	TestTrue(TEXT("just under 30%"), GetTier(11.9f) == EWarriorEquipLoad::Light);
-	TestTrue(TEXT("30% is medium"), GetTier(12.f) == EWarriorEquipLoad::Medium);
-	TestTrue(TEXT("just under 70%"), GetTier(27.9f) == EWarriorEquipLoad::Medium);
-	TestTrue(TEXT("70% is heavy"), GetTier(28.f) == EWarriorEquipLoad::Heavy);
+	TestTrue(TEXT("just under 30%"), GetTier(17.9f) == EWarriorEquipLoad::Light);
+	TestTrue(TEXT("30% is medium"), GetTier(18.f) == EWarriorEquipLoad::Medium);
+	TestTrue(TEXT("just under 70%"), GetTier(41.9f) == EWarriorEquipLoad::Medium);
+	TestTrue(TEXT("70% is heavy"), GetTier(42.f) == EWarriorEquipLoad::Heavy);
 	return true;
 }
 
@@ -502,11 +503,18 @@ bool FWarriorEquipLoadPicksRollTest::RunTest(const FString& Parameters)
 
 	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Chest_Plate")));
 	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Helm_Iron")));
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Legs_Chain")));
 	TestTrue(TEXT("plate and a greatsword are heavy"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Heavy);
 	TestTrue(TEXT("heavy roll"), Rig.Combat()->GetRollMontageOr(Medium, Light, Heavy) == Heavy);
 
 	Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Chest);
 	TestTrue(TEXT("taking the plate off is medium again"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Medium);
+
+	const FWarriorItemInstance Plate = MakeCommonItem(TEXT("DA_Item_Chest_Plate"));
+	TestTrue(TEXT("plate fits in the bag"), Rig.Hero->GetHeroInventoryComponent()->AddToBag(Plate));
+	TestTrue(TEXT("carrying the plate in the bag weighs the same"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Heavy);
+	Rig.Hero->GetHeroInventoryComponent()->DropFromBag(Plate.InstanceId);
+	TestTrue(TEXT("dropping it lightens the load"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Medium);
 	return true;
 }
 

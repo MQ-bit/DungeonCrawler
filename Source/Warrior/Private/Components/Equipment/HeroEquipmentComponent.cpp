@@ -278,17 +278,6 @@ float UHeroEquipmentComponent::GetSlotStat(FGameplayTag SlotTag, FGameplayTag St
 	return Total;
 }
 
-float UHeroEquipmentComponent::GetEquippedWeight() const
-{
-	float Total = 0.f;
-	for (const TPair<FGameplayTag, FWarriorItemInstance>& Pair : EquippedItems)
-	{
-		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Pair.Value.DefinitionId);
-		Total += Definition ? Definition->Weight : 0.f;
-	}
-	return Total;
-}
-
 TArray<FWarriorItemInstance> UHeroEquipmentComponent::GetEquippedItems() const
 {
 	TArray<FWarriorItemInstance> Items;

@@ -197,9 +197,9 @@ void UWarriorBagWidget::Rebuild()
 	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Legs);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Weapon);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Shield);
-	const float EquippedWeight = Equipment->GetEquippedWeight();
-	EquipLoadText->SetText(WarriorItemDisplay::DescribeEquipLoad(EquippedWeight));
-	EquipLoadText->SetColorAndOpacity(FSlateColor(WarriorEquipLoad::GetTier(EquippedWeight) == EWarriorEquipLoad::Heavy ? WarriorUI::WarningColor : WarriorUI::TextColor));
+	const float CarriedWeight = Hero->GetHeroInventoryComponent()->GetCarriedWeight();
+	EquipLoadText->SetText(WarriorItemDisplay::DescribeEquipLoad(CarriedWeight));
+	EquipLoadText->SetColorAndOpacity(FSlateColor(WarriorEquipLoad::GetTier(CarriedWeight) == EWarriorEquipLoad::Heavy ? WarriorUI::WarningColor : WarriorUI::TextColor));
 
 	for (const FWarriorBagEntry& Entry : Hero->GetHeroInventoryComponent()->GetBagEntries())
 	{
