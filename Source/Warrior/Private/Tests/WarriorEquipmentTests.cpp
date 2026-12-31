@@ -27,7 +27,7 @@
 
 namespace
 {
-	// Content/Items/Definitions의 테스트용 정의: 투구(Head, Warrior, MaxHealth 20, DefensePower 5), 로브(Chest, Mage, MaxHealth 10)
+	// Content/DungeonCrawler/Items/Definitions의 테스트용 정의: 투구(Head, Warrior, MaxHealth 20, DefensePower 5), 로브(Chest, Mage, MaxHealth 10)
 	const TCHAR* HelmName = TEXT("DA_Item_Helm_Test");
 	const TCHAR* RobeName = TEXT("DA_Item_Robe_MageOnly");
 	// 테스트 투구, 장갑, 다리의 ArmorParts가 가리키는 엔진 메시. 서드파티 메시 없이도 돈다.

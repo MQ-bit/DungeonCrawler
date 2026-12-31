@@ -61,8 +61,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUISkinFallbackTest, "DungeonCrawler.UI.
 bool FWarriorUISkinFallbackTest::RunTest(const FString& Parameters)
 {
 	// 텍스처 팩이 없는 클론에서는 머티리얼만 있고 덮어쓴 텍스처가 비어 부모의 기본 텍스처가 나온다
-	UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Widgets/Skin/M_UI_Skin.M_UI_Skin"));
-	UMaterialInstanceConstant* NoTexture = NewObject<UMaterialInstanceConstant>(CreatePackage(TEXT("/Game/Widgets/Skin/MI_UI_NoTexture")), TEXT("MI_UI_NoTexture"));
+	UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/DungeonCrawler/UI/Skin/M_UI_Skin.M_UI_Skin"));
+	UMaterialInstanceConstant* NoTexture = NewObject<UMaterialInstanceConstant>(CreatePackage(TEXT("/Game/DungeonCrawler/UI/Skin/MI_UI_NoTexture")), TEXT("MI_UI_NoTexture"));
 	NoTexture->SetParentEditorOnly(Parent);
 
 	const FLinearColor Fallback(0.1f, 0.2f, 0.3f);

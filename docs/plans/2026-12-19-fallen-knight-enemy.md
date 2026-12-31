@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Dark Knight에 묶인 파생 에셋(골격, 애니메이션, 재질 값을 담은 것)은 `Content/EnemyCharacter/FallenKnight/Derived/`에 두고 git에서 뺀다. 참조만 갖는 능력, 데이터, 블루프린트는 `Content/EnemyCharacter/FallenKnight/`에 두고 커밋한다.
+- Dark Knight에 묶인 파생 에셋(골격, 애니메이션, 재질 값을 담은 것)은 `Content/DungeonCrawler/Characters/Enemies/FallenKnight/Derived/`에 두고 git에서 뺀다. 참조만 갖는 능력, 데이터, 블루프린트는 `Content/DungeonCrawler/Characters/Enemies/FallenKnight/`에 두고 커밋한다.
 - 서드파티 폴더 안의 파일은 고치지 않는다.
 - 공개 레포라 Co-Authored-By를 넣지 않는다.
 
@@ -27,7 +27,7 @@
 
 ### Task 1: 파생 에셋 (git 제외 폴더)
 
-**Assets (생성, `/Game/EnemyCharacter/FallenKnight/Derived/`)**
+**Assets (생성, `/Game/DungeonCrawler/Characters/Enemies/FallenKnight/Derived/`)**
 - 블렌드 스페이스
   - `BS_Knight_Default`(1D, GroundSpeed 0–300): Idle_Alert 0, Walk_Alert_Fwd 150, Run_Alert_Fwd 300
   - `BS_Knight_Strafing`(2D, LocomotionDirection −180–180 × GroundSpeed 0–200): 속도 200에서 Walk_Alert Fwd 0, Right 90, Left −90, Bwd ±180. 속도 0에서는 모든 방향이 Idle_Alert다.
@@ -42,11 +42,11 @@
 - 재질 인스턴스 `MI_DK_Fallen_*`(갑옷 5종과 검): 부모 `M_DKM_*`
   - "Base Color" (0.18, 0.02, 0.02)
   - "Roughness" 0.5, "Metallic" 0.6
-- `.gitignore`에 `Content/EnemyCharacter/FallenKnight/Derived/`를 추가한다.
+- `.gitignore`에 `Content/DungeonCrawler/Characters/Enemies/FallenKnight/Derived/`를 추가한다.
 
 ### Task 2: 능력, 시작 데이터, 적 블루프린트, 배치 (커밋)
 
-**Assets (생성, `/Game/EnemyCharacter/FallenKnight/`)**
+**Assets (생성, `/Game/DungeonCrawler/Characters/Enemies/FallenKnight/`)**
 - 능력
   - `GA_Knight_Melee_1/2/3`: 부모 `GE_Guardian_Melee_1`. `montage_to_play`만 바꾼다.
   - `GA_Knight_HitReact`: 부모 `GA_Guardian_HitReact`. `montages_to_play` = [`AM_Knight_HitReact`]

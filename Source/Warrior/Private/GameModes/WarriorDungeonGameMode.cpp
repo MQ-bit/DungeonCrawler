@@ -29,9 +29,9 @@ AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 	{
 		LootSettings.DropChanceByEnemyClass.Add(TSoftClassPtr<AWarriorEnemyCharacter>(FSoftObjectPath(ClassPath)), Chance);
 	};
-	AddDropChance(TEXT("/Game/EnemyCharacter/Gruntling/Guardian/BP_Gruntling_Guardian.BP_Gruntling_Guardian_C"), 0.15f);
-	AddDropChance(TEXT("/Game/EnemyCharacter/Gruntling/Glaicer/BP_Gruntling_Glacer.BP_Gruntling_Glacer_C"), 0.25f);
-	AddDropChance(TEXT("/Game/EnemyCharacter/FrostGiant/BP_FrostGiant.BP_FrostGiant_C"), 1.f);
+	AddDropChance(TEXT("/Game/DungeonCrawler/Characters/Enemies/Gruntling/Guardian/BP_Gruntling_Guardian.BP_Gruntling_Guardian_C"), 0.15f);
+	AddDropChance(TEXT("/Game/DungeonCrawler/Characters/Enemies/Gruntling/Glaicer/BP_Gruntling_Glacer.BP_Gruntling_Glacer_C"), 0.25f);
+	AddDropChance(TEXT("/Game/DungeonCrawler/Characters/Enemies/FrostGiant/BP_FrostGiant.BP_FrostGiant_C"), 1.f);
 
 	auto MakeWeights = [](float Common, float Uncommon, float Rare, float Epic)
 	{

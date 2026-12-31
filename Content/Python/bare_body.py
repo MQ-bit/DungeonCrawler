@@ -7,11 +7,11 @@
     import bare_body
     bare_body.build()
 
-이미 있는 조각은 건너뛴다. 다시 만들려면 Content/PlayerCharacter/Appearance/Bare를 지우고 돌린다.
+이미 있는 조각은 건너뛴다. 다시 만들려면 Content/DungeonCrawler/Characters/Hero/Appearance/Bare를 지우고 돌린다.
 """
 import unreal
 
-OUT = '/Game/PlayerCharacter/Appearance/Bare/'
+OUT = '/Game/DungeonCrawler/Characters/Hero/Appearance/Bare/'
 KIT = '/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_'
 HAIR = '/Game/CoreC/04Hairstyle/Male/SKM_CoreC_Male_HairA05'
 TEXTURE = '/Game/CoreC/02BaseBody/Textures/T_CoreC_M_%s_Mat_%s'

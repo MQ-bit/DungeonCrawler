@@ -33,7 +33,7 @@ namespace
 		for (int32 Index = 1; Index <= Hits; ++Index)
 		{
 			const FString Name = FString::Printf(TEXT("AM_Hero_%s_LightAttack_%d"), WeaponName, Index);
-			const UAnimMontage* Montage = LoadObject<UAnimMontage>(nullptr, *FString::Printf(TEXT("/Game/PlayerCharacter/Montages/LightAttacks/%s.%s"), *Name, *Name));
+			const UAnimMontage* Montage = LoadObject<UAnimMontage>(nullptr, *FString::Printf(TEXT("/Game/DungeonCrawler/Characters/Hero/Montages/LightAttacks/%s.%s"), *Name, *Name));
 			if (!Test.TestNotNull(*Name, Montage))
 			{
 				return 0.f;
@@ -65,11 +65,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceNormalDamageTest, "DungeonCrawle
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBalanceNormalDamageTest::RunTest(const FString& Parameters)
 {
-	const UCurveTable* Hero = LoadObject<UCurveTable>(nullptr, TEXT("/Game/PlayerCharacter/GamePlayEffect/CT_HeroStats.CT_HeroStats"));
-	const UCurveTable* Axe = LoadObject<UCurveTable>(nullptr, TEXT("/Game/PlayerCharacter/HeroWeapon/CT_HeroWeaponStats.CT_HeroWeaponStats"));
-	const UCurveTable* Guardian = LoadObject<UCurveTable>(nullptr, TEXT("/Game/EnemyCharacter/Gruntling/GameplayEffect/CT_GuardianStats.CT_GuardianStats"));
-	const UCurveTable* Glacer = LoadObject<UCurveTable>(nullptr, TEXT("/Game/EnemyCharacter/Gruntling/GameplayEffect/CT_GlacerStats.CT_GlacerStats"));
-	const UCurveTable* Giant = LoadObject<UCurveTable>(nullptr, TEXT("/Game/EnemyCharacter/FrostGiant/GameplayEffect/CT_FrostGiant.CT_FrostGiant"));
+	const UCurveTable* Hero = LoadObject<UCurveTable>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayEffect/CT_HeroStats.CT_HeroStats"));
+	const UCurveTable* Axe = LoadObject<UCurveTable>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/HeroWeapon/CT_HeroWeaponStats.CT_HeroWeaponStats"));
+	const UCurveTable* Guardian = LoadObject<UCurveTable>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Enemies/Gruntling/GameplayEffect/CT_GuardianStats.CT_GuardianStats"));
+	const UCurveTable* Glacer = LoadObject<UCurveTable>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Enemies/Gruntling/GameplayEffect/CT_GlacerStats.CT_GlacerStats"));
+	const UCurveTable* Giant = LoadObject<UCurveTable>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Enemies/FrostGiant/GameplayEffect/CT_FrostGiant.CT_FrostGiant"));
 	if (!TestNotNull(TEXT("CT_HeroStats"), Hero) || !TestNotNull(TEXT("CT_HeroWeaponStats"), Axe) || !TestNotNull(TEXT("CT_GuardianStats"), Guardian)
 		|| !TestNotNull(TEXT("CT_GlacerStats"), Glacer) || !TestNotNull(TEXT("CT_FrostGiant"), Giant))
 	{
@@ -105,7 +105,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceGreatswordDpsTest, "DungeonCrawl
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBalanceGreatswordDpsTest::RunTest(const FString& Parameters)
 {
-	const UWarriorItemDefinition* Greatsword = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/Items/Definitions/DA_Item_Greatsword.DA_Item_Greatsword"));
+	const UWarriorItemDefinition* Greatsword = LoadObject<UWarriorItemDefinition>(nullptr, TEXT("/Game/DungeonCrawler/Items/Definitions/DA_Item_Greatsword.DA_Item_Greatsword"));
 	const float Seconds = LightComboSeconds(*this, TEXT("Greatsword"));
 	if (!TestNotNull(TEXT("DA_Item_Greatsword"), Greatsword) || Seconds <= 0.f)
 	{
@@ -140,7 +140,7 @@ bool FWarriorBalanceWeaponFamilyDpsTest::RunTest(const FString& Parameters)
 	};
 	for (const FCase& Case : Cases)
 	{
-		const UWarriorItemDefinition* Weapon = LoadObject<UWarriorItemDefinition>(nullptr, *FString::Printf(TEXT("/Game/Items/Definitions/%s.%s"), Case.Item, Case.Item));
+		const UWarriorItemDefinition* Weapon = LoadObject<UWarriorItemDefinition>(nullptr, *FString::Printf(TEXT("/Game/DungeonCrawler/Items/Definitions/%s.%s"), Case.Item, Case.Item));
 		const float Seconds = LightComboSeconds(*this, Case.Montages, Case.Hits);
 		if (!TestNotNull(Case.Item, Weapon) || Seconds <= 0.f)
 		{
@@ -161,7 +161,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBalanceGreatswordReachTest, "DungeonCra
 bool FWarriorBalanceGreatswordReachTest::RunTest(const FString& Parameters)
 {
 	// 약공격 첫 타는 40cm쯤 나갔다가 돌아온다. 끝 위치로 재면 멈춤 거리가 듣지 않는다.
-	const UAnimMontage* Light = LoadObject<UAnimMontage>(nullptr, TEXT("/Game/PlayerCharacter/Montages/LightAttacks/AM_Hero_Greatsword_LightAttack_1.AM_Hero_Greatsword_LightAttack_1"));
+	const UAnimMontage* Light = LoadObject<UAnimMontage>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/Montages/LightAttacks/AM_Hero_Greatsword_LightAttack_1.AM_Hero_Greatsword_LightAttack_1"));
 	if (!TestNotNull(TEXT("AM_Hero_Greatsword_LightAttack_1"), Light))
 	{
 		return true;

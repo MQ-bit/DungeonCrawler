@@ -8,7 +8,7 @@
 ## Global Constraints
 - 싱글플레이. 복제를 고려하지 않는다. 무기는 한 자루만 든다.
 - 시작 조건: `rpg-motion-swap`, `groggy-execution`, `block-parry-motion`이 main에 합쳐져 있어야 한다. 이 계획의 줄 번호와 시그니처는 세 브랜치를 합친 상태 기준이다. 브랜치 `two-handed-weapons`를 그 main 위로 올린 뒤 시작한다.
-- 공개 레포. 서드파티와 그 파생 에셋은 git에 넣지 않는다(`Content/Assets/`, `Content/Dark_Knight/`, `Content/EnemyCharacter/FallenKnight/Derived/`). 서드파티 원본은 고치지 않고 복사본을 고친다. 커밋에 AI 공동 작성자 트레일러를 넣지 않는다.
+- 공개 레포. 서드파티와 그 파생 에셋은 git에 넣지 않는다(`Content/Assets/`, `Content/Dark_Knight/`, `Content/DungeonCrawler/Characters/Enemies/FallenKnight/Derived/`). 서드파티 원본은 고치지 않고 복사본을 고친다. 커밋에 AI 공동 작성자 트레일러를 넣지 않는다.
 - 에디터가 켜져 있으면 C++을 빌드하지 않는다. `Build.bat ... -NoHotReloadFromIDE`.
 - Python으로 블루프린트 능력 기본값이나 애니메이션 설정을 바꾼 뒤에는 `modify()` → 저장 → 에디터 재시작 후 다시 읽어 확인한다. 블루프린트 그래프를 고친 뒤에는 PIE로 배선을 확인한다.
 - 주석은 '왜'만 한 줄. shortcut은 `shortcut: <한계>, <언제 바꿀지>`.
@@ -41,7 +41,7 @@
 - Modify: `Public/WarriorGameplayTags.h`, `Private/WarriorGameplayTags.cpp`
 - Modify: `Private/Widgets/WarriorBagWidget.cpp`(끌어 벗기 조건, 약 184행), `WarriorStashWidget.cpp`(같은 규칙을 쓰는 곳)
 - Modify: `Private/Tests/WarriorEquipmentTests.cpp`, `WarriorInventoryTests.cpp`, `WarriorSkillTests.cpp`
-- Assets: `/Game/Items/Definitions/DA_Item_Weapon_Test_BothHands`(새, `DA_Item_Weapon_Test`를 복사해 `bUsesBothHands`만 켬)
+- Assets: `/Game/DungeonCrawler/Items/Definitions/DA_Item_Weapon_Test_BothHands`(새, `DA_Item_Weapon_Test`를 복사해 `bUsesBothHands`만 켬)
 
 **Interfaces:**
 - Produces: `bool UWarriorItemDefinition::bUsesBothHands = false` (`EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon"`)
@@ -71,7 +71,7 @@
 ### Task 2: 에디터 확인과 막기 차단 연결
 
 **Files:**
-- Assets: `/Game/PlayerCharacter/GamePlayAbility/GA_Hero_Block`(발동 차단 태그), 확인만: `GA_Hero_EquipAxe`, `GA_Hero_UnequipAxe`
+- Assets: `/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/GA_Hero_Block`(발동 차단 태그), 확인만: `GA_Hero_EquipAxe`, `GA_Hero_UnequipAxe`
 
 **Interfaces:**
 - Consumes: `Player_Status_NoGuard`, `DA_Item_Weapon_Test_BothHands`
@@ -87,8 +87,8 @@
 
 **Files:**
 - Assets(git 제외): `/Game/Assets/HeroCharacter/Animations/RPG/TwoHandBase/`에 팩 `Two Hand Base`의 이동·대기, `Weapon_Change_1`, `Weapon_Change_2`를 Hero 골격으로 리타깃(한손 방패 모션을 들여온 커밋 `b683449`와 같은 방법)
-- Assets: `/Game/PlayerCharacter/AnimBP/AnimLayer/AnimLayer_HeroGreatsword`(`AnimLayer_HeroAxe` 복사 후 블렌드 스페이스 교체), `/Game/PlayerCharacter/AnimBP/BlendSpace/BS_DefaultLocomotion_Greatsword`, `BS_DirectionalLocomotion_Greatsword`, `/Game/PlayerCharacter/Montages/Equip/AM_Hero_Greatsword_Equip`, `AM_Hero_Greatsword_Unequip`
-- Assets: `/Game/PlayerCharacter/HeroWeapon/BP_HeroGreatsword`(`BP_HeroSword` 복사), `/Game/Items/Definitions/DA_Item_Greatsword`
+- Assets: `/Game/DungeonCrawler/Characters/Hero/AnimBP/AnimLayer/AnimLayer_HeroGreatsword`(`AnimLayer_HeroAxe` 복사 후 블렌드 스페이스 교체), `/Game/DungeonCrawler/Characters/Hero/AnimBP/BlendSpace/BS_DefaultLocomotion_Greatsword`, `BS_DirectionalLocomotion_Greatsword`, `/Game/DungeonCrawler/Characters/Hero/Montages/Equip/AM_Hero_Greatsword_Equip`, `AM_Hero_Greatsword_Unequip`
+- Assets: `/Game/DungeonCrawler/Characters/Hero/HeroWeapon/BP_HeroGreatsword`(`BP_HeroSword` 복사), `/Game/DungeonCrawler/Items/Definitions/DA_Item_Greatsword`
 - Modify: `Private/GameModes/WarriorDungeonGameMode.cpp`(루팅 목록, 21행 근처)
 
 **Interfaces:**
@@ -119,7 +119,7 @@
 
 **모션 평가 뒤 고친 것 (2026-12-29):** 다른 에이전트가 녹화 프레임을 보고 낸 평가에 따라 네 가지를 고쳤다. 빌드 성공, 자동 테스트 145개 통과.
 
-- 두 손: 칼 메시를 손잡이 축으로 15.7cm 내려 오른손이 가드 바로 아래를, 왼손이 그 아래 손잡이를 쥔다. 보이는 몸의 손가락은 리타깃이 아니라 `ABP_DarkKnight_Retarget`이 덮어쓰는 고정 손 자세에서 오는데, 그 자세가 오른손만 쥐고 있었다. 오른손 손가락 회전을 왼손에 옮긴 `Anim_DKM_HandPose_BothFists`를 만들어 물렸다(두 파일 모두 git에 올리지 않는 `Content/PlayerCharacter/Retarget`에 있고, 모든 무기와 맨손에 적용된다).
+- 두 손: 칼 메시를 손잡이 축으로 15.7cm 내려 오른손이 가드 바로 아래를, 왼손이 그 아래 손잡이를 쥔다. 보이는 몸의 손가락은 리타깃이 아니라 `ABP_DarkKnight_Retarget`이 덮어쓰는 고정 손 자세에서 오는데, 그 자세가 오른손만 쥐고 있었다. 오른손 손가락 회전을 왼손에 옮긴 `Anim_DKM_HandPose_BothFists`를 만들어 물렸다(두 파일 모두 git에 올리지 않는 `Content/DungeonCrawler/Characters/Hero/Retarget`에 있고, 모든 무기와 맨손에 적용된다).
 - 옮겨 붙는 순간: `AWarriorHeroWeapon::AttachBlendTime`을 넣었다. 손과 넣는 자리 사이를 옮길 때 이전 월드 자리에서 새 자리까지 그 시간 동안 이어 준다. 기본값 0은 예전처럼 바로 옮기고, 대검만 0.15초다. 한 표본 사이 최대 이동이 15~20cm에서 1cm로 줄었다. 테스트 `Weapon.AttachBlendStartsInPlaceAndEndsAtHand`.
 - 등 위치: 가드 바로 아래가 오른쪽 어깨뼈 뒤(주인공 기준 앞 -19, 오른쪽 14, 위 56)에 오게 옮겨, 손잡이가 머리 뒤가 아니라 오른쪽 어깨 위로 나온다. 알림은 넣기 0.54초(손이 등에 닿을 때), 꺼내기 0.60초(손이 뽑아 올리기 시작할 때)다. 넣기는 앞 0.9초만 쓰고 0.34초에 걸쳐 빠져나온다.
 - 타깃 고정 8방향: 팩의 방향 클립은 가슴이 골반과 함께 이동 방향으로 돈다(걷기 옆 ±55°, 대각선 ±45°, 뒤 대각선 ±27°, 뒤 19°). 정면을 보고 옆으로 걷는 양손 클립은 팩에 없다. 대검용으로 리타깃한 걷기·달리기 방향 클립 14개에 척추 세 마디와 목·머리의 반대 회전을 구워, 골반과 다리는 그대로 두고 가슴과 머리만 정면을 보게 했다. PIE에서 가슴이 적을 향한 각도는 8방향 모두 ±8° 안이고, 발 미끄러짐은 고치기 전과 같다(21~53cm/s).
@@ -143,7 +143,7 @@
 - Modify: `Source/Warrior/Public/WarriorTypes/WarriorStructTypes.h`(`FWarriorHeroWeaponData`), `Private/AbilitySystem/WarriorAttributeSet.cpp`(그로기 적립, 150행 근처)
 - Modify: `Private/Tests/WarriorGroggyTests.cpp`
 - Assets(git 제외): `Attack_C_1`~`C_4`, `Attack_C_2_To_3`, `Attack_C_4_To_3`, `Attack_A_4`, `Attack_A_5`, `Attack_B_1` 리타깃
-- Assets: `/Game/PlayerCharacter/Montages/AM_Hero_Greatsword_LightAttack_1`~`4`, `AM_Hero_Greatsword_HeavyAttack_1`~`2`, `/Game/PlayerCharacter/GamePlayAbility/GA_Hero_LightAttack_Greatsword`, `GA_Hero_HeavyAttack_Greatsword`(각각 `GA_Hero_LightAttack_Sword`, `GA_Hero_HeavyAttack_Sword` 복사)
+- Assets: `/Game/DungeonCrawler/Characters/Hero/Montages/AM_Hero_Greatsword_LightAttack_1`~`4`, `AM_Hero_Greatsword_HeavyAttack_1`~`2`, `/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/GA_Hero_LightAttack_Greatsword`, `GA_Hero_HeavyAttack_Greatsword`(각각 `GA_Hero_LightAttack_Sword`, `GA_Hero_HeavyAttack_Sword` 복사)
 
 **Interfaces:**
 - Produces: `float FWarriorHeroWeaponData::LightHitGroggy = 20.f`, `float FWarriorHeroWeaponData::HeavyHitGroggy = 40.f` (`EditDefaultsOnly, BlueprintReadOnly`). 적립 코드는 공격자가 든 무기의 값을 읽고, 무기가 없으면 20·40을 쓴다.
@@ -208,7 +208,7 @@
 - Modify: `Public/WarriorTypes/WarriorStructTypes.h`(`FWarriorHeroWeaponData`), `Private/Characters/WarriorHeroCharacter.cpp`(`ReceiveBlockedAttack`)
 - Modify: `Private/Tests/WarriorBlockTests.cpp`
 - Assets(git 제외): `Idle_To_Block`, `Block_Idle`, `Block_To_Idle`, `Block_Hit_1`, `W_Parry_A_1`, `W_Parry_A_2` 리타깃
-- Assets: `/Game/PlayerCharacter/Montages/AM_Hero_Greatsword_Block`, `AM_Hero_Greatsword_BlockHit`, `AM_Hero_Greatsword_Parry`, `/Game/PlayerCharacter/GamePlayAbility/GA_Hero_Block`(몽타주 고르기)
+- Assets: `/Game/DungeonCrawler/Characters/Hero/Montages/AM_Hero_Greatsword_Block`, `AM_Hero_Greatsword_BlockHit`, `AM_Hero_Greatsword_Parry`, `/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/GA_Hero_Block`(몽타주 고르기)
 
 **Interfaces:**
 - Produces: `FWarriorHeroWeaponData`에 `TObjectPtr<UAnimMontage> GuardMontage`, `GuardHitMontage`, `ParryMontage`, `float GuardCostScale = 1.5f`
@@ -221,7 +221,7 @@
 - [x] Step 5: `BP_HeroGreatsword`에 세 몽타주와 `GuardCostScale` = 1.5를 넣는다.
 - [x] Step 6: Verify(PIE): 대검으로 타락한 기사의 공격을 막으면 대검 막기 자세에서 막힘 반응이 나오고 막기가 풀리지 않는다(반응 중에도 `Player.Status.Blocking` 유지). 스태미나가 45 준다. 0.25초 안에 누르면 패링 동작이 나오고 기사가 경직되며 그로기가 50 찬다. 스태미나가 0이면 가드 브레이크. 도끼+방패의 막기는 전과 같다. GIF 3개(막기, 막힘, 패링).
 
-확인한 값(2026-12-30, PIE): 대검 막기는 `AM_Hero_Greatsword_Block`, 도끼+방패는 전과 같은 `AM_Hero_StandingBlock_Idle`. 타락한 기사의 공격(막기 피해 30)을 막으면 스태미나 100 → 55, 체력 그대로, 막힘 반응 뒤에도 막기 유지. 0.25초 안이면 패링 동작이 나오고 기사가 경직되며 스태미나는 줄지 않는다. 대검을 넣은 채로는 우클릭해도 막기가 켜지지 않는다. 몽타주는 `/Game/PlayerCharacter/Montages/` 바로 아래에 있다.
+확인한 값(2026-12-30, PIE): 대검 막기는 `AM_Hero_Greatsword_Block`, 도끼+방패는 전과 같은 `AM_Hero_StandingBlock_Idle`. 타락한 기사의 공격(막기 피해 30)을 막으면 스태미나 100 → 55, 체력 그대로, 막힘 반응 뒤에도 막기 유지. 0.25초 안이면 패링 동작이 나오고 기사가 경직되며 스태미나는 줄지 않는다. 대검을 넣은 채로는 우클릭해도 막기가 켜지지 않는다. 몽타주는 `/Game/DungeonCrawler/Characters/Hero/Montages/` 바로 아래에 있다.
 
 ### Task 6: 양손 처형
 
@@ -229,8 +229,8 @@
 - Modify: `Public/Characters/WarriorEnemyCharacter.h`, `Private/.../WarriorEnemyCharacter.cpp`(`CanBeExecuted`, `ReceiveExecution`, `GetExecutionDeathMontage`)
 - Modify: `Public/WarriorTypes/WarriorStructTypes.h`, `Private/AbilitySystem/Abilities/HeroGameplayAbility_Execute.cpp`, `Private/Components/Combat/HeroCombatComponent.cpp`(47행 근처)
 - Modify: `Private/Tests/WarriorGroggyTests.cpp`
-- Assets(git 제외): 팩 `Two Hand Base/Fatal`의 `Fatal_Attack_N`(Hero 골격), 짝 `Fatal_Hit_N`·`Fatal_Hit_N_Die`(`RTG_Manny_To_DarkKnight`로 기사 골격), `/Game/EnemyCharacter/FallenKnight/Derived/AM_Knight_Executed_BothHands`, `AM_Knight_ExecutedDeath_BothHands`
-- Assets: `/Game/PlayerCharacter/Montages/AM_Hero_Greatsword_Execute`, `BP_FallenKnight`, `BP_HeroGreatsword`
+- Assets(git 제외): 팩 `Two Hand Base/Fatal`의 `Fatal_Attack_N`(Hero 골격), 짝 `Fatal_Hit_N`·`Fatal_Hit_N_Die`(`RTG_Manny_To_DarkKnight`로 기사 골격), `/Game/DungeonCrawler/Characters/Enemies/FallenKnight/Derived/AM_Knight_Executed_BothHands`, `AM_Knight_ExecutedDeath_BothHands`
+- Assets: `/Game/DungeonCrawler/Characters/Hero/Montages/AM_Hero_Greatsword_Execute`, `BP_FallenKnight`, `BP_HeroGreatsword`
 
 **Interfaces:**
 - Produces: `TObjectPtr<UAnimMontage> FWarriorHeroWeaponData::ExecuteMontage`, `float FWarriorHeroWeaponData::ExecutePairDistance = 0.f`(0이면 능력의 `PairDistance`)

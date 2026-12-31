@@ -37,4 +37,4 @@
 
 ## git 밖 파일
 
-`Content/Assets/HeroCharacter/Animations/Human/`의 `Axe`, `OneHandUp`, `TwoHandUp`, `Roll`, `Equip`과 `Content/Items/Icons/`의 `T_Icon_GreatAxe`, `T_Bag_GreatAxe`. main에 합칠 때 손으로 복사한다.
+`Content/Assets/HeroCharacter/Animations/Human/`의 `Axe`, `OneHandUp`, `TwoHandUp`, `Roll`, `Equip`과 `Content/DungeonCrawler/Items/Icons/`의 `T_Icon_GreatAxe`, `T_Bag_GreatAxe`. main에 합칠 때 손으로 복사한다.

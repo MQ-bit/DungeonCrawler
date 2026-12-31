@@ -250,7 +250,7 @@ Claude 판단:
 
 에셋 (에디터 단계, unreal-mcp):
 
-- 던전 맵 `Content/Maps/DungeonMap`, `BP_DungeonGameMode`(폰과 컨트롤러 클래스는 서바이벌 게임 모드와 같게)
+- 던전 맵 `Content/DungeonCrawler/Maps/DungeonMap`, `BP_DungeonGameMode`(폰과 컨트롤러 클래스는 서바이벌 게임 모드와 같게)
 - `IA_Inventory`(Tab), `IMC_Default` 매핑, 입력 설정 데이터 에셋에 `InputTag.Inventory`
 - `BP_WarriorGameInstance`의 레벨 목록에 `GameData.Level.DungeonMap`, `WBP_MainMenu` 시작 버튼 태그 변경
 - 새 아이템 정의 7개(머리, 몸통, 다리 각 2, 날랜 도끼)

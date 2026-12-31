@@ -78,7 +78,7 @@ Claude가 정한 것(고칠 수 있음):
 
 - 원본 키트는 `Content/CoreC/`(약 70MB)로 옮기고 `.gitignore`에 넣는다. ActionRoguelike 프로젝트에 있는 것을 같은 경로로 복사한다.
 - 튜닉 원본은 `Content/ROG_Modular_Assets/`에 두고 역시 `.gitignore`에 넣는다. 세트 전체(689MB)가 아니라 튜닉이 쓰는 25개 파일(121MB)만 복사했다. 같은 세트에 바지, 신발, 장갑, 두건도 있어 나중에 낮은 등급 방어구로 쓸 수 있다.
-- 합친 메시와 재질은 `Content/PlayerCharacter/Appearance/Bare/`에 두고 역시 `.gitignore`에 넣는다. 키트와 튜닉에서 나온 것이라 공개 레포에 올리지 않는다.
+- 합친 메시와 재질은 `Content/DungeonCrawler/Characters/Hero/Appearance/Bare/`에 두고 역시 `.gitignore`에 넣는다. 키트와 튜닉에서 나온 것이라 공개 레포에 올리지 않는다.
 - 만드는 스크립트는 `Content/Python/`에 커밋한다. 두 원본과 기사 에셋이 있으면 다시 만들 수 있다.
 
 만들어 두지 않은 PC에서는 벗은 칸이 비어 보인다. `Content/CoreC`와 `Content/ROG_Modular_Assets`를 넣고 `bare_body.build()`를 한 번 돌리면 된다. 지금도 기사 에셋이 없으면 같은 일이 생기므로 따로 막지 않는다.

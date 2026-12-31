@@ -20,7 +20,7 @@ namespace
 {
 	using WarriorTests::FHeroTestRig;
 
-	// Content/Items/Definitions의 테스트용 무기: 네이티브 AWarriorHeroWeapon을 쓰고 데미지는 20과 30
+	// Content/DungeonCrawler/Items/Definitions의 테스트용 무기: 네이티브 AWarriorHeroWeapon을 쓰고 데미지는 20과 30
 	const TCHAR* TestWeaponName = TEXT("DA_Item_Weapon_Test");
 	const TCHAR* TestHeavyWeaponName = TEXT("DA_Item_Weapon_Test_Heavy");
 
@@ -32,8 +32,8 @@ namespace
 		return Item;
 	}
 
-	const TCHAR* AxeClassPath = TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroAxe_Starter.BP_HeroAxe_Starter_C");
-	const TCHAR* SwordClassPath = TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroSword.BP_HeroSword_C");
+	const TCHAR* AxeClassPath = TEXT("/Game/DungeonCrawler/Characters/Hero/HeroWeapon/BP_HeroAxe_Starter.BP_HeroAxe_Starter_C");
+	const TCHAR* SwordClassPath = TEXT("/Game/DungeonCrawler/Characters/Hero/HeroWeapon/BP_HeroSword.BP_HeroSword_C");
 
 	/** 실제 무기 블루프린트를 손에 들고 몽타주를 재생할 수 있는 주인공. 월드를 틱하지 않으므로 몽타주는 첫 프레임에 머문다. */
 	struct FDrawnWeaponRig : FHeroTestRig
@@ -43,7 +43,7 @@ namespace
 
 		explicit FDrawnWeaponRig(const TCHAR* WeaponClassPath)
 		{
-			Hero->GetMesh()->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/PlayerCharacter/Appearance/Bare/SKM_Body.SKM_Body")));
+			Hero->GetMesh()->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/Appearance/Bare/SKM_Body.SKM_Body")));
 			Hero->GetMesh()->SetAnimInstanceClass(UAnimInstance::StaticClass());
 			ASC = Hero->GetAbilitySystemComponent();
 			ASC->InitAbilityActorInfo(Hero, Hero);
@@ -273,7 +273,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBodySocketsTest, "DungeonCrawler.Weapon
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBodySocketsTest::RunTest(const FString& Parameters)
 {
-	const AWarriorHeroCharacter* Hero = LoadClass<AWarriorHeroCharacter>(nullptr, TEXT("/Game/PlayerCharacter/BP_HeroCharacter.BP_HeroCharacter_C"))->GetDefaultObject<AWarriorHeroCharacter>();
+	const AWarriorHeroCharacter* Hero = LoadClass<AWarriorHeroCharacter>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/BP_HeroCharacter.BP_HeroCharacter_C"))->GetDefaultObject<AWarriorHeroCharacter>();
 	const USkeletalMesh* Body = Hero->GetMesh()->GetSkeletalMeshAsset();
 	if (!TestNotNull(TEXT("body mesh"), Body))
 	{
@@ -314,10 +314,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwingHitsAllTest, "DungeonCrawler
 bool FWarriorWeaponSwingHitsAllTest::RunTest(const FString& Parameters)
 {
 	const TPair<const TCHAR*, const TCHAR*> Attacks[] = {
-		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C") },
-		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Axe.GA_Hero_HeavyAttack_Axe_C") },
-		{ SwordClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Sword.GA_Hero_LightAttack_Sword_C") },
-		{ SwordClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Sword.GA_Hero_HeavyAttack_Sword_C") },
+		{ AxeClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C") },
+		{ AxeClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Axe.GA_Hero_HeavyAttack_Axe_C") },
+		{ SwordClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Sword.GA_Hero_LightAttack_Sword_C") },
+		{ SwordClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Sword.GA_Hero_HeavyAttack_Sword_C") },
 	};
 	for (const TPair<const TCHAR*, const TCHAR*>& Attack : Attacks)
 	{
@@ -347,9 +347,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwapDrawnRedrawsTest, "DungeonCra
 bool FWarriorWeaponSwapDrawnRedrawsTest::RunTest(const FString& Parameters)
 {
 	const FDrawnWeaponRig Rig(AxeClassPath);
-	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
-	const FGameplayAbilitySpecHandle Stow = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
-	const FGameplayAbilitySpecHandle AxeAttack = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"));
+	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	const FGameplayAbilitySpecHandle Stow = Rig.Give(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayAbilitySpecHandle AxeAttack = Rig.Give(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"));
 	Rig.Weapon->AssignGrantedAbilitySpecHandles({ Stow, AxeAttack });
 
 	TestTrue(TEXT("Swap accepted while drawn"), Rig.Equipment()->Equip(MakeWeaponItem(TEXT("DA_Item_Sword"))));
@@ -380,13 +380,13 @@ bool FWarriorWeaponEquipPlaysToEndTest::RunTest(const FString& Parameters)
 		FGameplayEventData Data;
 
 		// 능력이 끝나면 몽타주도 멈추므로, 무기를 옮겨 붙인 뒤에도 능력이 살아 있어야 동작이 끝까지 나온다
-		const FGameplayAbilitySpecHandle Stow = Rig.Activate(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+		const FGameplayAbilitySpecHandle Stow = Rig.Activate(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
 		Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Unequip_Axe, &Data);
 		TestNull(Name + TEXT(" holstered"), Rig.Combat()->GetHeroCurrentEquippedWeapon());
 		TestTrue(Name + TEXT(" stow motion keeps playing"), Rig.IsActive(Stow));
 		Rig.ASC->CancelAbilityHandle(Stow);
 
-		const FGameplayAbilitySpecHandle Draw = Rig.Activate(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+		const FGameplayAbilitySpecHandle Draw = Rig.Activate(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
 		Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
 		TestTrue(Name + TEXT(" in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Rig.Weapon);
 		TestTrue(Name + TEXT(" draw motion keeps playing"), Rig.IsActive(Draw));
@@ -427,7 +427,7 @@ bool FWarriorWeaponShieldChangesGripTest::RunTest(const FString& Parameters)
 {
 	const FWarriorItemInstance Spear = MakeWeaponItem(TEXT("DA_Item_Spear_Short"));
 	const FWarriorItemInstance Shield = MakeWeaponItem(TEXT("DA_Item_Shield_Test"));
-	const AWarriorHeroWeapon* Defaults = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroSpear_Short.BP_HeroSpear_Short_C")));
+	const AWarriorHeroWeapon* Defaults = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/HeroWeapon/BP_HeroSpear_Short.BP_HeroSpear_Short_C")));
 	const UClass* ShieldLayer = Defaults->HeroWeaponData.WeaponAnimLayerToLink;
 	const UClass* UnshieldedLayer = Defaults->UnshieldedWeaponData.WeaponAnimLayerToLink;
 	if (!TestTrue(TEXT("the two grips differ"), UnshieldedLayer && ShieldLayer != UnshieldedLayer))
@@ -443,8 +443,8 @@ bool FWarriorWeaponShieldChangesGripTest::RunTest(const FString& Parameters)
 	}
 
 	const FDrawnWeaponRig Rig(AxeClassPath);
-	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
-	Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	Rig.Give(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
 	const FGameplayEventData Data;
 	TestTrue(TEXT("spear equipped"), Rig.Equipment()->Equip(Spear));
 	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
@@ -525,7 +525,7 @@ bool FWarriorWeaponMoveAttackAssetsTest::RunTest(const FString& Parameters)
 		{ TEXT("BP_HeroSword"), false }, { TEXT("BP_HeroSpear_Short"), false }, { TEXT("BP_HeroGreatsword"), true }, { TEXT("BP_HeroGreatAxe"), true }, { TEXT("BP_HeroSpear_Long"), true } })
 	{
 		const FString Name = Case.Blueprint;
-		const AWarriorHeroWeapon* Weapon = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, *FString::Printf(TEXT("/Game/PlayerCharacter/HeroWeapon/%s.%s_C"), *Name, *Name)));
+		const AWarriorHeroWeapon* Weapon = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, *FString::Printf(TEXT("/Game/DungeonCrawler/Characters/Hero/HeroWeapon/%s.%s_C"), *Name, *Name)));
 		CheckMontage(Name + TEXT(" sprint"), Weapon->HeroWeaponData.SprintAttackMontage);
 		CheckMontage(Name + TEXT(" roll"), Weapon->HeroWeaponData.RollAttackMontage);
 		if (Case.bGreat)
@@ -546,8 +546,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwapDuringDrawTailTest, "DungeonC
 bool FWarriorWeaponSwapDuringDrawTailTest::RunTest(const FString& Parameters)
 {
 	const FDrawnWeaponRig Rig(AxeClassPath);
-	Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
-	const FGameplayAbilitySpecHandle Draw = Rig.Activate(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	Rig.Give(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayAbilitySpecHandle Draw = Rig.Activate(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
 	FGameplayEventData Data;
 	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
 
@@ -574,9 +574,9 @@ bool FWarriorWeaponComboRestartsTest::RunTest(const FString& Parameters)
 		TArray<int32> Expected;
 	};
 	const FCombo Combos[] = {
-		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"), { 1, 2, 3, 4, 1, 2 } },
-		{ SwordClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Sword.GA_Hero_LightAttack_Sword_C"), { 1, 2, 3, 1, 2 } },
-		{ AxeClassPath, TEXT("/Game/PlayerCharacter/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Axe.GA_Hero_HeavyAttack_Axe_C"), { 1, 2, 1, 2 } },
+		{ AxeClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"), { 1, 2, 3, 4, 1, 2 } },
+		{ SwordClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Sword.GA_Hero_LightAttack_Sword_C"), { 1, 2, 3, 1, 2 } },
+		{ AxeClassPath, TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/HeavyAttack/GA_Hero_HeavyAttack_Axe.GA_Hero_HeavyAttack_Axe_C"), { 1, 2, 1, 2 } },
 	};
 	for (const FCombo& Combo : Combos)
 	{
@@ -601,7 +601,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponUnequipInterruptedTest, "DungeonC
 bool FWarriorWeaponUnequipInterruptedTest::RunTest(const FString& Parameters)
 {
 	const FDrawnWeaponRig Rig(AxeClassPath);
-	const TCHAR* UnequipPath = TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C");
+	const TCHAR* UnequipPath = TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C");
 	const FGameplayAbilitySpecHandle Handle = Rig.Activate(UnequipPath);
 	if (!TestTrue(TEXT("unequip starts"), Handle.IsValid()))
 	{
