@@ -63,7 +63,7 @@ namespace WarriorUI
 	FSlateBrush MakeSkinBrush(const TCHAR* Name, const FVector2D& ImageSize, const FMargin& Margin, const FLinearColor& Fallback, const FLinearColor& Tint)
 	{
 		FSlateBrush Brush;
-		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Widgets/Skin/MI_UI_%s.MI_UI_%s"), Name, Name));
+		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/DungeonCrawler/UI/Skin/MI_UI_%s.MI_UI_%s"), Name, Name));
 		UTexture* Texture = nullptr;
 		UTexture* DefaultTexture = nullptr;
 		// 덮어쓴 텍스처가 없으면 부모 머티리얼의 기본 텍스처가 그대로 나온다

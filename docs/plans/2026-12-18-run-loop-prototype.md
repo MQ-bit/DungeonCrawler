@@ -290,9 +290,9 @@
       - `DA_Item_Legs_Leather`, `DA_Item_Legs_Chain`
       - `DA_Item_Axe_Heavy`, `DA_Item_Axe_Swift`
     - `DropChanceByEnemyClass`:
-      - `/Game/EnemyCharacter/Gruntling/Guardian/BP_Gruntling_Guardian.BP_Gruntling_Guardian_C` 0.15
-      - `/Game/EnemyCharacter/Gruntling/Glaicer/BP_Gruntling_Glacer.BP_Gruntling_Glacer_C` 0.25
-      - `/Game/EnemyCharacter/FrostGiant/BP_FrostGiant.BP_FrostGiant_C` 1.0
+      - `/Game/DungeonCrawler/Characters/Enemies/Gruntling/Guardian/BP_Gruntling_Guardian.BP_Gruntling_Guardian_C` 0.15
+      - `/Game/DungeonCrawler/Characters/Enemies/Gruntling/Glaicer/BP_Gruntling_Glacer.BP_Gruntling_Glacer_C` 0.25
+      - `/Game/DungeonCrawler/Characters/Enemies/FrostGiant/BP_FrostGiant.BP_FrostGiant_C` 1.0
     - `RarityWeightsByZone`: Shallow 70/25/5/0, Middle 50/35/13/2, Deep 30/40/24/6
     - 경로 세 개는 구현 전에 메인 작업 폴더 `Content`에 실제 파일이 있는지 확인한다.
 
@@ -400,7 +400,7 @@
 검증: 자동 테스트(정의 로드, 쿡 규칙).
 
 **Files:**
-- Assets: `Content/Items/Definitions/` 아래 새 정의 7개. 아래 표대로 만들고, 모두 `AllowedClasses = Class.Warrior`, 메시와 아이콘은 비운다.
+- Assets: `Content/DungeonCrawler/Items/Definitions/` 아래 새 정의 7개. 아래 표대로 만들고, 모두 `AllowedClasses = Class.Warrior`, 메시와 아이콘은 비운다.
 
 | 에셋 | 부위 | 이름 | 기본 스탯 |
 |---|---|---|---|
@@ -415,7 +415,7 @@
 - Modify: `Config/DefaultGame.ini`: `[/Script/Engine.AssetManagerSettings]`에 테스트 아이템 5개의 NeverCook 규칙을 더한다. 형식은 `+PrimaryAssetRules=(PrimaryAssetId="WarriorItem:<이름>",Rules=(CookRule=NeverCook))`이고, 대상은 다음 다섯이다.
   - `DA_Item_Helm_Test`, `DA_Item_Legs_Test`, `DA_Item_Robe_MageOnly`
   - `DA_Item_Weapon_Test`, `DA_Item_Weapon_Test_Heavy`
-- Modify: `Config/DefaultEngine.ini`: `GameDefaultMap=/Game/Maps/MainMenuMap.MainMenuMap`
+- Modify: `Config/DefaultEngine.ini`: `GameDefaultMap=/Game/DungeonCrawler/Maps/MainMenuMap.MainMenuMap`
 - Create: `Source/Warrior/Private/Tests/WarriorDataTests.cpp`
 
 - [ ] Step 1: 아래 2개를 쓴다. 모두 `DungeonCrawler.Data.*`이다.
@@ -447,19 +447,19 @@
 검증: 블루프린트 컴파일 결과, 에셋 속성 읽기.
 
 - [ ] Step 1: 입력 에셋을 만든다.
-  - `Content/PlayerCharacter/Input/Actions/IA_Inventory`를 만든다. 값 타입은 Digital(bool)이다.
+  - `Content/DungeonCrawler/Characters/Hero/Input/Actions/IA_Inventory`를 만든다. 값 타입은 Digital(bool)이다.
   - `IMC_Default`에 Tab 매핑을 더한다.
   - 입력 설정 데이터 에셋(`DA_InputConfig`, 주인공이 쓰는 것)의 `NativeInputActions`에 {`InputTag.Inventory`, `IA_Inventory`}를 더한다.
-- [ ] Step 2: `BP_WarriorGameInstance.GameLevelSets`에 {`GameData.Level.DungeonMap`, `/Game/Maps/DungeonMap`}을 더한다. 맵이 아직 없으면 Task 10 Step 1 뒤에 한다.
+- [ ] Step 2: `BP_WarriorGameInstance.GameLevelSets`에 {`GameData.Level.DungeonMap`, `/Game/DungeonCrawler/Maps/DungeonMap`}을 더한다. 맵이 아직 없으면 Task 10 Step 1 뒤에 한다.
 - [ ] Step 3: `WBP_MainMenu` 시작 버튼의 `GetGameLevelByTag` 태그 핀을 `GameData.Level.SurvivalGameModeMap`에서 `GameData.Level.DungeonMap`으로 바꾸고 컴파일한다. Expected: 컴파일 오류 0.
-- [ ] Step 4: `Content/GameModes/BP_DungeonGameMode`를 만든다. 부모는 `AWarriorDungeonGameMode`이고, `DefaultPawnClass`, `PlayerControllerClass`, `HUDClass`는 `BP_SurvivalGameMode`와 같은 값이다. 컴파일한다. Expected: 오류 0, 속성을 다시 읽으면 같은 값이다.
+- [ ] Step 4: `Content/DungeonCrawler/Core/BP_DungeonGameMode`를 만든다. 부모는 `AWarriorDungeonGameMode`이고, `DefaultPawnClass`, `PlayerControllerClass`, `HUDClass`는 `BP_SurvivalGameMode`와 같은 값이다. 컴파일한다. Expected: 오류 0, 속성을 다시 읽으면 같은 값이다.
 - [ ] Step 5: 바꾼 에셋을 모두 저장한다.
 
 ### Task 10: 던전 맵 (MCP)
 
 검증: 위에서 내려다본 스크린샷, 내비 경로 질의, 액터 목록.
 
-- [ ] Step 1: `Content/Maps/DungeonMap`을 새로 만든다. 월드 설정의 게임 모드 오버라이드는 `BP_DungeonGameMode`이다.
+- [ ] Step 1: `Content/DungeonCrawler/Maps/DungeonMap`을 새로 만든다. 월드 설정의 게임 모드 오버라이드는 `BP_DungeonGameMode`이다.
 - [ ] Step 2: 하수도 팩의 터널과 갈림길 블루프린트(`Content/Assets/Medieval_Sewer_Dungeon/Blueprints/Empty_Tunnel`) 후보를 고른다.
   - 후보마다 경계 상자를 읽어 크기와 연결 방향을 적는다.
   - 조각이 맞지 않으면 같은 팩의 바닥, 벽, 천장 메시로 방을 쌓는다(설계 5절).

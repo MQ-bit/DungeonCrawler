@@ -6,8 +6,8 @@
 에디터의 Python 콘솔에서:
 
     import weapon_fit
-    weapon_fit.fit('/Game/PlayerCharacter/HeroWeapon/BP_HeroAxe_Swift',
-                   '/Game/Items/Definitions/DA_Item_Axe_Swift', 'hafted')
+    weapon_fit.fit('/Game/DungeonCrawler/Characters/Hero/HeroWeapon/BP_HeroAxe_Swift',
+                   '/Game/DungeonCrawler/Items/Definitions/DA_Item_Axe_Swift', 'hafted')
 
 apply=True를 주기 전에는 계산한 값만 돌려준다. 메시를 바꾸려면 mesh_path를 준다.
 자동으로 찾은 자리가 틀리면 grip_ref, hit_start를 메시의 길이 축 좌표(cm)로 직접 준다.

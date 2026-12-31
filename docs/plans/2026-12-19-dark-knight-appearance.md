@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- 공개 레포다. 서드파티 에셋은 커밋하지 않고 `.gitignore`에 넣은 폴더에 둔다. 그 폴더 안의 파일은 직접 고치지 않는다. 재질 인스턴스처럼 파생 에셋은 우리 폴더(`/Game/PlayerCharacter/Appearance`)에 만든다.
+- 공개 레포다. 서드파티 에셋은 커밋하지 않고 `.gitignore`에 넣은 폴더에 둔다. 그 폴더 안의 파일은 직접 고치지 않는다. 재질 인스턴스처럼 파생 에셋은 우리 폴더(`/Game/DungeonCrawler/Characters/Hero/Appearance`)에 만든다.
 - 커밋에 Co-Authored-By 트레일러를 넣지 않는다.
 - 에디터가 켜져 있으면 C++을 빌드하지 않는다. 빌드는 `Build.bat … -NoHotReloadFromIDE`로 한다.
 - 테스트는 실제 세이브 슬롯을 쓰지 않는다.
@@ -34,7 +34,7 @@
 - Modify: `Source/Warrior/Public/Characters/WarriorHeroCharacter.h`, `Private/Characters/WarriorHeroCharacter.cpp`
 - Modify: `Source/Warrior/Public/Components/Equipment/HeroEquipmentComponent.h`, `Private/Components/Equipment/HeroEquipmentComponent.cpp`
 - Modify: `Source/Warrior/Private/Tests/WarriorEquipmentTests.cpp`
-- Assets: `/Game/Items/Definitions/DA_Item_Helm_Test`, `DA_Item_Legs_Test` (테스트 아이템, NeverCook)
+- Assets: `/Game/DungeonCrawler/Items/Definitions/DA_Item_Helm_Test`, `DA_Item_Legs_Test` (테스트 아이템, NeverCook)
 
 **Interfaces:**
 - Produces:
@@ -81,11 +81,11 @@
 ### Task 2: 낡은 기본 재질, 주인공 블루프린트, 아이템 데이터 (에디터)
 
 **Files:**
-- Assets (생성): `/Game/PlayerCharacter/Appearance/MI_DK_Worn_Helmet`, `MI_DK_Worn_Armor`, `MI_DK_Worn_Gauntlets`, `MI_DK_Worn_Pants`, `MI_DK_Worn_Boots`
+- Assets (생성): `/Game/DungeonCrawler/Characters/Hero/Appearance/MI_DK_Worn_Helmet`, `MI_DK_Worn_Armor`, `MI_DK_Worn_Gauntlets`, `MI_DK_Worn_Pants`, `MI_DK_Worn_Boots`
   - 부모는 각각 `M_DKM_Helmet/Armor/Gauntlets/Pants/Boots`
   - 이름에 "Base Color"가 든 벡터 파라미터는 모두 (0.06, 0.055, 0.05)
   - "Roughness"가 든 스칼라는 0.85, "Metallic"이 든 스칼라는 0.25
-- Assets (수정): `/Game/PlayerCharacter/BP_HeroCharacter`
+- Assets (수정): `/Game/DungeonCrawler/Characters/Hero/BP_HeroCharacter`
   - `Mesh`
     - Visible = false
     - VisibilityBasedAnimTickOption = AlwaysTickPoseAndRefreshBones

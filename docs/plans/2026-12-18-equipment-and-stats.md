@@ -57,7 +57,7 @@
 - Create: `Source/Warrior/Private/Tests/WarriorItemTests.cpp`
 - Modify: `Source/Warrior/Public/WarriorGameplayTags.h`, `Source/Warrior/Private/WarriorGameplayTags.cpp`
 - Modify: `Config/DefaultGame.ini`
-- Assets: `Content/Items/DT_AffixRanges` (행 구조체 `FWarriorAffixRangeRow`)
+- Assets: `Content/DungeonCrawler/Items/DT_AffixRanges` (행 구조체 `FWarriorAffixRangeRow`)
 
 **Interfaces (Produces):**
 
@@ -135,9 +135,9 @@ namespace WarriorItemRolling
 - [ ] Step 6: `Config/DefaultGame.ini`의 `[/Script/Engine.AssetManagerSettings]` 섹션에 아래 한 줄을 넣는다. 나중에 Task 5 Step 12의 패키지 빌드에서 확인한다.
 
   ```
-  +PrimaryAssetTypesToScan=(PrimaryAssetType="WarriorItem",AssetBaseClass="/Script/Warrior.WarriorItemDefinition",bHasBlueprintClasses=False,bIsEditorOnly=False,Directories=((Path="/Game/Items/Definitions")),Rules=(CookRule=AlwaysCook))
+  +PrimaryAssetTypesToScan=(PrimaryAssetType="WarriorItem",AssetBaseClass="/Script/Warrior.WarriorItemDefinition",bHasBlueprintClasses=False,bIsEditorOnly=False,Directories=((Path="/Game/DungeonCrawler/Items/Definitions")),Rules=(CookRule=AlwaysCook))
   ```
-- [ ] Step 7: (에디터) `Content/Items/DT_AffixRanges`를 만든다. 초기값(조정 가능):
+- [ ] Step 7: (에디터) `Content/DungeonCrawler/Items/DT_AffixRanges`를 만든다. 초기값(조정 가능):
 
   | 스탯 | 범위 |
   |---|---|
@@ -158,7 +158,7 @@ namespace WarriorItemRolling
 - Modify: `Source/Warrior/Private/AbilitySystem/GEExecCalc/GEExecCalc_DamageTaken.cpp` (`Execute_Implementation`)
 - Modify: `Source/Warrior/Private/Characters/WarriorHeroCharacter.cpp` (`PossessedBy`)
 - Create: `Source/Warrior/Private/Tests/WarriorDamageTests.cpp`
-- Assets: `Content/PlayerCharacter/GamePlayEffect/CT_HeroStats`, `Content/PlayerCharacter/HeroWeapon/CT_HeroWeaponStats`, `Content/EnemyCharacter/Gruntling/GameplayEffect/CT_GlacerStats`, `CT_GuardianStats`, `Content/EnemyCharacter/FrostGiant/GameplayEffect/CT_FrostGiant`
+- Assets: `Content/DungeonCrawler/Characters/Hero/GamePlayEffect/CT_HeroStats`, `Content/DungeonCrawler/Characters/Hero/HeroWeapon/CT_HeroWeaponStats`, `Content/DungeonCrawler/Characters/Enemies/Gruntling/GameplayEffect/CT_GlacerStats`, `CT_GuardianStats`, `Content/DungeonCrawler/Characters/Enemies/FrostGiant/GameplayEffect/CT_FrostGiant`
 
 **Interfaces (Produces):**
 
@@ -217,10 +217,10 @@ namespace WarriorDamageMath
 - Modify: `Source/Warrior/Public/WarriorGameInstance.h`
 - Modify: `Source/Warrior/Public/Controllers/WarriorHeroController.h/.cpp`
 - Assets:
-  - `Content/Items/GE_Hero_Equipment`
-  - `Content/Items/Definitions/DA_Item_Helm_Test`, `DA_Item_Robe_MageOnly`
-  - `Content/PlayerCharacter/DA_Hero`, `BP_HeroCharacter`
-  - `Content/Generic/BP_WarriorGameInstance`
+  - `Content/DungeonCrawler/Items/GE_Hero_Equipment`
+  - `Content/DungeonCrawler/Items/Definitions/DA_Item_Helm_Test`, `DA_Item_Robe_MageOnly`
+  - `Content/DungeonCrawler/Characters/Hero/DA_Hero`, `BP_HeroCharacter`
+  - `Content/DungeonCrawler/Core/BP_WarriorGameInstance`
 
 **Interfaces:**
 - Consumes: Task 1의 타입, `LoadDefinition`, `MakeItemInstance`, 태그
@@ -330,7 +330,7 @@ TSoftObjectPtr<USkeletalMesh> GetDefaultPartMesh(FGameplayTag SlotTag) const;
 - Modify: `Source/Warrior/Private/Components/Equipment/HeroEquipmentComponent.cpp`
 - Assets:
   - `GA_Hero_EquipAxe`, `GA_Hero_UnequipAxe`, `BP_HeroAxe`, `DA_Hero`, `BP_HeroCharacter`
-  - `Content/Items/Definitions/DA_Item_Axe_Starter`, `DA_Item_Axe_Heavy`
+  - `Content/DungeonCrawler/Items/Definitions/DA_Item_Axe_Starter`, `DA_Item_Axe_Heavy`
 
 **Interfaces (Produces):**
 
@@ -399,7 +399,7 @@ UFUNCTION(BlueprintCallable, Category="Warrior|Combat") void UnregisterSpawnedWe
 - Assets:
   - `GA_Hero_LightAttackMaster`, `GA_Hero_HeavyAttackMaster`, `GA_Hero_LightWeaponAbility_Axe`, `GA_Hero_HeavyWeaponAbility_Axe`
   - `GA_Hero_TargetLock`(확인만)
-  - `Content/Items/Definitions/DA_Item_Legs_Test`
+  - `Content/DungeonCrawler/Items/Definitions/DA_Item_Legs_Test`
 
 **Interfaces (Produces):**
 

@@ -34,7 +34,7 @@
 - Modify: `Private/Components/Equipment/HeroEquipmentComponent.cpp` (`Unequip`)
 - Modify: `Private/Widgets/WarriorBagWidget.cpp` (벗기 버튼 숨김 조건)
 - Modify: `Private/Tests/WarriorRunTests.cpp`, `WarriorEquipmentTests.cpp`, `WarriorStashTests.cpp`
-- Assets: `/Game/Items/Definitions/DA_Item_Shield_Starter`(새), `/Game/PlayerCharacter/DA_Hero`(`StartingLoadout`)
+- Assets: `/Game/DungeonCrawler/Items/Definitions/DA_Item_Shield_Starter`(새), `/Game/DungeonCrawler/Characters/Hero/DA_Hero`(`StartingLoadout`)
 
 **Interfaces:**
 - Produces: `static bool UWarriorStash::IsStarterItem(const FWarriorItemInstance& Item)`, `static TConstArrayView<FPrimaryAssetId> UWarriorStash::GetStarterItemIds()` (검 `DA_Item_Axe_Starter`, 방패 `DA_Item_Shield_Starter`). `GetStarterWeaponId`, `IsStarterWeapon`은 지운다.
