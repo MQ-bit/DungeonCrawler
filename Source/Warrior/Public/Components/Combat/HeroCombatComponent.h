@@ -8,7 +8,9 @@
 #include "Items/WarriorEquipLoad.h"
 #include "HeroCombatComponent.generated.h"
 
+class AWarriorEnemyCharacter;
 class AWarriorHeroWeapon;
+struct FWarriorExecution;
 /**
  * 
  */
@@ -44,8 +46,8 @@ public:
 
 	EWarriorEquipLoad GetEquipLoad() const;
 
-	/** 양손 처형의 짝 모션을 쓸지. 양손 무기이거나, 든 무기에 처형 몽타주가 따로 있으면 true */
-	bool UsesBothHandsExecution() const;
+	/** 든 무기의 처형 가운데 지금 Enemy에게 쓸 수 있는 것들 */
+	TArray<FWarriorExecution> FindExecutions(const AWarriorEnemyCharacter& Enemy) const;
 
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;

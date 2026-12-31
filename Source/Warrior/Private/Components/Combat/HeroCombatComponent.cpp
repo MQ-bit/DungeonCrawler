@@ -76,11 +76,11 @@ UAnimMontage* UHeroCombatComponent::GetMoveAttackMontageOr(UAnimMontage* Fallbac
 	return Montage ? Montage : Fallback;
 }
 
-bool UHeroCombatComponent::UsesBothHandsExecution() const
+TArray<FWarriorExecution> UHeroCombatComponent::FindExecutions(const AWarriorEnemyCharacter& Enemy) const
 {
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
-	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
-	return (Weapon && Weapon->HeroWeaponData.ExecuteMontage) || (Hero && Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon());
+	return Weapon ? Weapon->HeroWeaponData.Executions.FilterByPredicate([&Enemy](const FWarriorExecution& Execution) { return Enemy.CanBeExecuted(Execution.Motion); })
+		: TArray<FWarriorExecution>();
 }
 
 void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
@@ -99,7 +99,7 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 	// 그로기에 빠진 적은 맞는 대신 처형된다. 처형 능력이 없거나 켜지지 못하면 평소처럼 맞는다.
 	const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(HitActor);
 	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwningPawn());
-	if (Enemy && Enemy->CanBeExecuted(UsesBothHandsExecution()) && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
+	if (Enemy && !FindExecutions(*Enemy).IsEmpty() && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
 	{
 		return;
 	}

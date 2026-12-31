@@ -35,6 +35,42 @@ struct FWarriorHeroSpecialAbilitySet : public FWarriorHeroAbilitySet
 	FGameplayTag AbilityCooldownTag;
 };
 
+/** 처형 하나의 주인공 쪽 */
+USTRUCT(BlueprintType)
+struct FWarriorExecution
+{
+	GENERATED_BODY()
+
+	/** 적의 ExecutedMotions에서 짝을 찾는 이름. 한 무기 안에서 겹치지 않아야 한다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	FName Motion;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> Montage;
+
+	/** 시작할 때 적을 세우는 자리. 주인공 정면과 오른쪽으로 떨어진 거리다. 닿는 자리에 맞춰 모션마다 다르다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float PairDistance = 100.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	float PairSideOffset = 0.f;
+};
+
+/** 처형 하나의 당하는 쪽. 둘 다 있어야 그 처형을 당한다. */
+USTRUCT(BlueprintType)
+struct FWarriorExecutedMotion
+{
+	GENERATED_BODY()
+
+	/** 살아남을 때 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> Montage;
+
+	/** 죽을 때 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> DeathMontage;
+};
+
 USTRUCT(BlueprintType)
 struct FWarriorHeroWeaponData
 {
@@ -109,17 +145,9 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimMontage> HeavyRollMontage;
 
-	/** 이 무기의 처형 동작. 비어 있으면 처형 능력의 기본 몽타주를 쓴다. */
+	/** 이 무기의 처형들. 적에게 짝 모션이 있는 것 가운데 무작위로 하나를 쓴다. 비어 있으면 이 무기로는 처형하지 않는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAnimMontage> ExecuteMontage;
-
-	/** ExecuteMontage의 짝 모션이 만들어진 두 캐릭터 사이 거리. 0이면 처형 능력의 PairDistance를 쓴다. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
-	float ExecutePairDistance = 0.f;
-
-	/** 처형 때 적을 주인공의 오른쪽으로 옮기는 거리. 찌르는 칼이 몸 가운데를 지나게 맞춘다. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	float ExecutePairSideOffset = 0.f;
+	TArray<FWarriorExecution> Executions;
 
 	/** 공격의 전진이 앞에 있는 적과 이 거리를 남기고 멈춘다. 0이면 몽타주대로 나아간다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))

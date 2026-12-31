@@ -2,6 +2,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/CollisionProfile.h"
+#include "Engine/StaticMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
@@ -41,8 +43,8 @@ namespace
 			ASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, EnemyASC);
 		}
 
-		/** 피해 10짜리 무기를 꺼내 들고 처형 능력을 받는다 */
-		void ArmForExecution() const
+		/** 피해 10짜리 무기를 꺼내 들고 처형 능력을 받는다. 처형은 Motions이고 세우는 거리는 100, 140, 180...이다. */
+		void ArmForExecution(const TArray<FName>& Motions = { TEXT("Test_A") }) const
 		{
 			AWarriorHeroWeapon* Weapon = CarriedWeapon();
 			if (!Weapon)
@@ -51,6 +53,12 @@ namespace
 				Combat()->RegisterSpawnedWeapon(WarriorGameplayTags::Player_Weapon_Axe, Weapon);
 			}
 			Weapon->ItemBaseDamage = 10.f;
+			for (const FName& Motion : Motions)
+			{
+				FWarriorExecution& Execution = Weapon->HeroWeaponData.Executions.AddDefaulted_GetRef();
+				Execution.Motion = Motion;
+				Execution.PairDistance = 60.f + 40.f * Weapon->HeroWeaponData.Executions.Num();
+			}
 			Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
 			ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestExecuteAbility::StaticClass()));
 		}
@@ -141,9 +149,9 @@ bool FWarriorExecutionTest::RunTest(const FString& Parameters)
 {
 	const FGroggyRig Rig;
 	Rig.ArmForExecution();
-	TestFalse(TEXT("not executable before groggy"), Rig.Enemy->CanBeExecuted());
+	TestFalse(TEXT("not executable before groggy"), Rig.Enemy->CanBeExecuted(TEXT("Test_A")));
 	Rig.Enemy->AddGroggy(100.f);
-	TestTrue(TEXT("executable while groggy"), Rig.Enemy->CanBeExecuted());
+	TestTrue(TEXT("executable while groggy"), Rig.Enemy->CanBeExecuted(TEXT("Test_A")));
 
 	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
 	TestEqual(TEXT("execution deals weapon damage x4"), Rig.EnemyHealth(), 60.f);
@@ -169,38 +177,63 @@ bool FWarriorLethalExecutionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBothHandsExecutionTest, "DungeonCrawler.Groggy.BothHandsExecutionNeedsItsOwnMontages",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorExecutionVarietyTest, "DungeonCrawler.Groggy.ExecutionsVaryWithoutRepeating",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FWarriorBothHandsExecutionTest::RunTest(const FString& Parameters)
+bool FWarriorExecutionVarietyTest::RunTest(const FString& Parameters)
 {
 	const FGroggyRig Rig;
-	FWarriorItemInstance Greatsword;
-	Greatsword.InstanceId = FGuid::NewGuid();
-	Greatsword.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Weapon_Test_BothHands"));
-	TestTrue(TEXT("both-hands weapon equipped"), Rig.Equipment()->Equip(Greatsword));
-	Rig.ArmForExecution();
+	// 적에게 Test_C의 짝 모션은 없다
+	Rig.ArmForExecution({ TEXT("Test_A"), TEXT("Test_B"), TEXT("Test_C") });
+	Rig.EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxHealthAttribute(), 1000.f);
+	Rig.EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 1000.f);
 
-	// Rig.Enemy에는 한손용 짝 모션만 있다
+	double LastDistance = 0.0;
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		Rig.Enemy->AddGroggy(100.f);
+		Rig.Combat()->OnHitTargetActor(Rig.Enemy);
+		Rig.Combat()->ToggleWeaponCollision(false);
+		TestFalse(TEXT("executed"), Rig.IsGroggy());
+		const double Distance = FVector::Dist2D(Rig.Hero->GetActorLocation(), Rig.Enemy->GetActorLocation());
+		TestTrue(TEXT("only motions the enemy can answer"), FMath::IsNearlyEqual(Distance, 100.0, 1.0) || FMath::IsNearlyEqual(Distance, 140.0, 1.0));
+		TestFalse(TEXT("never the same motion twice in a row"), FMath::IsNearlyEqual(Distance, LastDistance, 1.0));
+		LastDistance = Distance;
+	}
+	TestEqual(TEXT("every execution dealt damage"), Rig.EnemyHealth(), 1000.f - 8 * 40.f);
+	TestFalse(TEXT("capsules collide again afterwards"), Cast<UPrimitiveComponent>(Rig.Hero->GetRootComponent())->GetMoveIgnoreActors().Contains(Rig.Enemy));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorExecutionAgainstWallTest, "DungeonCrawler.Groggy.ExecutionKeepsItsDistanceAgainstWall",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorExecutionAgainstWallTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	Rig.ArmForExecution({ TEXT("Test_C"), TEXT("Test_B") });
+	Rig.Enemy->SetActorLocation(FVector(120.f, 0.f, 0.f));
+	AStaticMeshActor* Wall = Rig.World->SpawnActor<AStaticMeshActor>(FVector(171.f + Rig.Enemy->GetSimpleCollisionRadius(), 0.f, 0.f), FRotator::ZeroRotator);
+	Wall->SetMobility(EComponentMobility::Movable);
+	Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Wall->GetStaticMeshComponent()->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+
 	Rig.Enemy->AddGroggy(100.f);
-	TestTrue(TEXT("one-hand pair exists"), Rig.Enemy->CanBeExecuted());
-	TestFalse(TEXT("no both-hands pair"), Rig.Enemy->CanBeExecuted(true));
+	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
+	TestFalse(TEXT("executed"), Rig.IsGroggy());
+	TestTrue(TEXT("enemy stays in front of the wall"), Rig.Enemy->GetActorLocation().X < 122.0);
+	TestEqual(TEXT("hero steps back instead"), FVector::Dist2D(Rig.Hero->GetActorLocation(), Rig.Enemy->GetActorLocation()), 140.0, 1.0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorNoMatchingExecutionTest, "DungeonCrawler.Groggy.WeaponWithoutMatchingExecutionHitsNormally",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorNoMatchingExecutionTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	Rig.ArmForExecution({ TEXT("Test_C") });
+	Rig.Enemy->AddGroggy(100.f);
 	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
 	TestTrue(TEXT("not executed: still groggy"), Rig.IsGroggy());
 	TestEqual(TEXT("not executed: no execution damage"), Rig.EnemyHealth(), 100.f);
-
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AWarriorTestBothHandsExecutableEnemyCharacter* Both = Rig.World->SpawnActor<AWarriorTestBothHandsExecutableEnemyCharacter>(FVector(0.f, 300.f, 0.f), FRotator::ZeroRotator, Params);
-	UAbilitySystemComponent* BothASC = Both->GetAbilitySystemComponent();
-	BothASC->InitAbilityActorInfo(Both, Both);
-	BothASC->SetNumericAttributeBase(UWarriorAttributeSet::GetDefensePowerAttribute(), 0.f);
-	BothASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxHealthAttribute(), 100.f);
-	BothASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 30.f);
-	Both->AddGroggy(100.f);
-	TestTrue(TEXT("both-hands pair exists"), Both->CanBeExecuted(true));
-	Rig.Combat()->OnHitTargetActor(Both);
-	TestTrue(TEXT("executed and killed"), BothASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead));
-	TestNotNull(TEXT("death ability gets the both-hands execution death"), Both->GetExecutionDeathMontage());
 	return true;
 }
 
@@ -215,7 +248,7 @@ bool FWarriorNoPairMotionTest::RunTest(const FString& Parameters)
 	Plain->GetAbilitySystemComponent()->InitAbilityActorInfo(Plain, Plain);
 	Plain->AddGroggy(100.f);
 	TestTrue(TEXT("groggy"), Plain->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
-	TestFalse(TEXT("but not executable"), Plain->CanBeExecuted());
+	TestFalse(TEXT("but not executable"), Plain->CanBeExecuted(TEXT("Test_A")));
 	return true;
 }
 

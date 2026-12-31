@@ -18,6 +18,16 @@ void UAnimNotify_ComboLink::Notify(USkeletalMeshComponent* MeshComp, UAnimSequen
 	}
 }
 
+void UAnimNotify_HitStop::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
+{
+	Super::Notify(MeshComp, Animation, EventReference);
+
+	if (const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(MeshComp->GetOwner()))
+	{
+		Hero->GetHeroCombatComponent()->StartHitStop(Seconds);
+	}
+}
+
 void UAnimNotifyState_ShieldPlacement::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference)
 {
 	Super::NotifyBegin(MeshComp, Animation, TotalDuration, EventReference);
