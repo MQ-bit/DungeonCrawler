@@ -101,6 +101,23 @@ void AWarriorEnemyCharacter::AddGroggy(float Amount)
 	}
 }
 
+void AWarriorEnemyCharacter::RecoilFromBlock()
+{
+	if (!BlockedMontage)
+	{
+		return;
+	}
+
+	// 공격 능력이 끝나며 재생 중인 몽타주를 멈추므로 튕김은 그 뒤에 튼다
+	const FGameplayTagContainer MeleeAbilityTags(WarriorGameplayTags::Enemy_Ability_Melee);
+	WarriorAbilitySystemComponent->CancelAbilities(&MeleeAbilityTags);
+	PlayAnimMontage(BlockedMontage);
+	for (const FGameplayTag& Status : { WarriorGameplayTags::Enemy_Status_Staggered.GetTag(), WarriorGameplayTags::Enemy_Status_UnderAttack.GetTag() })
+	{
+		UWarriorFunctionLibrary::ApplyTimedStatus(*WarriorAbilitySystemComponent, Status, BlockedMontage->GetPlayLength());
+	}
+}
+
 bool AWarriorEnemyCharacter::CanBeExecuted(bool bBothHands) const
 {
 	return (bBothHands ? BothHandsExecutedMontage && BothHandsExecutedDeathMontage : ExecutedMontage && ExecutedDeathMontage)

@@ -40,6 +40,11 @@ public:
 	/** 방패 돌진에 맞아 밀려난다. KnockedBackMontage가 비어 있으면 일반 피격 반응만 남는다. */
 	void PlayKnockedBack() { PlayAnimMontage(KnockedBackMontage); }
 
+	/** 막기에 튕겨 난다. 하던 근접 공격이 끊기고 BlockedMontage 동안 다시 공격하지 못한다. BlockedMontage가 비어 있으면 아무 일도 없다. */
+	void RecoilFromBlock();
+
+	bool RecoilsWhenBlocked() const { return BlockedMontage != nullptr; }
+
 	/** 그로기 중이고 처형 짝 모션이 둘 다 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. bBothHands면 양손 무기용 한 벌을 본다. */
 	bool CanBeExecuted(bool bBothHands = false) const;
 
@@ -121,6 +126,10 @@ protected:
 	/** 방패 돌진에 맞았을 때의 휘청임 */
 	UPROPERTY(EditDefaultsOnly, Category = "Stagger")
 	TObjectPtr<UAnimMontage> KnockedBackMontage;
+
+	/** 근접 공격이 막혔을 때의 튕김. 비우면(거인처럼 무거운 적) 막혀도 공격을 끝까지 이어 간다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Stagger")
+	TObjectPtr<UAnimMontage> BlockedMontage;
 
 	/** 처형당하고 살아남을 때의 짝 모션 */
 	UPROPERTY(EditDefaultsOnly, Category = "Groggy")

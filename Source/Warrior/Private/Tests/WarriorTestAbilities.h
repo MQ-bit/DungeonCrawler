@@ -24,6 +24,20 @@ public:
 	}
 };
 
+/** 자동 테스트 전용: 켜진 채로 남는 적의 근접 공격 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestEnemyMeleeAbility : public UGameplayAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestEnemyMeleeAbility()
+	{
+		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Enemy_Ability_Melee));
+		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	}
+};
+
 /** 자동 테스트 전용: 몇 번 켜졌는지 세고, 켜진 채로 남는 약공격 능력 */
 UCLASS(NotBlueprintable, HideDropdown)
 class UWarriorTestLightAttackAbility : public UGameplayAbility

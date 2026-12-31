@@ -39,7 +39,9 @@ void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 		if (Hero && bIsPlayerBlocking)
 		{
 			const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(GetOwningPawn());
-			Hero->ReceiveBlockedAttack(GetOwningPawn(), Enemy ? Enemy->GetBlockStaminaDamage() * Enemy->GetSwingDamageShare() : 20.f);
+			// 튕겨 나는 적은 남은 휘두름이 끊기므로, 막는 비용이 줄지 않게 공격 전체의 몫을 한 번에 받는다
+			const float SwingShare = Enemy && !Enemy->RecoilsWhenBlocked() ? Enemy->GetSwingDamageShare() : 1.f;
+			Hero->ReceiveBlockedAttack(GetOwningPawn(), Enemy ? Enemy->GetBlockStaminaDamage() * SwingShare : 20.f);
 		}
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
 			HitActor,

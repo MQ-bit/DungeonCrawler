@@ -266,6 +266,10 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 	if (Remaining > 0.f)
 	{
 		PlayBlockReaction(Weapon && Weapon->HeroWeaponData.GuardHitMontage ? Weapon->HeroWeaponData.GuardHitMontage : BlockHitMontage);
+		if (AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(Attacker))
+		{
+			Enemy->RecoilFromBlock();
+		}
 		return EWarriorBlockResult::Blocked;
 	}
 

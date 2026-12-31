@@ -18,6 +18,20 @@ public:
 	}
 };
 
+/** 자동 테스트 전용: 막히면 0.8초 동안 튕겨 나는 적 */
+UCLASS(NotBlueprintable, HideDropdown)
+class AWarriorTestRecoilingEnemyCharacter : public AWarriorTestEnemyCharacter
+{
+	GENERATED_BODY()
+
+public:
+	AWarriorTestRecoilingEnemyCharacter()
+	{
+		BlockedMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("BlockedMontage"));
+		BlockedMontage->SetCompositeLength(0.8f);
+	}
+};
+
 /** 자동 테스트 전용: 처형 짝 모션이 지정된 적 */
 UCLASS(NotBlueprintable, HideDropdown)
 class AWarriorTestExecutableEnemyCharacter : public AWarriorTestEnemyCharacter
