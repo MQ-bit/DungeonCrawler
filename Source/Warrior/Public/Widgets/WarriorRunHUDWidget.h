@@ -4,6 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "WarriorRunHUDWidget.generated.h"
 
+class UHeroGameplayAbility_Skill;
 class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
@@ -34,6 +35,9 @@ private:
 	/** Q, R 순서. 마나가 모자라면 붉은색 */
 	UPROPERTY()
 	TObjectPtr<UTextBlock> SkillCostTexts[2];
+
+	/** 아이콘 칸에 마지막으로 알린 기술. Q, R 순서 */
+	TWeakObjectPtr<const UHeroGameplayAbility_Skill> ShownSkills[2];
 
 	/** 포션과 가방 개수 */
 	UPROPERTY()

@@ -4,6 +4,7 @@
 #include "AbilitySystem/WarriorAttributeSet.h"
 #include "AbilitySystem/WarriorStaminaMath.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/Combat/HeroCombatComponent.h"
 #include "WarriorGameplayTags.h"
 
 namespace
@@ -69,16 +70,19 @@ void UHeroStaminaComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	UAbilitySystemComponent* ASC = GetASC();
-	if (!ASC)
+	AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner());
+	if (!ASC || !Hero)
 	{
 		return;
 	}
 
+	const EWarriorEquipLoad Load = Hero->GetHeroCombatComponent()->GetEquipLoad();
 	SecondsSinceSpent += DeltaTime;
 	const bool bSprinting = IsSprinting();
 	const float Current = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentStaminaAttribute());
 	const float Next = WarriorStaminaMath::Step(Current, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxStaminaAttribute()),
-		DeltaTime, SecondsSinceSpent, bSprinting, IsSlowed(), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_WarCry) ? WarCryRegenScale : 1.f);
+		DeltaTime, SecondsSinceSpent, bSprinting, IsSlowed(), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_WarCry) ? WarCryRegenScale : 1.f,
+		WarriorEquipLoad::GetSprintDrainPerSecond(Load));
 	if (Next != Current)
 	{
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Next);
@@ -90,14 +94,12 @@ void UHeroStaminaComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 	const bool bNowSprinting = IsSprinting();
 	const bool bNowSlowed = IsSlowed();
-	if (bNowSprinting != bWasSprinting || bNowSlowed != bWasSlowed)
+	if (bNowSprinting != bWasSprinting || bNowSlowed != bWasSlowed || Load != LastLoad)
 	{
 		bWasSprinting = bNowSprinting;
 		bWasSlowed = bNowSlowed;
-		if (AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwner()))
-		{
-			Hero->RefreshMaxWalkSpeed();
-		}
+		LastLoad = Load;
+		Hero->RefreshMaxWalkSpeed();
 	}
 }
 

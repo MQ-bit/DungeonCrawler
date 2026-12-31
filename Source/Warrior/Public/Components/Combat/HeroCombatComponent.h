@@ -5,9 +5,12 @@
 #include "CoreMinimal.h"
 #include "Components/Combat/PawnCombatComponent.h"
 #include "Containers/Ticker.h"
+#include "Items/WarriorEquipLoad.h"
 #include "HeroCombatComponent.generated.h"
 
+class AWarriorEnemyCharacter;
 class AWarriorHeroWeapon;
+struct FWarriorExecution;
 /**
  * 
  */
@@ -30,6 +33,22 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetGuardMontageOr(UAnimMontage* Fallback) const;
 
+	/** 장비 무게에 맞는 구르기. 든 무기에 지정돼 있으면 그것, 무기를 들지 않았으면 Fallback 셋 중 하나 */
+	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
+	UAnimMontage* GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const;
+
+	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
+	float GetRollDistance() const;
+
+	/** 전력 질주 중이거나 구르는 동안 누른 약공격이면 든 무기의 그 동작, 아니면 Fallback */
+	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
+	UAnimMontage* GetMoveAttackMontageOr(UAnimMontage* Fallback) const;
+
+	EWarriorEquipLoad GetEquipLoad() const;
+
+	/** 든 무기의 처형 가운데 지금 Enemy에게 쓸 수 있는 것들 */
+	TArray<FWarriorExecution> FindExecutions(const AWarriorEnemyCharacter& Enemy) const;
+
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
 	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
@@ -46,6 +65,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Warrior|HitStop")
 	float HitStopTimeDilation = 0.1f;
+
+protected:
+	/** LeftHand는 왼손에 든 방패다. 방패가 없으면 켜지지 않는다. */
+	virtual void ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType) override;
 
 private:
 	FTSTicker::FDelegateHandle HitStopHandle;

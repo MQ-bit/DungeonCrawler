@@ -18,6 +18,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Controllers/WarriorHeroController.h"
+#include "Items/WarriorEquipLoad.h"
 #include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemDisplay.h"
 #include "Slate/SObjectWidget.h"
@@ -64,6 +65,10 @@ void UWarriorBagWidget::NativeOnInitialized()
 	WarriorUI::AddPadded(Doll, EquippedColumns[0]);
 	WarriorUI::AddPadded(Doll, SilhouetteBox);
 	WarriorUI::AddPadded(Doll, EquippedColumns[1]);
+	EquipLoadText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
+	UVerticalBox* EquippedArea = Tree.ConstructWidget<UVerticalBox>();
+	EquippedArea->AddChildToVerticalBox(Doll);
+	WarriorUI::AddPadded(EquippedArea, EquipLoadText);
 
 	BagGrid = Tree.ConstructWidget<UUniformGridPanel>();
 	for (int32 Index = 0; Index < UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows; ++Index)
@@ -98,12 +103,12 @@ void UWarriorBagWidget::NativeOnInitialized()
 		Column->AddChildToVerticalBox(WarriorUI::MakeHeader(Tree, Title));
 		USizeBox* ContentBox = Tree.ConstructWidget<USizeBox>();
 		ContentBox->SetWidthOverride(Width);
-		ContentBox->SetHeightOverride(520.f);
+		ContentBox->SetHeightOverride(550.f);
 		ContentBox->SetContent(Content);
 		Column->AddChildToVerticalBox(ContentBox)->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
 		Columns->AddChildToHorizontalBox(Column)->SetPadding(FMargin(LeftPadding, 0.f, 0.f, 0.f));
 	};
-	AddColumn(INVTEXT("장비"), Doll, EquippedSlotSize * 2.f + 194.f, 0.f);
+	AddColumn(INVTEXT("장비"), EquippedArea, EquippedSlotSize * 2.f + 194.f, 0.f);
 	AddColumn(INVTEXT("가방"), BagLayers, UHeroInventoryComponent::BagColumns * BagCellSize, 32.f);
 	AddColumn(INVTEXT("아이템"), Details, 270.f, 32.f);
 
@@ -193,6 +198,9 @@ void UWarriorBagWidget::Rebuild()
 	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Legs);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Weapon);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Shield);
+	const float CarriedWeight = Hero->GetHeroInventoryComponent()->GetCarriedWeight();
+	EquipLoadText->SetText(WarriorItemDisplay::DescribeEquipLoad(CarriedWeight));
+	EquipLoadText->SetColorAndOpacity(FSlateColor(WarriorEquipLoad::GetTier(CarriedWeight) == EWarriorEquipLoad::Heavy ? WarriorUI::WarningColor : WarriorUI::TextColor));
 
 	for (const FWarriorBagEntry& Entry : Hero->GetHeroInventoryComponent()->GetBagEntries())
 	{

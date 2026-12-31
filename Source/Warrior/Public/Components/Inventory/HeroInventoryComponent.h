@@ -75,6 +75,7 @@ public:
 
 	/** 입은 장비 다음에 가방 */
 	TArray<FWarriorItemInstance> GetCarriedItems() const;
+	float GetCarriedWeight() const;
 
 	static constexpr int32 MaxPotionsPerType = 3;
 

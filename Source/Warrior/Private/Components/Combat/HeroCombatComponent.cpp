@@ -3,13 +3,18 @@
 
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/BoxComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
 #include "WarriorGameplayTags.h"
 
@@ -29,13 +34,53 @@ float UHeroCombatComponent::GetHeroCurrentEquippWeaponDamageAtLevel(float InLeve
 {
 	// 데미지는 무기 아이템이 정한다. InLevel은 블루프린트가 이 시그니처로 부르고 있어서 남겨 둔다.
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
-	return Weapon ? Weapon->ItemBaseDamage : 0.f;
+	return Weapon ? Weapon->ItemBaseDamage * Weapon->HeroWeaponData.DamageScale : 0.f;
 }
 
 UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) const
 {
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
 	return Weapon && Weapon->HeroWeaponData.GuardMontage ? Weapon->HeroWeaponData.GuardMontage.Get() : Fallback;
+}
+
+UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const
+{
+	const auto Pick = [Tier = GetEquipLoad()](UAnimMontage* Medium, UAnimMontage* Light, UAnimMontage* Heavy)
+	{
+		UAnimMontage* Montage = Tier == EWarriorEquipLoad::Light ? Light : Tier == EWarriorEquipLoad::Heavy ? Heavy : Medium;
+		return Montage ? Montage : Medium;
+	};
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	UAnimMontage* WeaponRoll = Weapon ? Pick(Weapon->HeroWeaponData.RollMontage, Weapon->HeroWeaponData.LightRollMontage, Weapon->HeroWeaponData.HeavyRollMontage) : nullptr;
+	return WeaponRoll ? WeaponRoll : Pick(Fallback, LightFallback, HeavyFallback);
+}
+
+float UHeroCombatComponent::GetRollDistance() const
+{
+	return WarriorEquipLoad::GetRollDistance(GetEquipLoad());
+}
+
+EWarriorEquipLoad UHeroCombatComponent::GetEquipLoad() const
+{
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	return WarriorEquipLoad::GetTier(Hero ? Hero->GetHeroInventoryComponent()->GetCarriedWeight() : 0.f);
+}
+
+UAnimMontage* UHeroCombatComponent::GetMoveAttackMontageOr(UAnimMontage* Fallback) const
+{
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	const UWarriorAbilitySystemComponent* ASC = Cast<UWarriorAbilitySystemComponent>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwningPawn()));
+	const EWarriorMoveAttack Move = Weapon && ASC ? ASC->GetMoveAttack() : EWarriorMoveAttack::None;
+	UAnimMontage* Montage = Move == EWarriorMoveAttack::Sprint ? Weapon->HeroWeaponData.SprintAttackMontage.Get()
+		: Move == EWarriorMoveAttack::Roll ? Weapon->HeroWeaponData.RollAttackMontage.Get() : nullptr;
+	return Montage ? Montage : Fallback;
+}
+
+TArray<FWarriorExecution> UHeroCombatComponent::FindExecutions(const AWarriorEnemyCharacter& Enemy) const
+{
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	return Weapon ? Weapon->HeroWeaponData.Executions.FilterByPredicate([&Enemy](const FWarriorExecution& Execution) { return Enemy.CanBeExecuted(Execution.Motion); })
+		: TArray<FWarriorExecution>();
 }
 
 void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
@@ -53,9 +98,8 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 
 	// 그로기에 빠진 적은 맞는 대신 처형된다. 처형 능력이 없거나 켜지지 못하면 평소처럼 맞는다.
 	const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(HitActor);
-	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
 	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwningPawn());
-	if (Enemy && Enemy->CanBeExecuted(Hero && Hero->GetHeroEquipmentComponent()->IsHoldingBothHandsWeapon()) && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
+	if (Enemy && !FindExecutions(*Enemy).IsEmpty() && ASC && ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Execute, &Data) > 0)
 	{
 		return;
 	}
@@ -71,11 +115,33 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 		FGameplayEventData()
 	);
 
-	const bool bHeavy = ASC && ASC->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	FGameplayTagContainer HeavyTags(WarriorGameplayTags::Player_Ability_Attack_Heavy);
+	if (const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon(); Weapon && !Weapon->HeroWeaponData.bSkillIsFlurry)
 	{
-		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack_Heavy);
+		HeavyTags.AddTag(WarriorGameplayTags::Player_Ability_Attack_Skill);
+	}
+	const bool bHeavy = ASC && ASC->GetActivatableAbilities().ContainsByPredicate([&HeavyTags](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(HeavyTags);
 	});
 	StartHitStop(bHeavy ? HeavyHitStopSeconds : LightHitStopSeconds);
+}
+
+void UHeroCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)
+{
+	const AWarriorHeroCharacter* Hero = GetOwningPawn<AWarriorHeroCharacter>();
+	UBoxComponent* Box = Hero->GetShieldCollisionBox();
+	const UStaticMesh* Shield = Hero->GetShieldMesh()->GetStaticMesh();
+	if (bShouldEnable && Shield && ToggleDamageType == EToggleDamageType::LeftHand)
+	{
+		const FBoxSphereBounds Bounds = Shield->GetBounds();
+		Box->SetRelativeLocation(Bounds.Origin);
+		Box->SetBoxExtent(Bounds.BoxExtent);
+		Box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		return;
+	}
+	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	OverlappedActors.Empty();
 }
 
 void UHeroCombatComponent::StartHitStop(float RealSeconds)

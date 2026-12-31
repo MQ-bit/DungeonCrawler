@@ -3,8 +3,10 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "AbilitySystem/WarriorStaminaMath.h"
+#include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/Stamina/HeroStaminaComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Items/WarriorItemDefinition.h"
 #include "Tests/WarriorTestRig.h"
 
 namespace
@@ -30,13 +32,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStaminaStepTest, "DungeonCrawler.Stamin
 bool FWarriorStaminaStepTest::RunTest(const FString& Parameters)
 {
 	using WarriorStaminaMath::Step;
-	TestEqual(TEXT("no regen before the delay"), Step(50.f, 100.f, 0.5f, 0.5f, false, false, 1.f), 50.f);
-	TestEqual(TEXT("30 per second after the delay"), Step(50.f, 100.f, 1.f, 1.f, false, false, 1.f), 80.f);
-	TestEqual(TEXT("10 per second while blocking"), Step(50.f, 100.f, 1.f, 1.f, false, true, 1.f), 60.f);
-	TestEqual(TEXT("regen scale multiplies"), Step(50.f, 100.f, 1.f, 1.f, false, false, 1.5f), 95.f);
-	TestEqual(TEXT("sprint drains 15 per second"), Step(50.f, 100.f, 1.f, 5.f, true, false, 1.f), 35.f);
-	TestEqual(TEXT("floor at zero"), Step(5.f, 100.f, 1.f, 5.f, true, false, 1.f), 0.f);
-	TestEqual(TEXT("cap at max"), Step(95.f, 100.f, 1.f, 5.f, false, false, 1.f), 100.f);
+	TestEqual(TEXT("no regen before the delay"), Step(50.f, 100.f, 0.5f, 0.5f, false, false, 1.f, 15.f), 50.f);
+	TestEqual(TEXT("30 per second after the delay"), Step(50.f, 100.f, 1.f, 1.f, false, false, 1.f, 15.f), 80.f);
+	TestEqual(TEXT("10 per second while blocking"), Step(50.f, 100.f, 1.f, 1.f, false, true, 1.f, 15.f), 60.f);
+	TestEqual(TEXT("regen scale multiplies"), Step(50.f, 100.f, 1.f, 1.f, false, false, 1.5f, 15.f), 95.f);
+	TestEqual(TEXT("sprint drains 15 per second"), Step(50.f, 100.f, 1.f, 5.f, true, false, 1.f, 15.f), 35.f);
+	TestEqual(TEXT("floor at zero"), Step(5.f, 100.f, 1.f, 5.f, true, false, 1.f, 15.f), 0.f);
+	TestEqual(TEXT("cap at max"), Step(95.f, 100.f, 1.f, 5.f, false, false, 1.f, 15.f), 100.f);
 	return true;
 }
 
@@ -74,6 +76,36 @@ bool FWarriorStaminaSprintLockTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("still locked below the threshold"), Rig.Stamina()->IsSprinting());
 	Rig.Set(WarriorStaminaMath::SprintRestartThreshold);
 	TestTrue(TEXT("unlocked at the threshold"), Rig.Stamina()->IsSprinting());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStaminaLoadTest, "DungeonCrawler.Stamina.LoadSlowsAndTires",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStaminaLoadTest::RunTest(const FString& Parameters)
+{
+	const FStaminaRig Rig;
+	const auto PickUpGreatsword = [&Rig]()
+	{
+		FWarriorItemInstance Item;
+		Item.InstanceId = FGuid::NewGuid();
+		Item.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Greatsword"));
+		return Rig.Hero->GetHeroInventoryComponent()->AddToBag(Item);
+	};
+	const UCharacterMovementComponent* Movement = Rig.Hero->GetCharacterMovement();
+
+	TestTrue(TEXT("first greatsword fits"), PickUpGreatsword());
+	Rig.Tick(0.1f);
+	TestEqual(TEXT("medium walks at 95%"), Movement->MaxWalkSpeed, 380.f, KINDA_SMALL_NUMBER);
+
+	TestTrue(TEXT("second greatsword fits"), PickUpGreatsword());
+	Rig.Tick(0.1f);
+	TestEqual(TEXT("heavy walks at 85%"), Movement->MaxWalkSpeed, 340.f, KINDA_SMALL_NUMBER);
+
+	Rig.Hero->GetCharacterMovement()->Velocity = FVector(300.f, 0.f, 0.f);
+	Rig.Stamina()->SetSprintHeld(true);
+	Rig.Tick(1.f);
+	TestEqual(TEXT("heavy sprint drains 20 per second"), Rig.Get(), 80.f, KINDA_SMALL_NUMBER);
+	TestEqual(TEXT("heavy sprint speed"), Movement->MaxWalkSpeed, 510.f, KINDA_SMALL_NUMBER);
 	return true;
 }
 

@@ -8,6 +8,15 @@ enum class EWarriorBlockResult : uint8
 	GuardBroken
 };
 
+/** 약공격 입력이 들어온 순간의 움직임 */
+UENUM()
+enum class EWarriorMoveAttack : uint8
+{
+	None,
+	Sprint,
+	Roll
+};
+
 UENUM()
 enum class EWarriorConfirmType : uint8
 {

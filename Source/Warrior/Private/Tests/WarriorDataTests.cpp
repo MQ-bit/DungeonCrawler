@@ -13,7 +13,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataLootPoolDefinitionsLoadTest, "Dunge
 bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 {
 	const TArray<FPrimaryAssetId>& Pool = GetDefault<AWarriorDungeonGameMode>()->LootSettings.ItemPool;
-	TestEqual(TEXT("pool size"), Pool.Num(), 18);
+	TestEqual(TEXT("pool size"), Pool.Num(), 19);
 
 	for (const FPrimaryAssetId& Id : Pool)
 	{
@@ -24,6 +24,8 @@ bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 		}
 		TestTrue(Id.ToString() + TEXT(" has a slot"), Definition->SlotTag.IsValid());
 		TestTrue(Id.ToString() + TEXT(" fits a warrior"), Definition->AllowedClasses.HasTagExact(WarriorGameplayTags::Class_Warrior));
+		TestTrue(Id.ToString() + TEXT(" has a weight"), Definition->Weight > 0.f);
+		TestTrue(Id.ToString() + TEXT(" slows only by weight"), Definition->BaseStats.FindRef(WarriorGameplayTags::Stat_MovementSpeed) >= 0.f);
 		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
 		{
 			TestFalse(Id.ToString() + TEXT(" has a weapon class"), Definition->WeaponClass.IsNull());
