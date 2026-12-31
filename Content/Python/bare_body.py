@@ -1,4 +1,4 @@
-"""주인공의 뼈대가 되는 몸(SKM_Body)과, 벗은 칸에 보일 다섯 조각(맨몸 넷과 헌 튜닉), 그 재질을 만드는 에디터 도구.
+"""주인공의 뼈대가 되는 몸(SKM_Body)과, 벗은 칸에 보일 여섯 조각(맨몸 넷, 헌 튜닉, 장갑을 꼈을 때의 튜닉), 바닥에 놓을 장갑, 그 재질을 만드는 에디터 도구.
 
 몸은 CoreCharacters 키트(Content/CoreC), 튜닉은 ROG Scout Base Set(Content/ROG_Modular_Assets)에서 나온다.
 원본과 결과물은 공개 레포에 올리지 않으므로, 새 PC에서는 둘을 넣고 이것을 한 번 돌린다.
@@ -18,6 +18,7 @@ TEXTURE = '/Game/CoreC/02BaseBody/Textures/T_CoreC_M_%s_Mat_%s'
 TUNIC = '/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/Manny/Chests/SK_Chest_02_Type1_Light_T2_set_Scout'
 TUNIC_TEXTURES = ['/Game/ROG_Modular_Assets/Common/Equipment/Chests/Textures/T_Chest_02_' + n for n in ('Light_T2_D', 'N', 'ORM')]
 KNIGHT = '/Game/Dark_Knight/Dark_Knight_Male/Meshes/Parts/SKM_DKM_Armor'
+GAUNTLETS = '/Game/Dark_Knight/Dark_Knight_Male/Meshes/Parts/SKM_DKM_Gauntlets'
 
 SKIN_TINT = (0.66, 0.54, 0.47)
 SKIN_DESATURATION = 0.4
@@ -38,6 +39,12 @@ ARM_SPLIT_X = 28.0
 CLOTH_OFFSETS = ((72.0, 0.5), (78.0, -1.3), (101.0, -1.3), (106.0, -0.3))
 # 튜닉의 목둘레로 보이는 살(가운데에서 좌우로, 이 높이 위로). 더 넓게 남기면 팔을 움직일 때 옷을 뚫는다.
 COLLAR_SKIN = (10.0, 138.0)
+# 장갑을 꼈을 때의 소매. 팔꿈치와 손목 관절(왼팔)을 잇는 선에서, 팔꿈치부터 잰 거리(cm)로 적는다.
+ELBOW, WRIST = (35.0, -1.9, 120.9), (47.8, 15.8, 104.4)
+# 장갑은 팔꿈치에서 5cm쯤에 시작하고 안쪽 반지름이 가장 좁은 곳이 4.6cm다. 그 앞에서 4.2cm로 오므려 넣고, 안 보이는 데서 자른다.
+TUCK_START, TUCK_END, TUCK_CUT, TUCK_RADIUS = 1.0, 4.5, 9.0, 4.2
+# 기준 자세에서는 두 짝이 팔 폭만큼(80cm쯤) 떨어져 있어, 한 켤레로 보이게 각각 이만큼 가운데로 옮긴다.
+GLOVE_SHIFT = 27.0
 LOD_COUNT = 4
 
 # 옷 조각과 무기가 따르는 몸. 팩 동작을 변환 없이 쓰려고 팩과 같은 표준 마네킹 골격에 얹는다.
@@ -101,6 +108,33 @@ def _push(mesh, profile):
     normals = _vectors(unreal.GeometryScript_Normals.get_mesh_per_vertex_normals(mesh))
     moved = [p + n * _offset_at(profile, p.z) for p, n in zip(points, normals)]
     unreal.GeometryScript_MeshEdits.set_all_mesh_vertex_positions(mesh, unreal.GeometryScript_List.convert_array_to_vector_list(moved))
+    return mesh
+
+
+def _tuck_sleeves(mesh):
+    """아래 소매를 장갑 입구 안으로 오므리고 그 뒤는 지운다."""
+    lists = unreal.GeometryScript_List
+    points = _vectors(unreal.GeometryScript_MeshQueries.get_all_vertex_positions(mesh, False))
+    hidden = []
+    for index, point in enumerate(points):
+        side = 1.0 if point.x > 0.0 else -1.0
+        elbow, wrist = unreal.Vector(*_side(ELBOW, side)), unreal.Vector(*_side(WRIST, side))
+        axis = unreal.MathLibrary.normal(wrist - elbow)
+        along = unreal.MathLibrary.dot_vector_vector(point - elbow, axis)
+        center = elbow + axis * along
+        out = point - center
+        radius = unreal.MathLibrary.v_size(out)
+        # 반지름을 함께 보지 않으면 같은 평면에 걸리는 치맛자락까지 지운다
+        if along <= TUCK_START or radius > 10.0:
+            continue
+        if along > TUCK_CUT:
+            hidden.append(index)
+            continue
+        if radius > TUCK_RADIUS:
+            blend = min((along - TUCK_START) / (TUCK_END - TUCK_START), 1.0)
+            points[index] = center + out * (1.0 + (TUCK_RADIUS / radius - 1.0) * blend)
+    unreal.GeometryScript_MeshEdits.set_all_mesh_vertex_positions(mesh, lists.convert_array_to_vector_list(points))
+    unreal.GeometryScript_MeshEdits.delete_vertices_from_mesh(mesh, lists.convert_array_to_index_list(hidden, unreal.GeometryScriptIndexType.VERTEX))
     return mesh
 
 
@@ -254,8 +288,8 @@ def _head(skin, _body, _cloth):
     return head, materials
 
 
-def _tunic(skin, body, _cloth):
-    tunic = _read(TUNIC)
+def _tunic(skin, body, _cloth, tucked=False):
+    tunic = _tuck_sleeves(_read(TUNIC)) if tucked else _read(TUNIC)
     for slot in (0, 1):
         _remap(tunic, slot, 2)
     half_width, bottom = COLLAR_SKIN
@@ -293,6 +327,14 @@ def _feet(_skin, body, _cloth):
     return _read(KIT + 'Feet'), {'Body': body}
 
 
+def _ground_gloves(*_skins):
+    mesh = _read(GAUNTLETS)
+    points = _vectors(unreal.GeometryScript_MeshQueries.get_all_vertex_positions(mesh, False))
+    moved = [p - unreal.Vector(GLOVE_SHIFT if p.x > 0.0 else -GLOVE_SHIFT, 0.0, 0.0) for p in points]
+    unreal.GeometryScript_MeshEdits.set_all_mesh_vertex_positions(mesh, unreal.GeometryScript_List.convert_array_to_vector_list(moved))
+    return mesh, {str(m.material_slot_name): m.material_interface for m in unreal.load_asset(GAUNTLETS).materials}
+
+
 def _make_body():
     _write('SKM_Body', _read(KIT + 'Body_Combined'), {m.material_slot_name: m.material_interface for m in unreal.load_asset(KIT + 'Body_Combined').materials},
            unreal.load_asset(BODY_SKELETON))
@@ -317,7 +359,8 @@ def build():
     if not unreal.EditorAssetLibrary.does_asset_exist(OUT + 'SKM_Body'):
         _make_body()
         made.append('SKM_Body')
-    for name, make in (('SKM_Bare_Head', _head), ('SKM_Worn_Tunic', _tunic), ('SKM_Bare_Arms', _arms), ('SKM_Bare_Legs', _legs), ('SKM_Bare_Feet', _feet)):
+    for name, make in (('SKM_Bare_Head', _head), ('SKM_Worn_Tunic', _tunic), ('SKM_Worn_Tunic_Gloved', lambda *skins: _tunic(*skins, tucked=True)),
+                       ('SKM_Bare_Arms', _arms), ('SKM_Bare_Legs', _legs), ('SKM_Bare_Feet', _feet), ('SKM_Ground_Gauntlets', _ground_gloves)):
         if not unreal.EditorAssetLibrary.does_asset_exist(OUT + name):
             _write(name, *make(face, body, cloth))
             made.append(name)

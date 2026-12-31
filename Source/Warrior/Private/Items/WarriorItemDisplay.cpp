@@ -57,6 +57,7 @@ namespace WarriorItemDisplay
 	{
 		if (SlotTag == WarriorGameplayTags::Item_Slot_Head) return INVTEXT("머리");
 		if (SlotTag == WarriorGameplayTags::Item_Slot_Chest) return INVTEXT("몸통");
+		if (SlotTag == WarriorGameplayTags::Item_Slot_Hands) return INVTEXT("팔");
 		if (SlotTag == WarriorGameplayTags::Item_Slot_Legs) return INVTEXT("다리");
 		if (SlotTag == WarriorGameplayTags::Item_Slot_Shield) return INVTEXT("방패");
 		if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon) return INVTEXT("무기");

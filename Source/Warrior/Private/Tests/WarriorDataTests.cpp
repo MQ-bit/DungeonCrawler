@@ -13,7 +13,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataLootPoolDefinitionsLoadTest, "Dunge
 bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 {
 	const TArray<FPrimaryAssetId>& Pool = GetDefault<AWarriorDungeonGameMode>()->LootSettings.ItemPool;
-	TestEqual(TEXT("pool size"), Pool.Num(), 17);
+	TestEqual(TEXT("pool size"), Pool.Num(), 19);
 
 	for (const FPrimaryAssetId& Id : Pool)
 	{
@@ -33,6 +33,11 @@ bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield)
 		{
 			TestFalse(Id.ToString() + TEXT(" has a shield mesh"), Definition->ShieldMesh.IsNull());
+		}
+		// 줍는 아이템은 ArmorParts를 모두 그려서, 몸통에 건틀릿이 남으면 바닥의 흉갑에 장갑이 붙어 보인다
+		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Chest || Definition->SlotTag == WarriorGameplayTags::Item_Slot_Hands)
+		{
+			TestEqual(Id.ToString() + TEXT(" has one armor part"), Definition->ArmorParts.Num(), 1);
 		}
 	}
 	return true;
@@ -62,7 +67,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDataTestItemsNeverCookTest, "DungeonCra
 bool FWarriorDataTestItemsNeverCookTest::RunTest(const FString& Parameters)
 {
 	const UAssetManager& AssetManager = UAssetManager::Get();
-	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Test"), TEXT("DA_Item_Legs_Test"), TEXT("DA_Item_Robe_MageOnly"), TEXT("DA_Item_Weapon_Test"), TEXT("DA_Item_Weapon_Test_Heavy") })
+	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Test"), TEXT("DA_Item_Hands_Test"), TEXT("DA_Item_Legs_Test"), TEXT("DA_Item_Robe_MageOnly"), TEXT("DA_Item_Weapon_Test"), TEXT("DA_Item_Weapon_Test_Heavy") })
 	{
 		const FPrimaryAssetId Id(UWarriorItemDefinition::ItemAssetType, Name);
 		TestTrue(Id.ToString() + TEXT(" never cooks"), AssetManager.GetPrimaryAssetRules(Id).CookRule == EPrimaryAssetCookRule::NeverCook);

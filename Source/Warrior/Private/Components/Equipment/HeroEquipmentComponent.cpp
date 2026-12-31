@@ -32,7 +32,7 @@ void UHeroEquipmentComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	const FGameplayTag ArmorSlots[] = { WarriorGameplayTags::Item_Slot_Head, WarriorGameplayTags::Item_Slot_Chest, WarriorGameplayTags::Item_Slot_Legs };
+	const FGameplayTag ArmorSlots[] = { WarriorGameplayTags::Item_Slot_Head, WarriorGameplayTags::Item_Slot_Chest, WarriorGameplayTags::Item_Slot_Hands, WarriorGameplayTags::Item_Slot_Legs };
 	for (const FGameplayTag& SlotTag : ArmorSlots)
 	{
 		ApplySlotAppearance(SlotTag);
@@ -67,6 +67,10 @@ void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
 			Parts = &Definition->ArmorParts;
 		}
 	}
+	if (!Parts && SlotTag == WarriorGameplayTags::Item_Slot_Chest && EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Hands) && !DefaultChestPartsWithGloves.Parts.IsEmpty())
+	{
+		Parts = &DefaultChestPartsWithGloves.Parts;
+	}
 	if (!Parts)
 	{
 		if (const FWarriorArmorPartList* Defaults = DefaultArmorParts.Find(SlotTag))
@@ -94,6 +98,11 @@ void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
 			}
 		}
 		Component->SetVisibility(Mesh != nullptr);
+	}
+
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Hands)
+	{
+		ApplySlotAppearance(WarriorGameplayTags::Item_Slot_Chest);
 	}
 }
 
@@ -323,6 +332,7 @@ const UWarriorItemDefinition* UHeroEquipmentComponent::FindEquippableDefinition(
 		WarriorGameplayTags::Item_Slot_Weapon,
 		WarriorGameplayTags::Item_Slot_Head,
 		WarriorGameplayTags::Item_Slot_Chest,
+		WarriorGameplayTags::Item_Slot_Hands,
 		WarriorGameplayTags::Item_Slot_Legs,
 		WarriorGameplayTags::Item_Slot_Shield
 	};

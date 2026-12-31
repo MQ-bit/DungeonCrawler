@@ -121,6 +121,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Weapon,"Item.Slot.Weapon");
 	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Head,"Item.Slot.Head");
 	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Chest,"Item.Slot.Chest");
+	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Hands, "Item.Slot.Hands");
 	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Legs,"Item.Slot.Legs");
 	UE_DEFINE_GAMEPLAY_TAG(Item_Slot_Shield,"Item.Slot.Shield");
 

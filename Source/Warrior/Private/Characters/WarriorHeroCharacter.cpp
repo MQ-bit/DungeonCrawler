@@ -135,7 +135,11 @@ TArray<USkeletalMeshComponent*> AWarriorHeroCharacter::GetArmorPartComponents(FG
 	}
 	if (SlotTag == WarriorGameplayTags::Item_Slot_Chest)
 	{
-		return { ChestMesh, GauntletsMesh };
+		return { ChestMesh };
+	}
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Hands)
+	{
+		return { GauntletsMesh };
 	}
 	if (SlotTag == WarriorGameplayTags::Item_Slot_Legs)
 	{
