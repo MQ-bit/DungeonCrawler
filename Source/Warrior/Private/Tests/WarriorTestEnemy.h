@@ -18,7 +18,21 @@ public:
 	}
 };
 
-/** 자동 테스트 전용: 처형 짝 모션이 지정된 적 */
+/** 자동 테스트 전용: 막히면 0.8초 동안 튕겨 나는 적 */
+UCLASS(NotBlueprintable, HideDropdown)
+class AWarriorTestRecoilingEnemyCharacter : public AWarriorTestEnemyCharacter
+{
+	GENERATED_BODY()
+
+public:
+	AWarriorTestRecoilingEnemyCharacter()
+	{
+		BlockedMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("BlockedMontage"));
+		BlockedMontage->SetCompositeLength(0.8f);
+	}
+};
+
+/** 자동 테스트 전용: 처형 Test_A, Test_B의 짝 모션이 지정된 적 */
 UCLASS(NotBlueprintable, HideDropdown)
 class AWarriorTestExecutableEnemyCharacter : public AWarriorTestEnemyCharacter
 {
@@ -27,7 +41,10 @@ class AWarriorTestExecutableEnemyCharacter : public AWarriorTestEnemyCharacter
 public:
 	AWarriorTestExecutableEnemyCharacter()
 	{
-		ExecutedMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("ExecutedMontage"));
-		ExecutedDeathMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("ExecutedDeathMontage"));
+		FWarriorExecutedMotion Pair;
+		Pair.Montage = CreateDefaultSubobject<UAnimMontage>(TEXT("ExecutedMontage"));
+		Pair.DeathMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("ExecutedDeathMontage"));
+		ExecutedMotions.Add(TEXT("Test_A"), Pair);
+		ExecutedMotions.Add(TEXT("Test_B"), Pair);
 	}
 };

@@ -6,6 +6,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Curves/CurveFloat.h"
 #include "EngineUtils.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
@@ -42,7 +43,12 @@ bool UHeroGameplayAbility_ShieldCharge::CanActivateAbility(const FGameplayAbilit
 	}
 	// 무기를 넣은 동안 방패는 등에 있어 방패로 돌진할 수 없다
 	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(ActorInfo->AvatarActor.Get());
-	return Hero && Hero->GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid();
+	return Hero && Hero->GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid() && HasRequiredEquipment(*Hero);
+}
+
+bool UHeroGameplayAbility_ShieldCharge::HasRequiredEquipment(const AWarriorHeroCharacter& Hero) const
+{
+	return Hero.GetHeroEquipmentComponent()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield) != nullptr;
 }
 
 void UHeroGameplayAbility_ShieldCharge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
@@ -151,6 +157,7 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets(bool bChargeEnded)
 	if (bHitAny)
 	{
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Hero, WarriorGameplayTags::Player_Event_HitPause, FGameplayEventData());
+		Hero->GetHeroCombatComponent()->StartHitStop(Hero->GetHeroCombatComponent()->HeavyHitStopSeconds);
 	}
 }
 

@@ -24,6 +24,58 @@ public:
 	}
 };
 
+/** 자동 테스트 전용: 켜진 채로 남는 적의 근접 공격 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestEnemyMeleeAbility : public UGameplayAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestEnemyMeleeAbility()
+	{
+		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Enemy_Ability_Melee));
+		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	}
+};
+
+/** 자동 테스트 전용: 몇 번 켜졌는지 세고, 켜진 채로 남는 약공격 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestLightAttackAbility : public UGameplayAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestLightAttackAbility()
+	{
+		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Attack_Light_Axe));
+		BlockAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack);
+		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	}
+
+	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override
+	{
+		++ActivationCount;
+	}
+
+	int32 ActivationCount = 0;
+};
+
+/** 자동 테스트 전용: 켜진 채로 남아 다른 능력을 막는 구르기 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestRollAbility : public UGameplayAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestRollAbility()
+	{
+		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Roll));
+		ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Rolling);
+		BlockAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack.GetTag().RequestDirectParent());
+		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	}
+};
+
 /** 자동 테스트 전용: 켜져 있는 동안 막기 상태 태그를 붙이는 막기 능력 */
 UCLASS(NotBlueprintable, HideDropdown)
 class UWarriorTestBlockAbility : public UGameplayAbility

@@ -73,14 +73,9 @@ void UPawnCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldEnab
 		return;
 	}
 
-	if (bShouldEnable)
+	WeaponToToggle->SetHitDetectionEnabled(bShouldEnable);
+	if (!bShouldEnable)
 	{
-		WeaponToToggle->GetWeaponCollisionBox()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	}
-	else
-	{
-		WeaponToToggle->GetWeaponCollisionBox()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
 		OverlappedActors.Empty();
 	}
 }

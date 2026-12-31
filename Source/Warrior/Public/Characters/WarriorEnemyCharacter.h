@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Characters/WarriorBaseCharacter.h"
 #include "GameplayTagContainer.h"
+#include "WarriorTypes/WarriorStructTypes.h"
 #include "WarriorEnemyCharacter.generated.h"
 
 class UEnemyCombatComponent;
@@ -40,11 +41,16 @@ public:
 	/** 방패 돌진에 맞아 밀려난다. KnockedBackMontage가 비어 있으면 일반 피격 반응만 남는다. */
 	void PlayKnockedBack() { PlayAnimMontage(KnockedBackMontage); }
 
-	/** 그로기 중이고 처형 짝 모션이 둘 다 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. */
-	bool CanBeExecuted() const;
+	/** 막기에 튕겨 난다. 하던 근접 공격이 끊기고 BlockedMontage 동안 다시 공격하지 못한다. BlockedMontage가 비어 있으면 아무 일도 없다. */
+	void RecoilFromBlock();
 
-	/** 처형당한다. 그로기를 끝내고 DealDamage를 부른 뒤, 살아남았으면 ExecutedMontage를 재생한다. 죽으면 사망 능력이 GetExecutionDeathMontage를 재생한다. */
-	void ReceiveExecution(TFunctionRef<void()> DealDamage);
+	bool RecoilsWhenBlocked() const { return BlockedMontage != nullptr; }
+
+	/** 그로기 중이고 Motion의 짝 모션이 있을 때만 참. 짝 모션이 없는 적은 그로기 동안 피해만 더 받는다. */
+	bool CanBeExecuted(FName Motion) const;
+
+	/** 처형당한다. 그로기를 끝내고 DealDamage를 부른 뒤, 살아남았으면 짝 모션을 재생한다. 죽으면 사망 능력이 GetExecutionDeathMontage를 재생한다. */
+	void ReceiveExecution(FName Motion, TFunctionRef<void()> DealDamage);
 
 	/** 처형으로 죽는 중이면 그 사망 모션, 아니면 null. 사망 능력이 평소 사망 모션 대신 재생한다. */
 	UFUNCTION(BlueprintPure, Category = "Groggy")
@@ -122,13 +128,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Stagger")
 	TObjectPtr<UAnimMontage> KnockedBackMontage;
 
-	/** 처형당하고 살아남을 때의 짝 모션 */
-	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
-	TObjectPtr<UAnimMontage> ExecutedMontage;
+	/** 근접 공격이 막혔을 때의 튕김. 비우면(거인처럼 무거운 적) 막혀도 공격을 끝까지 이어 간다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Stagger")
+	TObjectPtr<UAnimMontage> BlockedMontage;
 
-	/** 처형당해 죽을 때의 짝 모션 */
+	/** 처형 이름마다의 짝 모션. 이름은 무기의 FWarriorExecution::Motion과 같다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Groggy")
-	TObjectPtr<UAnimMontage> ExecutedDeathMontage;
+	TMap<FName, FWarriorExecutedMotion> ExecutedMotions;
 
 	UFUNCTION()
 	virtual void OnBodyCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
@@ -150,7 +156,8 @@ private:
 
 	float Groggy = 0.f;
 
-	bool bBeingExecuted = false;
+	/** 피해가 들어가는 동안의 처형 이름. 처형으로 죽었으면 그대로 남는다. */
+	FName ExecutedMotion;
 
 public:
 	FORCEINLINE UEnemyCombatComponent* GetEnemyCombatComponent() const { return EnemyCombatComponent;}

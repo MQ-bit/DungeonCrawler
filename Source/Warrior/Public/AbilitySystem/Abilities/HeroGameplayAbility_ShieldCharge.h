@@ -23,6 +23,8 @@ public:
 	/** 판정 원 안의 적을 지금 맞힐지. 방패가 닿을 거리(ContactDistance)까지는 기다리고, 돌진이 끝날 때는 남은 적을 맞힌다 */
 	static bool ShouldHitNow(float ForwardDistance, float ContactDistance, bool bChargeEnded);
 
+	virtual bool HasRequiredEquipment(const AWarriorHeroCharacter& Hero) const override;
+
 protected:
 	/** 무기 기본 피해에 이 배율을 곱해 준다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Skill")

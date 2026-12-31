@@ -18,6 +18,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Controllers/WarriorHeroController.h"
+#include "Items/WarriorEquipLoad.h"
 #include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemDisplay.h"
 #include "Slate/SObjectWidget.h"
@@ -64,6 +65,10 @@ void UWarriorBagWidget::NativeOnInitialized()
 	WarriorUI::AddPadded(Doll, EquippedColumns[0]);
 	WarriorUI::AddPadded(Doll, SilhouetteBox);
 	WarriorUI::AddPadded(Doll, EquippedColumns[1]);
+	EquipLoadText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14);
+	UVerticalBox* EquippedArea = Tree.ConstructWidget<UVerticalBox>();
+	EquippedArea->AddChildToVerticalBox(Doll);
+	WarriorUI::AddPadded(EquippedArea, EquipLoadText);
 
 	BagGrid = Tree.ConstructWidget<UUniformGridPanel>();
 	for (int32 Index = 0; Index < UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows; ++Index)
@@ -103,7 +108,7 @@ void UWarriorBagWidget::NativeOnInitialized()
 		Column->AddChildToVerticalBox(ContentBox)->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
 		Columns->AddChildToHorizontalBox(Column)->SetPadding(FMargin(LeftPadding, 0.f, 0.f, 0.f));
 	};
-	AddColumn(INVTEXT("장비"), Doll, EquippedSlotSize * 2.f + 194.f, 0.f);
+	AddColumn(INVTEXT("장비"), EquippedArea, EquippedSlotSize * 2.f + 194.f, 0.f);
 	AddColumn(INVTEXT("가방"), BagLayers, UHeroInventoryComponent::BagColumns * BagCellSize, 32.f);
 	AddColumn(INVTEXT("아이템"), Details, 270.f, 32.f);
 
@@ -181,7 +186,7 @@ void UWarriorBagWidget::Rebuild()
 		const FGuid WornId = Worn ? Worn->InstanceId : FGuid();
 		Column->AddChildToVerticalBox(WarriorUI::MakeText(Tree, WarriorItemDisplay::GetSlotName(SlotTag), 14, WarriorUI::DimTextColor));
 		UWarriorLambdaButton* Button = WarriorUI::MakeItemSlot(Tree, Worn, FVector2D(EquippedSlotSize), INVTEXT("없음"), bSelected, [this, WornId]() { Select(WornId); });
-		if (Worn && SlotTag != WarriorGameplayTags::Item_Slot_Weapon && SlotTag != WarriorGameplayTags::Item_Slot_Shield)
+		if (Worn && SlotTag != WarriorGameplayTags::Item_Slot_Weapon)
 		{
 			MakeDraggable(*Button, *Worn, SlotTag);
 		}
@@ -192,6 +197,9 @@ void UWarriorBagWidget::Rebuild()
 	AddEquippedSlot(EquippedColumns[0], WarriorGameplayTags::Item_Slot_Legs);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Weapon);
 	AddEquippedSlot(EquippedColumns[1], WarriorGameplayTags::Item_Slot_Shield);
+	const float CarriedWeight = Hero->GetHeroInventoryComponent()->GetCarriedWeight();
+	EquipLoadText->SetText(WarriorItemDisplay::DescribeEquipLoad(CarriedWeight));
+	EquipLoadText->SetColorAndOpacity(FSlateColor(WarriorEquipLoad::GetTier(CarriedWeight) == EWarriorEquipLoad::Heavy ? WarriorUI::WarningColor : WarriorUI::TextColor));
 
 	for (const FWarriorBagEntry& Entry : Hero->GetHeroInventoryComponent()->GetBagEntries())
 	{
@@ -225,16 +233,24 @@ void UWarriorBagWidget::Rebuild()
 	const FGuid ItemId = SelectedId;
 	if (bInBag)
 	{
-		WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("입기"), [this, ItemId]()
+		UWarriorLambdaButton* EquipButton = WarriorUI::MakeButton(Tree, INVTEXT("입기"), [this, ItemId]()
 		{
 			EquipItem(ItemId);
-		}));
+		});
+		if (Definition && Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield && Equipment->IsHoldingBothHandsWeapon())
+		{
+			EquipButton->SetIsEnabled(false);
+			UTextBlock* Hint = WarriorUI::MakeText(Tree, INVTEXT("양손 무기를 든 동안에는 방패를 끼울 수 없습니다"), 14, WarriorUI::DimTextColor);
+			Hint->SetAutoWrapText(true);
+			WarriorUI::AddPadded(Details, Hint);
+		}
+		WarriorUI::AddPadded(Buttons, EquipButton);
 		WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("버리기"), [this, ItemId]()
 		{
 			DropItem(ItemId);
 		}));
 	}
-	else if (SelectedWornSlot != WarriorGameplayTags::Item_Slot_Weapon && SelectedWornSlot != WarriorGameplayTags::Item_Slot_Shield)
+	else if (SelectedWornSlot != WarriorGameplayTags::Item_Slot_Weapon)
 	{
 		WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("벗기"), [this, SelectedWornSlot]()
 		{
@@ -270,7 +286,7 @@ void UWarriorBagWidget::EquipItem(const FGuid& ItemId)
 	if (Result != EWarriorBagResult::Done)
 	{
 		SelectedId = PreviousId;
-		MessageText->SetText(Result == EWarriorBagResult::NoRoom ? INVTEXT("입던 것을 넣을 자리가 없습니다") : INVTEXT("지금은 입을 수 없습니다"));
+		MessageText->SetText(Result == EWarriorBagResult::NoRoom ? INVTEXT("입던 것을 넣을 자리가 없습니다. 양손 무기는 방패 자리도 필요합니다") : INVTEXT("지금은 입을 수 없습니다"));
 	}
 }
 

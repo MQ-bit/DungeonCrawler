@@ -21,6 +21,10 @@ public:
 	UHeroGameplayAbility_Skill();
 
 	float GetManaCost() const { return ManaCost; }
+	const TSoftObjectPtr<UMaterialInterface>& GetSkillIcon() const { return SkillIcon; }
+
+	/** 이 기술에 필요한 장비를 끼고 있으면 true. 거짓이면 HUD가 못 쓰는 기술로 보인다. */
+	virtual bool HasRequiredEquipment(const AWarriorHeroCharacter& Hero) const { return true; }
 
 	//~ Begin UGameplayAbility Interface
 	virtual bool CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;

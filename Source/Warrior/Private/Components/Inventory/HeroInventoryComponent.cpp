@@ -6,6 +6,7 @@
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
+#include "WarriorGameplayTags.h"
 
 bool UHeroInventoryComponent::AddToBag(const FWarriorItemInstance& Item)
 {
@@ -43,6 +44,26 @@ EWarriorBagResult UHeroInventoryComponent::EquipFromBag(const FGuid& ItemId)
 			return EWarriorBagResult::NoRoom;
 		}
 	}
+	// 양손 무기는 방패 칸도 비우므로 방패가 갈 자리까지 있어야 입는다
+	const FWarriorItemInstance* WornShield = Definition && Definition->bUsesBothHands ? GetEquipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield) : nullptr;
+	TOptional<FWarriorBagEntry> Shield;
+	if (WornShield)
+	{
+		// 이전 무기가 차지할 칸을 피해 찾는다
+		if (Previous)
+		{
+			BagEntries.Add(*Previous);
+		}
+		Shield = FindPlace(*WornShield, {}, ItemId);
+		if (Previous)
+		{
+			BagEntries.Pop();
+		}
+		if (!Shield)
+		{
+			return EWarriorBagResult::NoRoom;
+		}
+	}
 	if (!GetEquipment()->Equip(Entry.Item))
 	{
 		return EWarriorBagResult::Rejected;
@@ -52,6 +73,10 @@ EWarriorBagResult UHeroInventoryComponent::EquipFromBag(const FGuid& ItemId)
 	if (Previous)
 	{
 		BagEntries.Add(MoveTemp(*Previous));
+	}
+	if (Shield)
+	{
+		BagEntries.Add(MoveTemp(*Shield));
 	}
 	OnInventoryChanged.Broadcast();
 	return EWarriorBagResult::Done;
@@ -136,11 +161,22 @@ bool UHeroInventoryComponent::EquipFromPickup(AWarriorItemPickup* Pickup)
 	const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Pickup->GetItem().DefinitionId);
 	const FWarriorItemInstance* Worn = Definition ? GetEquipment()->FindEquippedItem(Definition->SlotTag) : nullptr;
 	const TOptional<FWarriorItemInstance> Previous = Worn ? TOptional<FWarriorItemInstance>(*Worn) : TOptional<FWarriorItemInstance>();
+	const FWarriorItemInstance* WornShield = Definition && Definition->bUsesBothHands ? GetEquipment()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield) : nullptr;
+	const TOptional<FWarriorItemInstance> Shield = WornShield ? TOptional<FWarriorItemInstance>(*WornShield) : TOptional<FWarriorItemInstance>();
+	// 바닥 아이템과 맞바꿀 수 있는 것은 하나뿐이라, 방패는 가방에 자리가 없으면 줍지 않는다
+	if (Shield && !FindPlace(*Shield))
+	{
+		return false;
+	}
 	if (!GetEquipment()->Equip(Pickup->GetItem()))
 	{
 		return false;
 	}
 
+	if (Shield)
+	{
+		AddToBag(*Shield);
+	}
 	if (Previous && !AddToBag(*Previous))
 	{
 		Pickup->SetItem(*Previous);
@@ -205,6 +241,18 @@ TArray<FWarriorItemInstance> UHeroInventoryComponent::GetCarriedItems() const
 	TArray<FWarriorItemInstance> Carried = GetEquipment()->GetEquippedItems();
 	Carried.Append(GetBagItems());
 	return Carried;
+}
+
+float UHeroInventoryComponent::GetCarriedWeight() const
+{
+	// shortcut: 부를 때마다 더한다(HUD와 스태미나가 매 프레임). 든 물건이 수십 개를 넘으면 바뀔 때만 더하기
+	float Total = 0.f;
+	for (const FWarriorItemInstance& Item : GetCarriedItems())
+	{
+		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
+		Total += Definition ? Definition->Weight : 0.f;
+	}
+	return Total;
 }
 
 TArray<FWarriorItemInstance> UHeroInventoryComponent::GetBagItems() const

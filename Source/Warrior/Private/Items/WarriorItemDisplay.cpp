@@ -1,4 +1,5 @@
 #include "Items/WarriorItemDisplay.h"
+#include "Items/WarriorEquipLoad.h"
 #include "Items/WarriorItemDefinition.h"
 #include "WarriorGameplayTags.h"
 
@@ -102,6 +103,17 @@ namespace WarriorItemDisplay
 			Lines.Add(FString::Printf(TEXT("%s %s%s%s"), *GetStatLabel(StatTag).ToString(), Shown < 0.f ? TEXT("-") : TEXT("+"),
 				*FormatDisplayNumber(FMath::Abs(Shown)), bPercent ? TEXT("%") : TEXT("")));
 		}
+		Lines.Add(FString::Printf(TEXT("무게 %s"), *FormatDisplayNumber(Definition->Weight)));
 		return FText::FromString(FString::Join(Lines, TEXT("\n")));
+	}
+
+	FText DescribeEquipLoad(float Weight)
+	{
+		const EWarriorEquipLoad Tier = WarriorEquipLoad::GetTier(Weight);
+		const int32 Slowed = FMath::RoundToInt32((1.f - WarriorEquipLoad::GetMoveSpeedScale(Tier)) * 100.f);
+		return FText::FromString(FString::Printf(TEXT("무게 %s / %s (%d%%) · %s%s"), *FormatDisplayNumber(Weight), *FormatDisplayNumber(WarriorEquipLoad::MaxWeight),
+			WarriorEquipLoad::GetPercent(Weight),
+			Tier == EWarriorEquipLoad::Heavy ? TEXT("무거움") : Tier == EWarriorEquipLoad::Medium ? TEXT("보통") : TEXT("가벼움"),
+			Slowed > 0 ? *FString::Printf(TEXT(" · 이동 -%d%%"), Slowed) : TEXT("")));
 	}
 }

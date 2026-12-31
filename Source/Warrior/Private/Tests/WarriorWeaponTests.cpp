@@ -2,10 +2,16 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
+#include "AnimInstances/Hero/WarriorHeroLinkedAnimLayer.h"
+#include "AnimNotifies/WarriorAnimNotifies.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Items/WarriorItemDefinition.h"
+#include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
 #include "WarriorGameplayTags.h"
@@ -37,7 +43,7 @@ namespace
 
 		explicit FDrawnWeaponRig(const TCHAR* WeaponClassPath)
 		{
-			Hero->GetMesh()->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Assets/HeroCharacter/SK_CharM_Barbarous.SK_CharM_Barbarous")));
+			Hero->GetMesh()->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/PlayerCharacter/Appearance/Bare/SKM_Body.SKM_Body")));
 			Hero->GetMesh()->SetAnimInstanceClass(UAnimInstance::StaticClass());
 			ASC = Hero->GetAbilitySystemComponent();
 			ASC->InitAbilityActorInfo(Hero, Hero);
@@ -244,63 +250,62 @@ bool FWarriorWeaponScabbardStaysTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponDrawnOnVisibleHandTest, "DungeonCrawler.Weapon.DrawnWeaponFollowsVisibleHand",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponDrawnOnHandTest, "DungeonCrawler.Weapon.DrawnWeaponSnapsToHandSocket",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FWarriorWeaponDrawnOnVisibleHandTest::RunTest(const FString& Parameters)
+bool FWarriorWeaponDrawnOnHandTest::RunTest(const FString& Parameters)
 {
 	const FHeroTestRig Rig;
 	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->AttachBlendTime = 0.f;
+	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
 	Weapon->AttachToHolster(Rig.Hero->GetMesh());
 
-	// 강의 메시는 숨어 있으므로 꺼낸 무기는 보이는 Dark Knight 손뼈를 따라야 주먹과 맞는다
 	Rig.Hero->AttachWeaponToHand(Weapon);
 
-	const FWarriorVisibleAttachPoint& Hand = Rig.Hero->VisibleAttachPoints.FindChecked(TEXT("AxeRightHandSocket"));
-	TestTrue(TEXT("parent is the visible leader mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
-	TestEqual(TEXT("hand bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Hand.Bone);
-	TestTrue(TEXT("hand offset location"), Weapon->GetRootComponent()->GetRelativeLocation().Equals(Hand.Offset.GetLocation(), 0.01f));
-	TestTrue(TEXT("hand offset rotation"), Weapon->GetRootComponent()->GetRelativeRotation().Equals(Hand.Offset.Rotator(), 0.01f));
-
-	// 보이는 몸에 자리가 없는 넣는 소켓은 숨은 메시로 돌아간다
-	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("thigh_l");
-	Weapon->AttachToHolster(Rig.Hero->GetMesh());
-	TestTrue(TEXT("unmapped holster stays on the hidden mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetMesh());
+	const USceneComponent* Root = Weapon->GetRootComponent();
+	TestTrue(TEXT("on the body"), Root->GetAttachParent() == Rig.Hero->GetMesh());
+	TestEqual(TEXT("hand socket"), Root->GetAttachSocketName(), FName(TEXT("AxeRightHandSocket")));
+	TestTrue(TEXT("holster offset does not stay on"), Root->GetRelativeLocation().IsNearlyZero(0.01f) && Root->GetRelativeRotation().IsNearlyZero(0.01f));
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponHolsterOnVisibleBackTest, "DungeonCrawler.Weapon.HolsteredWeaponFollowsVisibleBack",
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBodySocketsTest, "DungeonCrawler.Weapon.BodyHasTheSocketsWeaponsUse",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FWarriorWeaponHolsterOnVisibleBackTest::RunTest(const FString& Parameters)
+bool FWarriorBodySocketsTest::RunTest(const FString& Parameters)
+{
+	const AWarriorHeroCharacter* Hero = LoadClass<AWarriorHeroCharacter>(nullptr, TEXT("/Game/PlayerCharacter/BP_HeroCharacter.BP_HeroCharacter_C"))->GetDefaultObject<AWarriorHeroCharacter>();
+	const USkeletalMesh* Body = Hero->GetMesh()->GetSkeletalMeshAsset();
+	if (!TestNotNull(TEXT("body mesh"), Body))
+	{
+		return true;
+	}
+	// 소켓이 없으면 무기가 조용히 발밑에 붙는다
+	for (const TCHAR* Socket : { TEXT("AxeRightHandSocket"), TEXT("MagicShieldSocket"), TEXT("AxeBackSocket"), TEXT("WeaponTrailSocket") })
+	{
+		TestNotNull(Socket, Body->FindSocket(Socket));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponAttachBlendTest, "DungeonCrawler.Weapon.AttachBlendStartsInPlaceAndEndsAtHand",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponAttachBlendTest::RunTest(const FString& Parameters)
 {
 	const FHeroTestRig Rig;
 	AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	Weapon->AttachBlendTime = 0.2f;
 	Weapon->HeroWeaponData.HolsteredSocketName = TEXT("AxeBackSocket");
-	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FRotator(10.f, 20.f, 30.f), FVector(11.f, 15.f, -15.f));
-	UStaticMeshComponent* Scabbard = Weapon->GetScabbardMesh();
-	Scabbard->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
-
+	Weapon->HeroWeaponData.HolsteredOffset = FTransform(FVector(11.f, 15.f, -15.f));
 	Weapon->AttachToHolster(Rig.Hero->GetMesh());
+	const FVector HolsteredLocation = Weapon->GetActorLocation();
 
-	const FWarriorVisibleAttachPoint& Back = Rig.Hero->VisibleAttachPoints.FindChecked(TEXT("AxeBackSocket"));
-	TestTrue(TEXT("parent is the visible leader mesh"), Weapon->GetRootComponent()->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh());
-	TestEqual(TEXT("back bone"), Weapon->GetRootComponent()->GetAttachSocketName(), Back.Bone);
-	TestTrue(TEXT("holster offset over the back point"), Weapon->GetRootComponent()->GetRelativeLocation().Equals((Weapon->HeroWeaponData.HolsteredOffset * Back.Offset).GetLocation(), 0.01f));
-	TestTrue(TEXT("scabbard stays on the same visible bone"), Scabbard->GetAttachParent() == Rig.Hero->GetAppearanceLeaderMesh() && Scabbard->GetAttachSocketName() == Back.Bone);
-	return true;
-}
+	// 옮겨 붙는 순간에는 넣어 둔 자리에 그대로 있어야 무기가 튀지 않는다
+	Rig.Hero->AttachWeaponToHand(Weapon);
+	TestTrue(TEXT("starts where it was holstered"), Weapon->GetActorLocation().Equals(HolsteredLocation, 0.1f));
+	TestFalse(TEXT("not at the hand yet"), Weapon->GetRootComponent()->GetRelativeLocation().IsNearlyZero(0.01f));
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSwordFollowsVisibleHipTest, "DungeonCrawler.Weapon.SwordAndScabbardFollowVisibleHip",
-	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-bool FWarriorWeaponSwordFollowsVisibleHipTest::RunTest(const FString& Parameters)
-{
-	const FDrawnWeaponRig Rig(SwordClassPath);
-	Rig.Weapon->AttachToHolster(Rig.Hero->GetMesh());
-
-	// 숨은 강의 메시의 골반은 구를 때 보이는 골반과 벌어져, 거기 붙이면 칼집이 허공에 뜬다
-	const USceneComponent* VisibleBody = Rig.Hero->GetAppearanceLeaderMesh();
-	TestTrue(TEXT("sword on the visible body"), Rig.Weapon->GetRootComponent()->GetAttachParent() == VisibleBody);
-	TestTrue(TEXT("scabbard on the visible body"), Rig.Weapon->GetScabbardMesh()->GetAttachParent() == VisibleBody);
-	TestEqual(TEXT("scabbard bone"), Rig.Weapon->GetScabbardMesh()->GetAttachSocketName(), FName(TEXT("pelvis")));
+	Weapon->Tick(0.2f);
+	TestTrue(TEXT("ends at the hand socket"), Weapon->GetRootComponent()->GetRelativeLocation().IsNearlyZero(0.01f));
 	return true;
 }
 
@@ -412,6 +417,126 @@ bool FWarriorWeaponEquipPlaysToEndTest::RunTest(const FString& Parameters)
 		TestTrue(Name + TEXT(" own stow motion keeps playing"), Rig.IsActive(OwnStow));
 		Rig.ASC->CancelAbilityHandle(OwnStow);
 		TestNull(Name + TEXT(" own stow is taken back when it ends"), Rig.ASC->FindAbilitySpecFromHandle(OwnStow));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponShieldChangesGripTest, "DungeonCrawler.Weapon.ShieldChangesGrip",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponShieldChangesGripTest::RunTest(const FString& Parameters)
+{
+	const FWarriorItemInstance Spear = MakeWeaponItem(TEXT("DA_Item_Spear_Short"));
+	const FWarriorItemInstance Shield = MakeWeaponItem(TEXT("DA_Item_Shield_Test"));
+	const AWarriorHeroWeapon* Defaults = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, TEXT("/Game/PlayerCharacter/HeroWeapon/BP_HeroSpear_Short.BP_HeroSpear_Short_C")));
+	const UClass* ShieldLayer = Defaults->HeroWeaponData.WeaponAnimLayerToLink;
+	const UClass* UnshieldedLayer = Defaults->UnshieldedWeaponData.WeaponAnimLayerToLink;
+	if (!TestTrue(TEXT("the two grips differ"), UnshieldedLayer && ShieldLayer != UnshieldedLayer))
+	{
+		return true;
+	}
+
+	for (const TArray<FWarriorItemInstance>& Order : { TArray<FWarriorItemInstance>{ Shield, Spear }, TArray<FWarriorItemInstance>{ Spear, Shield } })
+	{
+		const FHeroTestRig Rig;
+		TestEqual(TEXT("nothing returned, the shield fits"), Rig.Equipment()->InitializeLoadout(Order).Num(), 0);
+		TestTrue(TEXT("shield grip in either order"), Rig.CarriedWeapon()->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
+	}
+
+	const FDrawnWeaponRig Rig(AxeClassPath);
+	const FGameplayAbilitySpecHandle Draw = Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_EquipAxe.GA_Hero_EquipAxe_C"));
+	Rig.Give(TEXT("/Game/PlayerCharacter/GamePlayAbility/Equipping/GA_Hero_UnequipAxe.GA_Hero_UnequipAxe_C"));
+	const FGameplayEventData Data;
+	TestTrue(TEXT("spear equipped"), Rig.Equipment()->Equip(Spear));
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+	const AWarriorHeroWeapon* Weapon = Rig.CarriedWeapon();
+	TestTrue(TEXT("unshielded grip"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == UnshieldedLayer);
+	TestFalse(TEXT("cannot guard without the shield"), Rig.Equipment()->CanGuard());
+	TestEqual(TEXT("damage scaled by the grip"), Rig.Combat()->GetHeroCurrentEquippWeaponDamageAtLevel(1.f), Weapon->ItemBaseDamage * Defaults->UnshieldedWeaponData.DamageScale);
+
+	TestTrue(TEXT("shield accepted while drawn"), Rig.Equipment()->Equip(Shield));
+	TestTrue(TEXT("guards with the shield"), Rig.Equipment()->CanGuard());
+	TestTrue(TEXT("same weapon, shield grip"), Rig.CarriedWeapon() == Weapon && Weapon->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
+	TestTrue(TEXT("drawn again by itself"), Rig.IsActive(Draw));
+	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
+	TestTrue(TEXT("back in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Weapon);
+
+	Rig.ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_Rolling);
+	TestFalse(TEXT("shield stays on while busy"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestTrue(TEXT("grip untouched"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == ShieldLayer);
+	Rig.ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Player_Status_Rolling);
+
+	TestTrue(TEXT("shield taken off while drawn"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
+	TestTrue(TEXT("unshielded grip again"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == UnshieldedLayer);
+	TestTrue(TEXT("drawing again"), Rig.IsActive(Draw));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSprintAttackTest, "DungeonCrawler.Weapon.SprintAttackUsesWeaponMontage",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponSprintAttackTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(SwordClassPath);
+	UWarriorAbilitySystemComponent* ASC = CastChecked<UWarriorAbilitySystemComponent>(Rig.ASC);
+	FGameplayAbilitySpec Spec(UWarriorTestLightAttackAbility::StaticClass());
+	Spec.GetDynamicSpecSourceTags().AddTag(WarriorGameplayTags::InputTag_LightAttack_Axe);
+	const FGameplayAbilitySpecHandle Attack = ASC->GiveAbility(Spec);
+	UAnimMontage* Plain = NewObject<UAnimMontage>();
+
+	ASC->OnAbilityInputPressed(WarriorGameplayTags::InputTag_LightAttack_Axe);
+	TestTrue(TEXT("standing: the plain attack"), Rig.Combat()->GetMoveAttackMontageOr(Plain) == Plain);
+	ASC->CancelAbilityHandle(Attack);
+
+	Rig.Hero->GetCharacterMovement()->Velocity = FVector(600.f, 0.f, 0.f);
+	Rig.Hero->FindComponentByClass<UHeroStaminaComponent>()->SetSprintHeld(true);
+	ASC->OnAbilityInputPressed(WarriorGameplayTags::InputTag_LightAttack_Axe);
+	TestTrue(TEXT("sprinting: the weapon's sprint attack"), Rig.Weapon->HeroWeaponData.SprintAttackMontage
+		&& Rig.Combat()->GetMoveAttackMontageOr(Plain) == Rig.Weapon->HeroWeaponData.SprintAttackMontage);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponMoveAttackAssetsTest, "DungeonCrawler.Weapon.EveryWeaponHasMoveAttacks",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponMoveAttackAssetsTest::RunTest(const FString& Parameters)
+{
+	const auto CheckMontage = [this](const FString& Name, const UAnimMontage* Montage)
+	{
+		if (!TestNotNull(*Name, Montage))
+		{
+			return;
+		}
+		float HitEnd = 0.f;
+		float Link = 0.f;
+		for (const FAnimNotifyEvent& Event : Montage->Notifies)
+		{
+			if (Event.NotifyStateClass && Event.NotifyStateClass->GetClass()->GetName().Contains(TEXT("ToggleWeaponCollision")))
+			{
+				HitEnd = FMath::Max(HitEnd, Event.GetEndTriggerTime());
+			}
+			else if (Event.Notify && Event.Notify->IsA<UAnimNotify_ComboLink>())
+			{
+				Link = Event.GetTriggerTime();
+			}
+		}
+		const float BlendOutStart = Montage->GetPlayLength() - Montage->BlendOut.GetBlendTime() * Montage->RateScale;
+		TestTrue(Name + TEXT(": hits, then links before the blend out"), HitEnd > 0.f && Link >= HitEnd && Link < BlendOutStart);
+	};
+	struct FCase { const TCHAR* Blueprint; bool bGreat; };
+	for (const FCase& Case : { FCase{ TEXT("BP_HeroAxe_Starter"), false }, { TEXT("BP_HeroAxe_Heavy"), false }, { TEXT("BP_HeroAxe_Swift"), false },
+		{ TEXT("BP_HeroSword"), false }, { TEXT("BP_HeroSpear_Short"), false }, { TEXT("BP_HeroGreatsword"), true }, { TEXT("BP_HeroGreatAxe"), true }, { TEXT("BP_HeroSpear_Long"), true } })
+	{
+		const FString Name = Case.Blueprint;
+		const AWarriorHeroWeapon* Weapon = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, *FString::Printf(TEXT("/Game/PlayerCharacter/HeroWeapon/%s.%s_C"), *Name, *Name)));
+		CheckMontage(Name + TEXT(" sprint"), Weapon->HeroWeaponData.SprintAttackMontage);
+		CheckMontage(Name + TEXT(" roll"), Weapon->HeroWeaponData.RollAttackMontage);
+		if (Case.bGreat)
+		{
+			CheckMontage(Name + TEXT(" skill"), Weapon->HeroWeaponData.SkillMontage);
+			continue;
+		}
+		TestNull(*(Name + TEXT(" with a shield keeps Q for the shield charge")), Weapon->HeroWeaponData.SkillMontage.Get());
+		CheckMontage(Name + TEXT(" unshielded sprint"), Weapon->UnshieldedWeaponData.SprintAttackMontage);
+		CheckMontage(Name + TEXT(" unshielded roll"), Weapon->UnshieldedWeaponData.RollAttackMontage);
+		CheckMontage(Name + TEXT(" unshielded skill"), Weapon->UnshieldedWeaponData.SkillMontage);
 	}
 	return true;
 }

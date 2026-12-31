@@ -3,6 +3,7 @@
 
 #include "Characters/WarriorHeroCharacter.h"
 #include "Characters/WarriorEnemyCharacter.h"
+#include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -24,13 +25,17 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/Stamina/HeroStaminaComponent.h"
 #include "Controllers/WarriorHeroController.h"
+#include "Items/Weapons/WarriorHeroWeapon.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemGlobals.h"
 #include "WarriorFunctionLibrary.h"
+#include "EngineUtils.h"
+#include "TimerManager.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -68,27 +73,14 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 
 	HeroStaminaComponent = CreateDefaultSubobject<UHeroStaminaComponent>(TEXT("HeroStaminaComponent"));
 
-	AppearanceLeaderMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("AppearanceLeaderMesh"));
-	AppearanceLeaderMesh->SetupAttachment(GetMesh());
-	AppearanceLeaderMesh->SetVisibility(false);
-	// 숨긴 컴포넌트도 포즈를 계산해야 부위 메시가 따라 움직인다
-	AppearanceLeaderMesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-	AppearanceLeaderMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	const auto AddVisiblePoint = [this](FName CourseSocket, FName Bone, const FRotator& Rotation, const FVector& Location)
-	{
-		VisibleAttachPoints.Add(CourseSocket, { Bone, FTransform(Rotation, Location) });
-	};
-	AddVisiblePoint(TEXT("AxeRightHandSocket"), TEXT("hand_r"), FRotator(9.46f, 94.57f, 1.53f), FVector(-8.94f, 3.3f, 9.33f));
-	AddVisiblePoint(TEXT("MagicShieldSocket"), TEXT("hand_l"), FRotator(0.96f, 1.03f, -9.54f), FVector::ZeroVector);
-	AddVisiblePoint(TEXT("AxeBackSocket"), TEXT("spine_04"), FRotator(14.34f, -79.41f, 118.81f), FVector(-5.39f, -27.69f, 15.27f));
-	AddVisiblePoint(TEXT("spine_03"), TEXT("spine_05"), FRotator(-0.01f, -6.79f, 0.f), FVector(-0.66f, -2.07f, -0.18f));
-	AddVisiblePoint(TEXT("pelvis"), TEXT("pelvis"), FRotator(0.f, 11.31f, 0.f), FVector(6.8f, 1.1f, 0.3f));
+	// 몸은 뼈만 빌려주고 보이는 것은 부위 메시다. 숨긴 채로도 포즈를 계산해야 부위 메시가 따라 움직인다.
+	GetMesh()->SetVisibility(false);
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 
 	const auto MakeArmorPart = [this](FName Name)
 	{
 		USkeletalMeshComponent* Part = CreateDefaultSubobject<USkeletalMeshComponent>(Name);
-		Part->SetupAttachment(AppearanceLeaderMesh);
+		Part->SetupAttachment(GetMesh());
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Part;
 	};
@@ -103,6 +95,20 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	ShieldMesh->SetupAttachment(GetMesh(), ShieldBackBone);
 	ShieldMesh->SetRelativeTransform(ShieldBackOffset);
 	ShieldMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	ShieldCollisionBox = CreateDefaultSubobject<UBoxComponent>(TEXT("ShieldCollisionBox"));
+	ShieldCollisionBox->SetupAttachment(ShieldMesh);
+	ShieldCollisionBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	ShieldCollisionBox->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::OnShieldCollisionBoxBeginOverlap);
+}
+
+void AWarriorHeroCharacter::OnShieldCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	APawn* HitPawn = Cast<APawn>(OtherActor);
+	if (HitPawn && UWarriorFunctionLibrary::IsTargetPawnHostile(this, HitPawn))
+	{
+		HeroCombatComponent->OnHitTargetActor(HitPawn);
+	}
 }
 
 
@@ -155,7 +161,7 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 
 	for (USkeletalMeshComponent* Part : { HelmetMesh, ChestMesh, GauntletsMesh, PantsMesh, BootsMesh })
 	{
-		Part->SetLeaderPoseComponent(AppearanceLeaderMesh);
+		Part->SetLeaderPoseComponent(GetMesh());
 	}
 	WarriorAbilitySystemComponent->GenericGameplayEventCallbacks.FindOrAdd(WarriorGameplayTags::Shared_Event_HitReact)
 		.AddUObject(this, &ThisClass::OnHitReactEvent);
@@ -165,6 +171,8 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 		.AddUObject(this, &ThisClass::OnMovementSpeedChanged);
 	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Player_Status_Blocking)
 		.AddUObject(this, &ThisClass::OnBlockingTagChanged);
+	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Player_Status_Rolling)
+		.AddUObject(this, &ThisClass::OnRollingTagChanged);
 	ResetWalkSpeedBase();
 }
 
@@ -191,7 +199,8 @@ void AWarriorHeroCharacter::ClearHitFlash()
 
 void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 {
-	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute());
+	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute())
+		* WarriorEquipLoad::GetMoveSpeedScale(HeroCombatComponent->GetEquipLoad());
 	if (HeroStaminaComponent->IsSprinting())
 	{
 		Scale *= WarriorStaminaMath::SprintSpeedScale;
@@ -225,9 +234,10 @@ namespace
 EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker, float StaminaDamage)
 {
 	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
+	const AWarriorHeroWeapon* Weapon = HeroCombatComponent->GetHeroCurrentEquippedWeapon();
 	if (GetWorld()->GetTimeSeconds() - BlockStartTime <= ParryWindowSeconds)
 	{
-		PlayBlockReaction(ParryMontage);
+		PlayBlockReaction(Weapon && Weapon->HeroWeaponData.ParryMontage ? Weapon->HeroWeaponData.ParryMontage : ParryMontage);
 		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()) + ParryMana;
 		ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentManaAttribute(),
 			FMath::Min(Mana, ASC->GetNumericAttribute(UWarriorAttributeSet::GetMaxManaAttribute())));
@@ -247,13 +257,19 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 		return EWarriorBlockResult::Parried;
 	}
 
-	const float ShieldDefense = HeroEquipmentComponent->GetSlotStat(WarriorGameplayTags::Item_Slot_Shield, WarriorGameplayTags::Stat_DefensePower);
-	const float Cost = FMath::Max(MinBlockStaminaCost, StaminaDamage - ShieldDefense);
+	// 방패가 없으면 무기로 막는 것이라 든 무기의 배율만큼 더 든다
+	const float Cost = FMath::Max(MinBlockStaminaCost, HeroEquipmentComponent->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield)
+		? StaminaDamage - HeroEquipmentComponent->GetSlotStat(WarriorGameplayTags::Item_Slot_Shield, WarriorGameplayTags::Stat_DefensePower)
+		: StaminaDamage * (Weapon ? Weapon->HeroWeaponData.GuardCostScale : 1.f));
 	const float Remaining = FMath::Max(0.f, ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentStaminaAttribute()) - Cost);
 	ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentStaminaAttribute(), Remaining);
 	if (Remaining > 0.f)
 	{
-		PlayBlockReaction(BlockHitMontage);
+		PlayBlockReaction(Weapon && Weapon->HeroWeaponData.GuardHitMontage ? Weapon->HeroWeaponData.GuardHitMontage : BlockHitMontage);
+		if (AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(Attacker))
+		{
+			Enemy->RecoilFromBlock();
+		}
 		return EWarriorBlockResult::Blocked;
 	}
 
@@ -278,6 +294,15 @@ void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 N
 	if (NewCount > 0)
 	{
 		BlockStartTime = GetWorld()->GetTimeSeconds();
+	}
+}
+
+void AWarriorHeroCharacter::OnRollingTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (NewCount > 0)
+	{
+		UWarriorFunctionLibrary::ApplyTimedStatus(*WarriorAbilitySystemComponent, WarriorGameplayTags::Shared_Status_Invincible,
+			WarriorEquipLoad::GetRollInvincibleSeconds(HeroCombatComponent->GetEquipLoad()));
 	}
 }
 
@@ -341,40 +366,102 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 void AWarriorHeroCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	ApplyShieldPlacement();
+	ApplyShieldPlacement(0.f);
+	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+	{
+		AnimInstance->OnMontageStarted.AddUniqueDynamic(this, &ThisClass::OnMontageStartedLimitLunge);
+	}
+}
 
+float AWarriorHeroCharacter::ComputeMontageReach(const UAnimMontage* Montage)
+{
+	float Reach = 0.f;
+	for (float Time = 0.1f; Montage && Time < Montage->GetPlayLength() + 0.1f; Time += 0.1f)
+	{
+		Reach = FMath::Max(Reach, Montage->ExtractRootMotionFromTrackRange(0.f, FMath::Min(Time, Montage->GetPlayLength()), FAnimExtractContext()).GetTranslation().Size2D());
+	}
+	return Reach;
+}
+
+void AWarriorHeroCharacter::OnMontageStartedLimitLunge(UAnimMontage* Montage)
+{
+	const AWarriorHeroWeapon* Weapon = HeroCombatComponent->GetHeroCurrentEquippedWeapon();
+	const float StopDistance = Weapon ? Weapon->HeroWeaponData.AttackStopDistance : 0.f;
+	if (StopDistance <= 0.f || !Montage || !WarriorAbilitySystemComponent->IsAttacking())
+	{
+		return;
+	}
+	// PlayMontageAndWait이 몽타주를 튼 직후 배율을 1로 덮어쓰므로 다음 틱에 넣는다. 공격이 끝나면 그 태스크가 1로 되돌린다.
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Montage, StopDistance]()
+	{
+		if (GetCurrentMontage() != Montage)
+		{
+			return;
+		}
+		const float Travel = ComputeMontageReach(Montage);
+		float Nearest = StopDistance + Travel;
+		for (TActorIterator<AWarriorEnemyCharacter> It(GetWorld()); It; ++It)
+		{
+			const FVector ToEnemy = It->GetActorLocation() - GetActorLocation();
+			// 정면 60도 안의 살아 있는 적만 본다
+			if (FVector::DotProduct(ToEnemy.GetSafeNormal2D(), GetActorForwardVector()) > 0.5f
+				&& !UWarriorFunctionLibrary::NativeDoesActorHaveTag(*It, WarriorGameplayTags::Shared_Status_Dead))
+			{
+				Nearest = FMath::Min(Nearest, ToEnemy.Size2D());
+			}
+		}
+		// 멀리 있는 적에게 닿으려고 전진을 늘리지는 않는다
+		SetAnimRootMotionTranslationScale(FMath::Min(1.f, AWarriorEnemyCharacter::ComputeMeleeLungeScale(Nearest, StopDistance, Travel)));
+	}));
 }
 
 void AWarriorHeroCharacter::AttachWeaponToHand(AActor* Weapon)
 {
 	if (Weapon)
 	{
-		AttachToVisibleBody(Weapon->GetRootComponent(), TEXT("AxeRightHandSocket"), FTransform::Identity);
+		const bool bWasAttached = Weapon->GetRootComponent()->GetAttachParent() != nullptr;
+		const FTransform PreviousWorldTransform = Weapon->GetActorTransform();
+		Weapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("AxeRightHandSocket"));
+		if (AWarriorHeroWeapon* HeroWeapon = bWasAttached ? Cast<AWarriorHeroWeapon>(Weapon) : nullptr)
+		{
+			HeroWeapon->BlendAttachFrom(PreviousWorldTransform);
+		}
 	}
-}
-
-void AWarriorHeroCharacter::AttachToVisibleBody(USceneComponent* Child, FName CourseSocket, const FTransform& RelativeTransform) const
-{
-	const FWarriorVisibleAttachPoint* Point = VisibleAttachPoints.Find(CourseSocket);
-	Child->AttachToComponent(Point ? AppearanceLeaderMesh : GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, Point ? Point->Bone : CourseSocket);
-	Child->SetRelativeTransform(Point ? RelativeTransform * Point->Offset : RelativeTransform);
 }
 
 void AWarriorHeroCharacter::SetShieldOnBack(bool bOnBack)
 {
+	// 몽타주가 방패를 먼저 옮긴 뒤 무기 이벤트가 같은 값으로 다시 부른다
+	if (bShieldOnBack == bOnBack)
+	{
+		return;
+	}
+	constexpr float MoveSeconds = 0.2f;
 	bShieldOnBack = bOnBack;
-	ApplyShieldPlacement();
+	ApplyShieldPlacement(MoveSeconds);
 }
 
 void AWarriorHeroCharacter::SetShieldItemTransform(const FTransform& InItemTransform)
 {
 	ShieldItemTransform = InItemTransform;
-	ApplyShieldPlacement();
+	ApplyShieldPlacement(0.f);
 }
 
-void AWarriorHeroCharacter::ApplyShieldPlacement()
+void AWarriorHeroCharacter::ApplyShieldPlacement(float MoveSeconds)
 {
-	AttachToVisibleBody(ShieldMesh, bShieldOnBack ? ShieldBackBone : FName(TEXT("MagicShieldSocket")), bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform);
+	const FTransform Previous = ShieldMesh->GetComponentTransform();
+	const FTransform Target = bShieldOnBack ? ShieldItemTransform * ShieldBackOffset : ShieldItemTransform;
+	ShieldMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, bShieldOnBack ? ShieldBackBone : FName(TEXT("MagicShieldSocket")));
+	ShieldMesh->SetRelativeTransform(Target);
+	if (MoveSeconds > 0.f)
+	{
+		ShieldMesh->SetWorldLocationAndRotation(Previous.GetLocation(), Previous.GetRotation());
+	}
+
+	// 옮기는 도중에 방패를 갈아 끼우면 옛 방패의 자리로 가지 않게, 바로 놓을 때도 목표를 새로 준다
+	FLatentActionInfo Move;
+	Move.CallbackTarget = ShieldMesh;
+	UKismetSystemLibrary::MoveComponentTo(ShieldMesh, Target.GetLocation(), Target.Rotator(), true, true, MoveSeconds, true, EMoveComponentAction::Move, Move);
 }
 
 void AWarriorHeroCharacter::Input_Move(const FInputActionValue& InputActionValue)

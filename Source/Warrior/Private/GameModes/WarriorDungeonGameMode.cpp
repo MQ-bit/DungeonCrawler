@@ -17,7 +17,8 @@
 AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 {
 	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Leather"), TEXT("DA_Item_Helm_Iron"), TEXT("DA_Item_Chest_Padded"), TEXT("DA_Item_Chest_Plate"),
-		TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift"),
+		TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift"), TEXT("DA_Item_Greatsword"), TEXT("DA_Item_GreatAxe"),
+		TEXT("DA_Item_Spear_Short"), TEXT("DA_Item_Spear_Long"),
 		TEXT("DA_Item_Shield_Round"), TEXT("DA_Item_Shield_Runes"), TEXT("DA_Item_Shield_Eagle"), TEXT("DA_Item_Shield_Viking"), TEXT("DA_Item_Shield_Star") })
 	{
 		LootSettings.ItemPool.Emplace(UWarriorItemDefinition::ItemAssetType, Name);
@@ -83,10 +84,18 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 
 	const TArray<FWarriorItemInstance> Taken = GameInstance->GetStash()->TakeItemsForRun(LoadoutItemIds);
 	UHeroEquipmentComponent* Equipment = Hero->GetHeroEquipmentComponent();
-	Equipment->InitializeLoadout(Taken);
+	TArray<FWarriorItemInstance> Loose(Taken);
+	// 양손 무기가 밀어낸 기본 방패는 창고에서 온 것이 아니라 Taken에 없다
+	for (const FWarriorItemInstance& Item : Equipment->InitializeLoadout(Taken))
+	{
+		if (!Taken.ContainsByPredicate([&Item](const FWarriorItemInstance& Other) { return Other.InstanceId == Item.InstanceId; }))
+		{
+			Loose.Add(Item);
+		}
+	}
 	// 거절된 것뿐 아니라 같은 부위끼리 겹쳐 밀려난 것도 창고에서 이미 빠졌으므로 가방으로 보낸다.
 	const TArray<FWarriorItemInstance> Equipped = Equipment->GetEquippedItems();
-	for (const FWarriorItemInstance& Item : Taken)
+	for (const FWarriorItemInstance& Item : Loose)
 	{
 		if (!Equipped.ContainsByPredicate([&Item](const FWarriorItemInstance& Worn) { return Worn.InstanceId == Item.InstanceId; })
 			&& !Hero->GetHeroInventoryComponent()->AddToBag(Item))

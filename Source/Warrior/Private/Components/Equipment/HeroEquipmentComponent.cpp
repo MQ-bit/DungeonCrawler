@@ -19,7 +19,7 @@
 
 namespace
 {
-	// shortcut: 검과 도끼가 모두 도끼용 꺼내기·넣기 GA를 같이 써서 그 GA가 찾는 도끼 태그에 등록한다. 동작이 다른 무기 종류가 생기면 Player.Weapon.Primary로 바꾼다
+	// shortcut: 이름만 Axe이고 종류와 무관하게 들고 다니는 무기 하나를 가리킨다(꺼내기·넣기 GA가 몽타주와 애님 레이어를 무기 데이터에서 읽는다). 무기를 두 자루 들게 되면 Player.Weapon.Primary로 바꾼다
 	FGameplayTag GetPrimaryWeaponTag() { return WarriorGameplayTags::Player_Weapon_Axe; }
 }
 
@@ -107,7 +107,8 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 	UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent();
 	const UWarriorItemDefinition* Definition = FindEquippableDefinition(Item);
 	const bool bIsWeapon = Definition && Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon;
-	const bool bSwapDrawnWeapon = bIsWeapon && IsWeaponDrawn();
+	const bool bChangesGrip = Definition && Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield && !EquippedItems.Contains(Definition->SlotTag) && FindShieldDependentWeapon();
+	const bool bSwapDrawnWeapon = (bIsWeapon || bChangesGrip) && IsWeaponDrawn();
 	if (!ASC || !EquipmentEffectClass || !Definition || IsBusy() || (bSwapDrawnWeapon && !StowDrawnWeapon(*ASC)))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Equip rejected: %s (no ability system, unknown item, class or slot not allowed, hero busy, or drawn weapon could not be stowed)"),
@@ -169,6 +170,15 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 		ReplaceCarriedWeapon(NewWeapon);
 	}
 	ApplySlotAppearance(Definition->SlotTag);
+	if (bIsWeapon && Definition->bUsesBothHands)
+	{
+		ClearSlot(WarriorGameplayTags::Item_Slot_Shield);
+	}
+	if (bIsWeapon || bChangesGrip)
+	{
+		RefreshWeaponGrip();
+	}
+	RefreshGuardTag();
 	if (bSwapDrawnWeapon)
 	{
 		ASC->TryActivateAbilitiesByTag(WarriorGameplayTags::Player_Ability_Equip_Axe.GetTag().GetSingleTagContainer());
@@ -179,17 +189,46 @@ bool UHeroEquipmentComponent::Equip(const FWarriorItemInstance& Item)
 bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 {
 	// shortcut: 꺼내기·넣기 GA가 무기 없는 상태를 처리하지 못해 무기 슬롯은 비우지 않는다. 그 GA를 일반화할 때 허용
-	// 막기는 방패를 든 것을 전제로 하므로 방패 칸도 비우지 않는다. 바꿔 입기만 된다
-	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon || SlotTag == WarriorGameplayTags::Item_Slot_Shield)
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon and shield slots cannot be emptied"));
+		UE_LOG(LogTemp, Warning, TEXT("Unequip rejected: the weapon slot cannot be emptied"));
 		return false;
 	}
+	if (!EquippedItems.Contains(SlotTag))
+	{
+		return false;
+	}
+	// 막는 중에 방패를 벗으면 막기 자세만 남는다
+	UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent();
+	if (SlotTag == WarriorGameplayTags::Item_Slot_Shield && ASC && ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking))
+	{
+		return false;
+	}
+	const bool bChangesGrip = SlotTag == WarriorGameplayTags::Item_Slot_Shield && FindShieldDependentWeapon();
+	const bool bRedrawWeapon = bChangesGrip && IsWeaponDrawn();
+	if (bChangesGrip && (!ASC || IsBusy() || (bRedrawWeapon && !StowDrawnWeapon(*ASC))))
+	{
+		return false;
+	}
+	ClearSlot(SlotTag);
+	if (bChangesGrip)
+	{
+		RefreshWeaponGrip();
+	}
+	RefreshGuardTag();
+	if (bRedrawWeapon)
+	{
+		ASC->TryActivateAbilitiesByTag(WarriorGameplayTags::Player_Ability_Equip_Axe.GetTag().GetSingleTagContainer());
+	}
+	return true;
+}
 
+void UHeroEquipmentComponent::ClearSlot(FGameplayTag SlotTag)
+{
 	FActiveGameplayEffectHandle Handle;
 	if (!EquippedEffectHandles.RemoveAndCopyValue(SlotTag, Handle))
 	{
-		return false;
+		return;
 	}
 	EquippedItems.Remove(SlotTag);
 
@@ -198,7 +237,26 @@ bool UHeroEquipmentComponent::Unequip(FGameplayTag SlotTag)
 		ASC->RemoveActiveGameplayEffect(Handle);
 	}
 	ApplySlotAppearance(SlotTag);
-	return true;
+}
+
+bool UHeroEquipmentComponent::IsHoldingBothHandsWeapon() const
+{
+	const FWarriorItemInstance* Weapon = EquippedItems.Find(WarriorGameplayTags::Item_Slot_Weapon);
+	const UWarriorItemDefinition* Definition = Weapon ? UWarriorItemDefinition::LoadDefinition(Weapon->DefinitionId) : nullptr;
+	return Definition && Definition->bUsesBothHands;
+}
+
+bool UHeroEquipmentComponent::CanGuard() const
+{
+	return EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield) || IsHoldingBothHandsWeapon();
+}
+
+void UHeroEquipmentComponent::RefreshGuardTag() const
+{
+	if (UAbilitySystemComponent* ASC = GetOwnerAbilitySystemComponent())
+	{
+		ASC->SetLooseGameplayTagCount(WarriorGameplayTags::Player_Status_NoGuard, CanGuard() ? 0 : 1);
+	}
 }
 
 float UHeroEquipmentComponent::GetSlotStat(FGameplayTag SlotTag, FGameplayTag StatTag) const
@@ -232,9 +290,16 @@ TArray<FWarriorItemInstance> UHeroEquipmentComponent::InitializeLoadout(TConstAr
 	TArray<FWarriorItemInstance> Rejected;
 	for (const FWarriorItemInstance& Item : Items)
 	{
+		const FWarriorItemInstance* WornShield = EquippedItems.Find(WarriorGameplayTags::Item_Slot_Shield);
+		const TOptional<FWarriorItemInstance> Shield = WornShield ? TOptional<FWarriorItemInstance>(*WornShield) : TOptional<FWarriorItemInstance>();
 		if (!Equip(Item))
 		{
 			Rejected.Add(Item);
+		}
+		// 양손 무기가 밀어낸 방패가 조용히 사라지지 않게 돌려준다
+		else if (Shield && !EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield))
+		{
+			Rejected.Add(*Shield);
 		}
 	}
 
@@ -261,7 +326,15 @@ const UWarriorItemDefinition* UHeroEquipmentComponent::FindEquippableDefinition(
 		WarriorGameplayTags::Item_Slot_Legs,
 		WarriorGameplayTags::Item_Slot_Shield
 	};
-	return Algo::Find(Slots, Definition->SlotTag) ? Definition : nullptr;
+	if (!Algo::Find(Slots, Definition->SlotTag))
+	{
+		return nullptr;
+	}
+	if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Shield && IsHoldingBothHandsWeapon())
+	{
+		return nullptr;
+	}
+	return Definition;
 }
 
 bool UHeroEquipmentComponent::IsBusy() const
@@ -349,6 +422,22 @@ void UHeroEquipmentComponent::ReplaceCarriedWeapon(AWarriorHeroWeapon* NewWeapon
 		OldWeapon->Destroy();
 	}
 	Combat->RegisterSpawnedWeapon(GetPrimaryWeaponTag(), NewWeapon, false);
+}
+
+AWarriorHeroWeapon* UHeroEquipmentComponent::FindShieldDependentWeapon() const
+{
+	const AWarriorHeroCharacter* Hero = GetOwner<AWarriorHeroCharacter>();
+	AWarriorHeroWeapon* Weapon = Hero ? Hero->GetHeroCombatComponent()->GetHeroCarriedWeaponByTag(GetPrimaryWeaponTag()) : nullptr;
+	return Weapon && Weapon->HasUnshieldedGrip() ? Weapon : nullptr;
+}
+
+void UHeroEquipmentComponent::RefreshWeaponGrip() const
+{
+	if (AWarriorHeroWeapon* Weapon = FindShieldDependentWeapon())
+	{
+		Weapon->SelectGrip(EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Shield));
+		Weapon->AttachToHolster(GetOwner<AWarriorHeroCharacter>()->GetMesh());
+	}
 }
 
 UAbilitySystemComponent* UHeroEquipmentComponent::GetOwnerAbilitySystemComponent() const

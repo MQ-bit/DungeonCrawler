@@ -32,7 +32,9 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Unequip_Axe,"Player.Ability.Unequip.Axe");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack,"Player.Ability.Attack");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack_Light_Axe,"Player.Ability.Attack.Light.Axe");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack_Heavy, "Player.Ability.Attack.Heavy");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack_Heavy_Axe,"Player.Ability.Attack.Heavy.Axe");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Attack_Skill, "Player.Ability.Attack.Skill");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_HitPause,"Player.Ability.HitPause");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Roll,"Player.Ability.Roll");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Block,"Player.Ability.Block");
@@ -65,6 +67,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_TargetLock,"Player.Status.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Drinking,"Player.Status.Drinking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_GuardBroken,"Player.Status.GuardBroken");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_NoGuard, "Player.Status.NoGuard");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Charging,"Player.Status.Charging");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_WarCry,"Player.Status.WarCry");
 

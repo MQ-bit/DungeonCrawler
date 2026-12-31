@@ -2,6 +2,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/CollisionProfile.h"
+#include "Engine/StaticMeshActor.h"
+#include "Kismet/GameplayStatics.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -40,8 +43,8 @@ namespace
 			ASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, EnemyASC);
 		}
 
-		/** 피해 10짜리 무기를 꺼내 들고 처형 능력을 받는다 */
-		void ArmForExecution() const
+		/** 피해 10짜리 무기를 꺼내 들고 처형 능력을 받는다. 처형은 Motions이고 세우는 거리는 100, 140, 180...이다. */
+		void ArmForExecution(const TArray<FName>& Motions = { TEXT("Test_A") }) const
 		{
 			AWarriorHeroWeapon* Weapon = CarriedWeapon();
 			if (!Weapon)
@@ -50,6 +53,12 @@ namespace
 				Combat()->RegisterSpawnedWeapon(WarriorGameplayTags::Player_Weapon_Axe, Weapon);
 			}
 			Weapon->ItemBaseDamage = 10.f;
+			for (const FName& Motion : Motions)
+			{
+				FWarriorExecution& Execution = Weapon->HeroWeaponData.Executions.AddDefaulted_GetRef();
+				Execution.Motion = Motion;
+				Execution.PairDistance = 60.f + 40.f * Weapon->HeroWeaponData.Executions.Num();
+			}
 			Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
 			ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestExecuteAbility::StaticClass()));
 		}
@@ -94,6 +103,35 @@ bool FWarriorGroggyHeavyHitsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponGroggyTest, "DungeonCrawler.Groggy.WeaponSetsGroggyPerHit",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponGroggyTest::RunTest(const FString& Parameters)
+{
+	// 게이지는 100이다. 기본값(20, 40)이면 약공격 5대, 강공격 3대가 든다.
+	{
+		const FGroggyRig Rig;
+		Rig.ArmForExecution();
+		Rig.CarriedWeapon()->HeroWeaponData.LightHitGroggy = 30.f;
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
+		}
+		TestFalse(TEXT("light 30: three hits are 90"), Rig.IsGroggy());
+		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
+		TestTrue(TEXT("light 30: fourth hit fills the gauge"), Rig.IsGroggy());
+	}
+	{
+		const FGroggyRig Rig;
+		Rig.ArmForExecution();
+		Rig.CarriedWeapon()->HeroWeaponData.HeavyHitGroggy = 60.f;
+		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
+		TestFalse(TEXT("heavy 60: one hit is 60"), Rig.IsGroggy());
+		Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
+		TestTrue(TEXT("heavy 60: second hit fills the gauge"), Rig.IsGroggy());
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInvincibleNoDamageTest, "DungeonCrawler.Groggy.InvincibleTargetTakesNoDamage",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorInvincibleNoDamageTest::RunTest(const FString& Parameters)
@@ -111,9 +149,9 @@ bool FWarriorExecutionTest::RunTest(const FString& Parameters)
 {
 	const FGroggyRig Rig;
 	Rig.ArmForExecution();
-	TestFalse(TEXT("not executable before groggy"), Rig.Enemy->CanBeExecuted());
+	TestFalse(TEXT("not executable before groggy"), Rig.Enemy->CanBeExecuted(TEXT("Test_A")));
 	Rig.Enemy->AddGroggy(100.f);
-	TestTrue(TEXT("executable while groggy"), Rig.Enemy->CanBeExecuted());
+	TestTrue(TEXT("executable while groggy"), Rig.Enemy->CanBeExecuted(TEXT("Test_A")));
 
 	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
 	TestEqual(TEXT("execution deals weapon damage x4"), Rig.EnemyHealth(), 60.f);
@@ -139,6 +177,66 @@ bool FWarriorLethalExecutionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorExecutionVarietyTest, "DungeonCrawler.Groggy.ExecutionsVaryWithoutRepeating",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorExecutionVarietyTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	// 적에게 Test_C의 짝 모션은 없다
+	Rig.ArmForExecution({ TEXT("Test_A"), TEXT("Test_B"), TEXT("Test_C") });
+	Rig.EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetMaxHealthAttribute(), 1000.f);
+	Rig.EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 1000.f);
+
+	double LastDistance = 0.0;
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		Rig.Enemy->AddGroggy(100.f);
+		Rig.Combat()->OnHitTargetActor(Rig.Enemy);
+		Rig.Combat()->ToggleWeaponCollision(false);
+		TestFalse(TEXT("executed"), Rig.IsGroggy());
+		const double Distance = FVector::Dist2D(Rig.Hero->GetActorLocation(), Rig.Enemy->GetActorLocation());
+		TestTrue(TEXT("only motions the enemy can answer"), FMath::IsNearlyEqual(Distance, 100.0, 1.0) || FMath::IsNearlyEqual(Distance, 140.0, 1.0));
+		TestFalse(TEXT("never the same motion twice in a row"), FMath::IsNearlyEqual(Distance, LastDistance, 1.0));
+		LastDistance = Distance;
+	}
+	TestEqual(TEXT("every execution dealt damage"), Rig.EnemyHealth(), 1000.f - 8 * 40.f);
+	TestFalse(TEXT("capsules collide again afterwards"), Cast<UPrimitiveComponent>(Rig.Hero->GetRootComponent())->GetMoveIgnoreActors().Contains(Rig.Enemy));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorExecutionAgainstWallTest, "DungeonCrawler.Groggy.ExecutionKeepsItsDistanceAgainstWall",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorExecutionAgainstWallTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	Rig.ArmForExecution({ TEXT("Test_C"), TEXT("Test_B") });
+	Rig.Enemy->SetActorLocation(FVector(120.f, 0.f, 0.f));
+	AStaticMeshActor* Wall = Rig.World->SpawnActor<AStaticMeshActor>(FVector(171.f + Rig.Enemy->GetSimpleCollisionRadius(), 0.f, 0.f), FRotator::ZeroRotator);
+	Wall->SetMobility(EComponentMobility::Movable);
+	Wall->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Wall->GetStaticMeshComponent()->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+
+	Rig.Enemy->AddGroggy(100.f);
+	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
+	TestFalse(TEXT("executed"), Rig.IsGroggy());
+	TestTrue(TEXT("enemy stays in front of the wall"), Rig.Enemy->GetActorLocation().X < 122.0);
+	TestEqual(TEXT("hero steps back instead"), FVector::Dist2D(Rig.Hero->GetActorLocation(), Rig.Enemy->GetActorLocation()), 140.0, 1.0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorNoMatchingExecutionTest, "DungeonCrawler.Groggy.WeaponWithoutMatchingExecutionHitsNormally",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorNoMatchingExecutionTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	Rig.ArmForExecution({ TEXT("Test_C") });
+	Rig.Enemy->AddGroggy(100.f);
+	Rig.Combat()->OnHitTargetActor(Rig.Enemy);
+	TestTrue(TEXT("not executed: still groggy"), Rig.IsGroggy());
+	TestEqual(TEXT("not executed: no execution damage"), Rig.EnemyHealth(), 100.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorNoPairMotionTest, "DungeonCrawler.Groggy.EnemyWithoutPairMotionIsNotExecuted",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorNoPairMotionTest::RunTest(const FString& Parameters)
@@ -150,7 +248,21 @@ bool FWarriorNoPairMotionTest::RunTest(const FString& Parameters)
 	Plain->GetAbilitySystemComponent()->InitAbilityActorInfo(Plain, Plain);
 	Plain->AddGroggy(100.f);
 	TestTrue(TEXT("groggy"), Plain->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
-	TestFalse(TEXT("but not executable"), Plain->CanBeExecuted());
+	TestFalse(TEXT("but not executable"), Plain->CanBeExecuted(TEXT("Test_A")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorHitStopRestoresTest, "DungeonCrawler.Combat.HitStopRestoresWhenHeroIsGone",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorHitStopRestoresTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	TestEqual(TEXT("light"), Rig.Combat()->LightHitStopSeconds, 0.07f);
+	TestEqual(TEXT("heavy"), Rig.Combat()->HeavyHitStopSeconds, 0.12f);
+	Rig.Combat()->StartHitStop(Rig.Combat()->HeavyHitStopSeconds);
+	TestEqual(TEXT("slowed while stopped"), UGameplayStatics::GetGlobalTimeDilation(Rig.World), 0.1f);
+	Rig.Hero->Destroy();
+	TestEqual(TEXT("restored although the ticker never ran"), UGameplayStatics::GetGlobalTimeDilation(Rig.World), 1.f);
 	return true;
 }
 

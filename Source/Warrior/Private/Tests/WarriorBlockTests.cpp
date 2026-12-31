@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Animation/AnimMontage.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -9,11 +10,12 @@
 
 namespace
 {
+	template <typename EnemyType = AWarriorTestEnemyCharacter>
 	AWarriorTestEnemyCharacter* SpawnEnemy(UWorld* World, const FVector& Location)
 	{
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		AWarriorTestEnemyCharacter* Enemy = World->SpawnActor<AWarriorTestEnemyCharacter>(Location, FRotator::ZeroRotator, Params);
+		AWarriorTestEnemyCharacter* Enemy = World->SpawnActor<EnemyType>(Location, FRotator::ZeroRotator, Params);
 		Enemy->GetAbilitySystemComponent()->InitAbilityActorInfo(Enemy, Enemy);
 		return Enemy;
 	}
@@ -43,6 +45,23 @@ namespace
 		}
 
 		float Get(const FGameplayAttribute& Attribute) const { return ASC->GetNumericAttribute(Attribute); }
+
+		/** 막는 데 드는 비용이 1.5배인 무기를 꺼내 든다 */
+		void DrawWeapon() const
+		{
+			AWarriorHeroWeapon* Weapon = World->SpawnActor<AWarriorHeroWeapon>();
+			Weapon->HeroWeaponData.GuardCostScale = 1.5f;
+			Combat()->RegisterSpawnedWeapon(WarriorGameplayTags::Player_Weapon_Axe, Weapon);
+			Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
+		}
+
+		bool EquipTestShield() const
+		{
+			FWarriorItemInstance Shield;
+			Shield.InstanceId = FGuid::NewGuid();
+			Shield.DefinitionId = FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Shield_Test"));
+			return Equipment()->Equip(Shield);
+		}
 	};
 }
 
@@ -74,6 +93,89 @@ bool FWarriorBlockCostTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("blocked"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Blocked);
 	TestEqual(TEXT("stamina pays the hit"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 70.f);
 	TestTrue(TEXT("still blocking"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockRecoilTest, "DungeonCrawler.Block.BlockCutsTheAttack",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockRecoilTest::RunTest(const FString& Parameters)
+{
+	const auto Block = [this](const FBlockRig& Rig, AWarriorTestEnemyCharacter* Enemy, float StaminaDamage, EWarriorBlockResult Expected)
+	{
+		UAbilitySystemComponent* EnemyASC = Enemy->GetAbilitySystemComponent();
+		const FGameplayAbilitySpecHandle Attack = EnemyASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestEnemyMeleeAbility::StaticClass()));
+		TestTrue(TEXT("attacking"), EnemyASC->TryActivateAbility(Attack));
+		TestTrue(TEXT("block result"), Rig.Hero->ReceiveBlockedAttack(Enemy, StaminaDamage) == Expected);
+		const bool bAttacking = EnemyASC->FindAbilitySpecFromHandle(Attack)->IsActive();
+		TestEqual(TEXT("held back exactly when the attack was cut"), EnemyASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Staggered), !bAttacking);
+		return bAttacking;
+	};
+
+	const FBlockRig Rig;
+	const FVector Ahead(200.f, 0.f, 0.f);
+	Rig.StartBlock(0.5f);
+	TestFalse(TEXT("a blocked attack is cut"), Block(Rig, SpawnEnemy<AWarriorTestRecoilingEnemyCharacter>(Rig.World, Ahead), 30.f, EWarriorBlockResult::Blocked));
+	TestTrue(TEXT("an enemy without a recoil swings through"), Block(Rig, Rig.Enemy, 30.f, EWarriorBlockResult::Blocked));
+	TestTrue(TEXT("breaking the guard does not stop the attack"), Block(Rig, SpawnEnemy<AWarriorTestRecoilingEnemyCharacter>(Rig.World, Ahead), 90.f, EWarriorBlockResult::GuardBroken));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponGuardCostTest, "DungeonCrawler.Block.WeaponGuardCostsMore",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponGuardCostTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	Rig.DrawWeapon();
+	Rig.StartBlock(0.5f);
+	TestTrue(TEXT("blocked"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Blocked);
+	TestEqual(TEXT("no shield: the weapon's scale applies"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 55.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorShieldGuardCostTest, "DungeonCrawler.Block.ShieldGuardCostUnchanged",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorShieldGuardCostTest::RunTest(const FString& Parameters)
+{
+	const auto StaminaAfterBlock = [this](bool bDrawWeapon)
+	{
+		const FBlockRig Rig;
+		TestTrue(TEXT("shield equipped"), Rig.EquipTestShield());
+		if (bDrawWeapon)
+		{
+			Rig.DrawWeapon();
+		}
+		Rig.StartBlock(0.5f);
+		Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f);
+		return Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute());
+	};
+	TestEqual(TEXT("with a shield the drawn weapon does not change the cost"), StaminaAfterBlock(true), StaminaAfterBlock(false));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponGuardParryTest, "DungeonCrawler.Block.WeaponGuardParries",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponGuardParryTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	Rig.DrawWeapon();
+	Rig.StartBlock(0.1f);
+	TestTrue(TEXT("parried"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Parried);
+	TestEqual(TEXT("parry costs no stamina"), Rig.Get(UWarriorAttributeSet::GetCurrentStaminaAttribute()), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorGuardMontageTest, "DungeonCrawler.Block.GuardMontageComesFromWeapon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorGuardMontageTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	UAnimMontage* ShieldGuard = NewObject<UAnimMontage>();
+	UAnimMontage* WeaponGuard = NewObject<UAnimMontage>();
+	TestTrue(TEXT("no weapon drawn: fallback"), Rig.Combat()->GetGuardMontageOr(ShieldGuard) == ShieldGuard);
+	Rig.DrawWeapon();
+	TestTrue(TEXT("weapon without a guard montage: fallback"), Rig.Combat()->GetGuardMontageOr(ShieldGuard) == ShieldGuard);
+	Rig.CarriedWeapon()->HeroWeaponData.GuardMontage = WeaponGuard;
+	TestTrue(TEXT("weapon's guard montage wins"), Rig.Combat()->GetGuardMontageOr(ShieldGuard) == WeaponGuard);
 	return true;
 }
 

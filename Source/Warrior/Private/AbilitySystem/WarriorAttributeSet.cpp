@@ -9,14 +9,11 @@
 #include "Components/UI/PawnUIComponent.h"
 #include "Components/UI/HeroUIComponent.h"
 #include "Characters/WarriorEnemyCharacter.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Combat/HeroCombatComponent.h"
+#include "Items/Weapons/WarriorHeroWeapon.h"
 
 #include "WarriorDebugHelper.h"
-
-namespace
-{
-	constexpr float LightHitGroggy = 20.f;
-	constexpr float HeavyHitGroggy = 40.f;
-}
 
 UWarriorAttributeSet::UWarriorAttributeSet()
 {
@@ -152,8 +149,17 @@ void UWarriorAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCal
 		{
 			// 방패 돌진도 강공격 유형으로 피해를 준다. 유형이 없는 피해(처형)는 그로기를 쌓지 않는다.
 			const TMap<FGameplayTag, float>& Magnitudes = Data.EffectSpec.SetByCallerTagMagnitudes;
-			Enemy->AddGroggy(Magnitudes.Contains(WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy) ? HeavyHitGroggy
-				: Magnitudes.Contains(WarriorGameplayTags::Player_SetByCaller_AttackType_Light) ? LightHitGroggy
+			// 무기를 들지 않은 공격자는 무기 데이터의 기본값으로 쌓는다
+			FWarriorHeroWeaponData WeaponData;
+			if (const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(Data.EffectSpec.GetEffectContext().GetInstigator()))
+			{
+				if (const AWarriorHeroWeapon* Weapon = Hero->GetHeroCombatComponent()->GetHeroCurrentEquippedWeapon())
+				{
+					WeaponData = Weapon->HeroWeaponData;
+				}
+			}
+			Enemy->AddGroggy(Magnitudes.Contains(WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy) ? WeaponData.HeavyHitGroggy
+				: Magnitudes.Contains(WarriorGameplayTags::Player_SetByCaller_AttackType_Light) ? WeaponData.LightHitGroggy
 				: 0.f);
 		}
 	}

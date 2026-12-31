@@ -2,12 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Items/WarriorEquipLoad.h"
 #include "HeroStaminaComponent.generated.h"
 
 class UAbilitySystemComponent;
 struct FOnAttributeChangeData;
 
-/** 스태미나 회복과 달리기. 달리기·막기 상태가 바뀌면 주인공의 걷기 속도를 다시 계산하게 한다. */
+/** 스태미나 회복과 달리기. 달리기·막기 상태나 무게 단계가 바뀌면 주인공의 걷기 속도를 다시 계산하게 한다. */
 UCLASS()
 class WARRIOR_API UHeroStaminaComponent : public UActorComponent
 {
@@ -36,5 +37,6 @@ private:
 
 	bool bWasSprinting = false;
 	bool bWasSlowed = false;
+	EWarriorEquipLoad LastLoad = EWarriorEquipLoad::Light;
 	float SecondsSinceSpent = 0.f;
 };
