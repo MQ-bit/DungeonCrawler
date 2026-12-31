@@ -3,6 +3,7 @@
 
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
@@ -47,6 +48,16 @@ UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback) con
 	return Weapon && Weapon->HeroWeaponData.RollMontage ? Weapon->HeroWeaponData.RollMontage.Get() : Fallback;
 }
 
+UAnimMontage* UHeroCombatComponent::GetMoveAttackMontageOr(UAnimMontage* Fallback) const
+{
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	const UWarriorAbilitySystemComponent* ASC = Cast<UWarriorAbilitySystemComponent>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwningPawn()));
+	const EWarriorMoveAttack Move = Weapon && ASC ? ASC->GetMoveAttack() : EWarriorMoveAttack::None;
+	UAnimMontage* Montage = Move == EWarriorMoveAttack::Sprint ? Weapon->HeroWeaponData.SprintAttackMontage.Get()
+		: Move == EWarriorMoveAttack::Roll ? Weapon->HeroWeaponData.RollAttackMontage.Get() : nullptr;
+	return Montage ? Montage : Fallback;
+}
+
 bool UHeroCombatComponent::UsesBothHandsExecution() const
 {
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
@@ -86,9 +97,14 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 		FGameplayEventData()
 	);
 
-	const bool bHeavy = ASC && ASC->GetActivatableAbilities().ContainsByPredicate([](const FGameplayAbilitySpec& Spec)
+	FGameplayTagContainer HeavyTags(WarriorGameplayTags::Player_Ability_Attack_Heavy);
+	if (const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon(); Weapon && !Weapon->HeroWeaponData.bSkillIsFlurry)
 	{
-		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack_Heavy);
+		HeavyTags.AddTag(WarriorGameplayTags::Player_Ability_Attack_Skill);
+	}
+	const bool bHeavy = ASC && ASC->GetActivatableAbilities().ContainsByPredicate([&HeavyTags](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(HeavyTags);
 	});
 	StartHitStop(bHeavy ? HeavyHitStopSeconds : LightHitStopSeconds);
 }

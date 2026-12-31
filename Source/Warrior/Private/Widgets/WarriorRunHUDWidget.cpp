@@ -13,6 +13,7 @@
 #include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/UI/HeroUIComponent.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/VerticalBox.h"
 #include "Dungeon/WarriorExtractionZone.h"
@@ -105,6 +106,8 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		ManaBar->SetPercent(Ratio(UWarriorAttributeSet::GetCurrentManaAttribute(), UWarriorAttributeSet::GetMaxManaAttribute()));
 
 		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute());
+		// Q에는 방패 돌진과 무기 기술이 함께 있다. 지금 장비로 쓸 수 있는 쪽을 보여 준다
+		const UHeroGameplayAbility_Skill* Skills[2] = {};
 		for (const FGameplayAbilitySpec& Spec : ASC->GetActivatableAbilities())
 		{
 			const UHeroGameplayAbility_Skill* Skill = Cast<UHeroGameplayAbility_Skill>(Spec.Ability);
@@ -113,9 +116,26 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			{
 				continue;
 			}
-			UTextBlock* SkillText = SkillCostTexts[bFirst ? 0 : 1];
-			SkillText->SetText(FText::Format(INVTEXT("{0} {1}"), bFirst ? INVTEXT("Q") : INVTEXT("R"), FMath::RoundToInt(Skill->GetManaCost())));
-			SkillText->SetColorAndOpacity(Mana >= Skill->GetManaCost() && Skill->HasRequiredEquipment(*Hero) ? FLinearColor(0.80f, 0.72f, 0.56f) : WarriorUI::WarningColor);
+			const UHeroGameplayAbility_Skill*& Shown = Skills[bFirst ? 0 : 1];
+			if (!Shown || Skill->HasRequiredEquipment(*Hero))
+			{
+				Shown = Skill;
+			}
+		}
+		for (int32 Index = 0; Index < 2; ++Index)
+		{
+			const UHeroGameplayAbility_Skill* Skill = Skills[Index];
+			if (!Skill)
+			{
+				continue;
+			}
+			SkillCostTexts[Index]->SetText(FText::Format(INVTEXT("{0} {1}"), Index == 0 ? INVTEXT("Q") : INVTEXT("R"), FMath::RoundToInt(Skill->GetManaCost())));
+			SkillCostTexts[Index]->SetColorAndOpacity(Mana >= Skill->GetManaCost() && Skill->HasRequiredEquipment(*Hero) ? FLinearColor(0.80f, 0.72f, 0.56f) : WarriorUI::WarningColor);
+			if (ShownSkills[Index] != Skill)
+			{
+				ShownSkills[Index] = Skill;
+				Hero->GetHeroUIComponent()->OnAbilityIconSlotUpdated.Broadcast(Index == 0 ? WarriorGameplayTags::InputTag_Skill_1 : WarriorGameplayTags::InputTag_Skill_2, Skill->GetSkillIcon());
+			}
 		}
 	}
 

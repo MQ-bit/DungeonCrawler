@@ -2,11 +2,16 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Animation/AnimInstance.h"
 #include "AnimInstances/Hero/WarriorHeroLinkedAnimLayer.h"
+#include "AnimNotifies/WarriorAnimNotifies.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Items/WarriorItemDefinition.h"
+#include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
 #include "WarriorGameplayTags.h"
@@ -463,6 +468,76 @@ bool FWarriorWeaponShieldChangesGripTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("shield taken off while drawn"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Shield));
 	TestTrue(TEXT("unshielded grip again"), Weapon->HeroWeaponData.WeaponAnimLayerToLink == UnshieldedLayer);
 	TestTrue(TEXT("drawing again"), Rig.IsActive(Draw));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponSprintAttackTest, "DungeonCrawler.Weapon.SprintAttackUsesWeaponMontage",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponSprintAttackTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(SwordClassPath);
+	UWarriorAbilitySystemComponent* ASC = CastChecked<UWarriorAbilitySystemComponent>(Rig.ASC);
+	FGameplayAbilitySpec Spec(UWarriorTestLightAttackAbility::StaticClass());
+	Spec.GetDynamicSpecSourceTags().AddTag(WarriorGameplayTags::InputTag_LightAttack_Axe);
+	const FGameplayAbilitySpecHandle Attack = ASC->GiveAbility(Spec);
+	UAnimMontage* Plain = NewObject<UAnimMontage>();
+
+	ASC->OnAbilityInputPressed(WarriorGameplayTags::InputTag_LightAttack_Axe);
+	TestTrue(TEXT("standing: the plain attack"), Rig.Combat()->GetMoveAttackMontageOr(Plain) == Plain);
+	ASC->CancelAbilityHandle(Attack);
+
+	Rig.Hero->GetCharacterMovement()->Velocity = FVector(600.f, 0.f, 0.f);
+	Rig.Hero->FindComponentByClass<UHeroStaminaComponent>()->SetSprintHeld(true);
+	ASC->OnAbilityInputPressed(WarriorGameplayTags::InputTag_LightAttack_Axe);
+	TestTrue(TEXT("sprinting: the weapon's sprint attack"), Rig.Weapon->HeroWeaponData.SprintAttackMontage
+		&& Rig.Combat()->GetMoveAttackMontageOr(Plain) == Rig.Weapon->HeroWeaponData.SprintAttackMontage);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponMoveAttackAssetsTest, "DungeonCrawler.Weapon.EveryWeaponHasMoveAttacks",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponMoveAttackAssetsTest::RunTest(const FString& Parameters)
+{
+	const auto CheckMontage = [this](const FString& Name, const UAnimMontage* Montage)
+	{
+		if (!TestNotNull(*Name, Montage))
+		{
+			return;
+		}
+		float HitEnd = 0.f;
+		float Link = 0.f;
+		for (const FAnimNotifyEvent& Event : Montage->Notifies)
+		{
+			if (Event.NotifyStateClass && Event.NotifyStateClass->GetClass()->GetName().Contains(TEXT("ToggleWeaponCollision")))
+			{
+				HitEnd = FMath::Max(HitEnd, Event.GetEndTriggerTime());
+			}
+			else if (Event.Notify && Event.Notify->IsA<UAnimNotify_ComboLink>())
+			{
+				Link = Event.GetTriggerTime();
+			}
+		}
+		const float BlendOutStart = Montage->GetPlayLength() - Montage->BlendOut.GetBlendTime() * Montage->RateScale;
+		TestTrue(Name + TEXT(": hits, then links before the blend out"), HitEnd > 0.f && Link >= HitEnd && Link < BlendOutStart);
+	};
+	struct FCase { const TCHAR* Blueprint; bool bGreat; };
+	for (const FCase& Case : { FCase{ TEXT("BP_HeroAxe_Starter"), false }, { TEXT("BP_HeroAxe_Heavy"), false }, { TEXT("BP_HeroAxe_Swift"), false },
+		{ TEXT("BP_HeroSword"), false }, { TEXT("BP_HeroSpear_Short"), false }, { TEXT("BP_HeroGreatsword"), true }, { TEXT("BP_HeroGreatAxe"), true }, { TEXT("BP_HeroSpear_Long"), true } })
+	{
+		const FString Name = Case.Blueprint;
+		const AWarriorHeroWeapon* Weapon = GetDefault<AWarriorHeroWeapon>(LoadClass<AWarriorHeroWeapon>(nullptr, *FString::Printf(TEXT("/Game/PlayerCharacter/HeroWeapon/%s.%s_C"), *Name, *Name)));
+		CheckMontage(Name + TEXT(" sprint"), Weapon->HeroWeaponData.SprintAttackMontage);
+		CheckMontage(Name + TEXT(" roll"), Weapon->HeroWeaponData.RollAttackMontage);
+		if (Case.bGreat)
+		{
+			CheckMontage(Name + TEXT(" skill"), Weapon->HeroWeaponData.SkillMontage);
+			continue;
+		}
+		TestNull(*(Name + TEXT(" with a shield keeps Q for the shield charge")), Weapon->HeroWeaponData.SkillMontage.Get());
+		CheckMontage(Name + TEXT(" unshielded sprint"), Weapon->UnshieldedWeaponData.SprintAttackMontage);
+		CheckMontage(Name + TEXT(" unshielded roll"), Weapon->UnshieldedWeaponData.RollAttackMontage);
+		CheckMontage(Name + TEXT(" unshielded skill"), Weapon->UnshieldedWeaponData.SkillMontage);
+	}
 	return true;
 }
 

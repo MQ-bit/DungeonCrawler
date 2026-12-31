@@ -117,4 +117,24 @@ struct FWarriorHeroWeaponData
 	/** 공격의 전진이 앞에 있는 적과 이 거리를 남기고 멈춘다. 0이면 몽타주대로 나아간다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float AttackStopDistance = 0.f;
+
+	/** 전력 질주 중에 누른 약공격. 비어 있으면 평소의 약공격이 나간다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> SprintAttackMontage;
+
+	/** 구르는 동안 누른 약공격. 구르기 몽타주의 이음 지점에서 나간다. 비어 있으면 평소의 약공격이 나간다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> RollAttackMontage;
+
+	/** Q 무기 기술. 방패를 든 데이터에는 비워 둔다. 그때 Q는 방패 돌진이다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> SkillMontage;
+
+	/** 무기 기술 한 대에 무기 피해를 곱하는 값 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float SkillDamageScale = 1.7f;
+
+	/** 여러 번 때리는 기술. 한 대의 그로기와 히트스톱이 강공격이 아니라 약공격만큼이다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	bool bSkillIsFlurry = false;
 };

@@ -2,9 +2,23 @@
 
 
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
+#include "AbilitySystem/Abilities/HeroGameplayAbility_Skill.h"
 #include "AbilitySystem/Abilities/WarriorHeroGameplayAbility.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Combat/HeroCombatComponent.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "WarriorGameplayTags.h"
+
+namespace
+{
+	const FGameplayTagContainer& GetAttackOrRollTags()
+	{
+		static const FGameplayTagContainer Tags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
+			WarriorGameplayTags::Player_Ability_Attack, WarriorGameplayTags::Player_Ability_Roll });
+		return Tags;
+	}
+}
 
 void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& InInputTag)
 {
@@ -23,17 +37,29 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 			}
 			else
 			{
-				const FGameplayAbilitySpec* ActiveAttack = AbilitySpec.Ability->GetAssetTags().HasAny(GetAttackAbilityTags()) ? FindActiveAttack() : nullptr;
-				if (ActiveAttack && !bComboLinkOpen)
+				const bool bAttack = AbilitySpec.Ability->GetAssetTags().HasAny(GetAttackAbilityTags());
+				if (bAttack && !IsAttackReady(AbilitySpec))
+				{
+					continue;
+				}
+				const FGameplayAbilitySpec* Interrupted = bAttack ? FindActiveAbility(GetAttackOrRollTags()) : nullptr;
+				if (Interrupted && !bComboLinkOpen)
 				{
 					BufferedAttackInput = InInputTag;
 					// 강공격 입력은 누르고 있는 동안 한 번만 오므로, 뗄 때까지는 잊지 않는다
 					BufferedAttackTime = TNumericLimits<double>::Max();
 					return;
 				}
-				if (ActiveAttack)
+				if (bAttack)
 				{
-					CancelAbilityHandle(ActiveAttack->Handle);
+					const bool bRolling = Interrupted && Interrupted->Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Roll);
+					const UHeroStaminaComponent* Stamina = GetAvatarActor()->FindComponentByClass<UHeroStaminaComponent>();
+					MoveAttack = bRolling ? EWarriorMoveAttack::Roll
+						: Stamina && Stamina->IsSprinting() ? EWarriorMoveAttack::Sprint : EWarriorMoveAttack::None;
+				}
+				if (Interrupted)
+				{
+					CancelAbilityHandle(Interrupted->Handle);
 				}
 				TryActivateAbility(AbilitySpec.Handle);
 			}
@@ -49,12 +75,30 @@ void UWarriorAbilitySystemComponent::OpenComboLink()
 	}
 }
 
-const FGameplayAbilitySpec* UWarriorAbilitySystemComponent::FindActiveAttack() const
+void UWarriorAbilitySystemComponent::NotifyAbilityActivated(const FGameplayAbilitySpecHandle Handle, UGameplayAbility* Ability)
 {
-	return GetActivatableAbilities().FindByPredicate([](const FGameplayAbilitySpec& Spec)
+	Super::NotifyAbilityActivated(Handle, Ability);
+	if (Ability->GetAssetTags().HasAny(GetAttackOrRollTags()))
 	{
-		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(GetAttackAbilityTags());
+		bComboLinkOpen = false;
+		BufferedAttackInput = FGameplayTag();
+	}
+}
+
+const FGameplayAbilitySpec* UWarriorAbilitySystemComponent::FindActiveAbility(const FGameplayTagContainer& AssetTags) const
+{
+	return GetActivatableAbilities().FindByPredicate([&AssetTags](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(AssetTags);
 	});
+}
+
+bool UWarriorAbilitySystemComponent::IsAttackReady(const FGameplayAbilitySpec& Spec) const
+{
+	const UHeroGameplayAbility_Skill* Skill = Cast<UHeroGameplayAbility_Skill>(Spec.Ability);
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetAvatarActor());
+	return !Skill || (Hero && Hero->GetHeroCombatComponent()->GetHeroCurrentEquippedWeapon() && Skill->HasRequiredEquipment(*Hero) && Skill->CheckCost(Spec.Handle, AbilityActorInfo.Get())
+		&& Skill->CheckCooldown(Spec.Handle, AbilityActorInfo.Get()));
 }
 
 void UWarriorAbilitySystemComponent::OnAbilityInputReleased(const FGameplayTag& InInputTag)
@@ -158,11 +202,6 @@ bool UWarriorAbilitySystemComponent::TryActivateAbilityByTag(FGameplayTag Abilit
 }
 float UWarriorAbilitySystemComponent::PlayMontage(UGameplayAbility* AnimatingAbility, FGameplayAbilityActivationInfo ActivationInfo, UAnimMontage* Montage, float InPlayRate, FName StartSectionName, float StartTimeSeconds)
 {
-	if (AnimatingAbility && AnimatingAbility->GetAssetTags().HasAny(GetAttackAbilityTags()))
-	{
-		bComboLinkOpen = false;
-		BufferedAttackInput = FGameplayTag();
-	}
 	const float PlayRate = AnimatingAbility ? GetAttackMontagePlayRate(AnimatingAbility->GetAssetTags(), InPlayRate) : InPlayRate;
 	return Super::PlayMontage(AnimatingAbility, ActivationInfo, Montage, PlayRate, StartSectionName, StartTimeSeconds);
 }

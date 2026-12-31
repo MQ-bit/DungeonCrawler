@@ -34,6 +34,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetRollMontageOr(UAnimMontage* Fallback) const;
 
+	/** 전력 질주 중이거나 구르는 동안 누른 약공격이면 든 무기의 그 동작, 아니면 Fallback */
+	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
+	UAnimMontage* GetMoveAttackMontageOr(UAnimMontage* Fallback) const;
+
 	/** 양손 처형의 짝 모션을 쓸지. 양손 무기이거나, 든 무기에 처형 몽타주가 따로 있으면 true */
 	bool UsesBothHandsExecution() const;
 

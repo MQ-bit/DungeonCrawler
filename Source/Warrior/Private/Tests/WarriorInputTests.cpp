@@ -74,25 +74,46 @@ bool FWarriorInputComboLinkTest::RunTest(const FString& Parameters)
 	Rig.ASC->OpenComboLink();
 	TestEqual(TEXT("buffered press continues at the link"), Attack->ActivationCount, 2);
 
-	// 몽타주가 없는 테스트 능력이라 새 공격이 시작될 때의 초기화를 직접 부른다
-	Rig.ASC->PlayMontage(const_cast<UWarriorTestLightAttackAbility*>(Attack), FGameplayAbilityActivationInfo(), nullptr, 1.f);
 	Rig.ASC->OpenComboLink();
 	TestEqual(TEXT("no press, no next attack"), Attack->ActivationCount, 2);
 	Rig.ASC->OnAbilityInputPressed(LightInput);
 	TestEqual(TEXT("press after the link continues at once"), Attack->ActivationCount, 3);
 
-	Rig.ASC->PlayMontage(const_cast<UWarriorTestLightAttackAbility*>(Attack), FGameplayAbilityActivationInfo(), nullptr, 1.f);
 	Rig.ASC->OnAbilityInputPressed(LightInput);
 	Rig.ASC->OnAbilityInputReleased(LightInput);
 	Rig.World->TimeSeconds += UWarriorAbilitySystemComponent::ComboInputBufferSeconds + 0.1;
 	Rig.ASC->OpenComboLink();
 	TestEqual(TEXT("a press released too early is forgotten"), Attack->ActivationCount, 3);
 
-	Rig.ASC->PlayMontage(const_cast<UWarriorTestLightAttackAbility*>(Attack), FGameplayAbilityActivationInfo(), nullptr, 1.f);
 	Rig.ASC->OnAbilityInputPressed(LightInput);
 	Rig.World->TimeSeconds += UWarriorAbilitySystemComponent::ComboInputBufferSeconds + 0.1;
 	Rig.ASC->OpenComboLink();
 	TestEqual(TEXT("a button still held is not forgotten"), Attack->ActivationCount, 4);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInputRollAttackTest, "DungeonCrawler.Input.AttackDuringRollWaitsForLink",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInputRollAttackTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FAbilityTestRig Rig;
+	const FGameplayTag LightInput = WarriorGameplayTags::InputTag_LightAttack_Axe;
+	FGameplayAbilitySpec Spec(UWarriorTestLightAttackAbility::StaticClass());
+	Spec.GetDynamicSpecSourceTags().AddTag(LightInput);
+	const FGameplayAbilitySpecHandle Attack = Rig.ASC->GiveAbility(Spec);
+	const FGameplayAbilitySpecHandle Roll = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestRollAbility::StaticClass()));
+	const auto IsActive = [&Rig](FGameplayAbilitySpecHandle Handle) { return Rig.ASC->FindAbilitySpecFromHandle(Handle)->IsActive(); };
+
+	TestTrue(TEXT("rolling"), Rig.ASC->TryActivateAbility(Roll));
+	Rig.ASC->OnAbilityInputPressed(LightInput);
+	TestTrue(TEXT("the roll is not cut before the link"), IsActive(Roll) && !IsActive(Attack));
+	Rig.ASC->OpenComboLink();
+	TestTrue(TEXT("the attack takes over at the link"), !IsActive(Roll) && IsActive(Attack));
+	TestTrue(TEXT("it is a roll attack"), Rig.ASC->GetMoveAttack() == EWarriorMoveAttack::Roll);
+
+	Rig.ASC->OpenComboLink();
+	Rig.ASC->OnAbilityInputPressed(LightInput);
+	TestTrue(TEXT("the next one is a plain attack"), IsActive(Attack) && Rig.ASC->GetMoveAttack() == EWarriorMoveAttack::None);
 	return true;
 }
 
