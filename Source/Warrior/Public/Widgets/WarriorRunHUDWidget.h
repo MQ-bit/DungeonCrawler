@@ -9,7 +9,7 @@ class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
 
-/** 판 HUD: 가방 개수, 출구에서 버티는 진행 막대, 스태미나·마나 막대, 기술 마나 비용, 허리띠 포션 */
+/** 판 HUD: 가방 개수, 출구에서 버티거나 상자를 여는 진행 막대, 상자 열기 안내, 스태미나·마나 막대, 기술 마나 비용, 허리띠 포션 */
 UCLASS()
 class WARRIOR_API UWarriorRunHUDWidget : public UUserWidget
 {
@@ -21,10 +21,16 @@ protected:
 
 private:
 	UPROPERTY()
-	TObjectPtr<UVerticalBox> ExtractionGroup;
+	TObjectPtr<UVerticalBox> ProgressGroup;
 
 	UPROPERTY()
-	TObjectPtr<UProgressBar> ExtractionBar;
+	TObjectPtr<UTextBlock> ProgressLabel;
+
+	UPROPERTY()
+	TObjectPtr<UProgressBar> ProgressBar;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> ChestPrompt;
 
 	UPROPERTY()
 	TObjectPtr<UProgressBar> StaminaBar;

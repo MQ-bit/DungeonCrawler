@@ -19,6 +19,7 @@ UHeroGameplayAbility_DrinkPotion::UHeroGameplayAbility_DrinkPotion()
 	ActivationBlockedTags.AddTag(WarriorGameplayTags::Player_Status_Blocking);
 	ActivationBlockedTags.AddTag(WarriorGameplayTags::Player_Status_Charging);
 	ActivationBlockedTags.AddTag(WarriorGameplayTags::Player_Status_Drinking);
+	ActivationBlockedTags.AddTag(WarriorGameplayTags::Player_Status_OpeningChest);
 	// 마시는 동안은 걷기만 된다
 	BlockAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack);
 	BlockAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Block);

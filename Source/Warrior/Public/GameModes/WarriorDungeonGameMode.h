@@ -10,6 +10,7 @@
 
 class AWarriorEnemyCharacter;
 class AWarriorHeroCharacter;
+class AWarriorTreasureChest;
 
 UENUM(BlueprintType)
 enum class EWarriorRunState : uint8
@@ -84,6 +85,8 @@ private:
 	void HandleHeroDestroyed(AActor* DestroyedActor);
 
 	void HandleEnemyKilled(AActor* Enemy, EWarriorDungeonZone Zone, const FVector& Location);
+	void HandleChestOpened(const AWarriorTreasureChest& Chest);
+	void RollDropAt(float Chance, EWarriorDungeonZone Zone, const FVector& Location);
 
 	EWarriorRunState RunState = EWarriorRunState::Preparing;
 	TArray<FWarriorItemInstance> RunResultItems;

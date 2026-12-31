@@ -15,10 +15,22 @@
 #include "EngineUtils.h"
 #include "GameplayEffect.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
+#include "TimerManager.h"
 #include "WarriorGameplayTags.h"
 
 namespace WarriorTests
 {
+	/** 타이머 관리자는 한 프레임에 한 번만 돌므로 프레임 번호를 넘기며 돌린다. 효과 만료는 월드 시간으로 판정하므로 함께 넘긴다. */
+	inline void AdvanceTimers(UWorld* World, float Seconds, float Step = 0.25f)
+	{
+		for (float Elapsed = 0.f; Elapsed < Seconds - KINDA_SMALL_NUMBER; Elapsed += Step)
+		{
+			++GFrameCounter;
+			World->TimeSeconds += Step;
+			World->GetTimerManager().Tick(Step);
+		}
+	}
+
 	/** 빈 폰에 ASC와 속성 세트를 붙인 임시 월드 */
 	struct FAbilityTestRig
 	{

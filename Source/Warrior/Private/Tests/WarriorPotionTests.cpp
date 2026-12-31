@@ -26,17 +26,6 @@ namespace
 		Stash->LoadFromSlot(PotionTestSlot);
 		return Stash;
 	}
-
-	/** 타이머 관리자는 한 프레임에 한 번만 돌므로 프레임 번호를 넘기며 돌린다. 효과 만료는 월드 시간으로 판정하므로 함께 넘긴다. */
-	void AdvanceTimers(UWorld* World, float Seconds, float Step = 0.25f)
-	{
-		for (float Elapsed = 0.f; Elapsed < Seconds - KINDA_SMALL_NUMBER; Elapsed += Step)
-		{
-			++GFrameCounter;
-			World->TimeSeconds += Step;
-			World->GetTimerManager().Tick(Step);
-		}
-	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorPotionBeltTest, "DungeonCrawler.Potion.BeltHoldsThreePerType",
@@ -100,9 +89,9 @@ bool FWarriorHealthPotionEffectTest::RunTest(const FString& Parameters)
 	const auto Health = [ASC] { return ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentHealthAttribute()); };
 
 	TestEqual(TEXT("nothing on the first frame"), Health(), 50.f);
-	AdvanceTimers(Rig.World, 2.5f);
+	WarriorTests::AdvanceTimers(Rig.World, 2.5f);
 	TestEqual(TEXT("8% per second"), Health(), 82.f);
-	AdvanceTimers(Rig.World, 4.5f);
+	WarriorTests::AdvanceTimers(Rig.World, 4.5f);
 	TestEqual(TEXT("40% in total"), Health(), 130.f);
 	TestEqual(TEXT("effect gone"), ASC->GetActiveEffects(FGameplayEffectQuery()).Num(), 0);
 	return true;
@@ -132,7 +121,7 @@ bool FWarriorDrinkPotionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("potion kept"), Belt->GetPotionCount(EWarriorPotionType::Mana), 1);
 
 	TestTrue(TEXT("drinks again"), ASC->TryActivateAbility(Handle));
-	AdvanceTimers(Rig.World, 1.5f);
+	WarriorTests::AdvanceTimers(Rig.World, 1.5f);
 	TestEqual(TEXT("potion used"), Belt->GetPotionCount(EWarriorPotionType::Mana), 0);
 	TestEqual(TEXT("mana +50"), ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()), 60.f);
 	TestFalse(TEXT("done drinking"), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Drinking));
