@@ -23,6 +23,6 @@ namespace WarriorItemDisplay
 	/** 무기면 기본 데미지를 먼저 쓰고, 기본 스탯과 옵션을 스탯별로 합쳐 한 줄에 하나씩 쓴다. 속도는 %로 쓴다. 무게는 마지막 줄이다. */
 	WARRIOR_API FText DescribeStats(const FWarriorItemInstance& Item);
 
-	/** 든 것의 무게 합과 그때의 구르기: "무게 25.5 / 60 (42%) · 보통 구르기" */
+	/** 든 것의 무게 합과 단계: "무게 25.5 / 60 (42%) · 보통 · 이동 -5%" */
 	WARRIOR_API FText DescribeEquipLoad(float Weight);
 }

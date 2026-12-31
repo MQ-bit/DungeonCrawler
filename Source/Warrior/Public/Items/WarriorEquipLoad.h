@@ -9,7 +9,7 @@ enum class EWarriorEquipLoad : uint8
 	Heavy
 };
 
-/** 입은 것과 가방에 든 것의 무게가 구르기를 정한다. 경계와 맞지 않는 시간은 엘든링의 값(30fps 기준 13, 13, 12프레임)이다. */
+/** 입은 것과 가방에 든 것의 무게가 구르기, 이동 속도, 달리기 스태미나를 정한다. 경계와 맞지 않는 시간은 엘든링의 값(30fps 기준 13, 13, 12프레임)이다. */
 namespace WarriorEquipLoad
 {
 	constexpr float MaxWeight = 60.f;
@@ -37,5 +37,15 @@ namespace WarriorEquipLoad
 	inline float GetRollInvincibleSeconds(EWarriorEquipLoad Tier)
 	{
 		return Tier == EWarriorEquipLoad::Heavy ? 12.f / 30.f : 13.f / 30.f;
+	}
+
+	inline float GetMoveSpeedScale(EWarriorEquipLoad Tier)
+	{
+		return Tier == EWarriorEquipLoad::Heavy ? 0.85f : Tier == EWarriorEquipLoad::Medium ? 0.95f : 1.f;
+	}
+
+	inline float GetSprintDrainPerSecond(EWarriorEquipLoad Tier)
+	{
+		return Tier == EWarriorEquipLoad::Heavy ? 20.f : 15.f;
 	}
 }

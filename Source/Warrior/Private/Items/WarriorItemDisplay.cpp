@@ -110,8 +110,10 @@ namespace WarriorItemDisplay
 	FText DescribeEquipLoad(float Weight)
 	{
 		const EWarriorEquipLoad Tier = WarriorEquipLoad::GetTier(Weight);
-		return FText::FromString(FString::Printf(TEXT("무게 %s / %s (%d%%) · %s 구르기"), *FormatDisplayNumber(Weight), *FormatDisplayNumber(WarriorEquipLoad::MaxWeight),
+		const int32 Slowed = FMath::RoundToInt32((1.f - WarriorEquipLoad::GetMoveSpeedScale(Tier)) * 100.f);
+		return FText::FromString(FString::Printf(TEXT("무게 %s / %s (%d%%) · %s%s"), *FormatDisplayNumber(Weight), *FormatDisplayNumber(WarriorEquipLoad::MaxWeight),
 			WarriorEquipLoad::GetPercent(Weight),
-			Tier == EWarriorEquipLoad::Heavy ? TEXT("무거운") : Tier == EWarriorEquipLoad::Medium ? TEXT("보통") : TEXT("가벼운")));
+			Tier == EWarriorEquipLoad::Heavy ? TEXT("무거움") : Tier == EWarriorEquipLoad::Medium ? TEXT("보통") : TEXT("가벼움"),
+			Slowed > 0 ? *FString::Printf(TEXT(" · 이동 -%d%%"), Slowed) : TEXT("")));
 	}
 }

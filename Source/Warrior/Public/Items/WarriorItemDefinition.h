@@ -68,7 +68,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item", meta = (Categories = "Stat"))
 	TMap<FGameplayTag, float> BaseStats;
 
-	/** 입거나 가방에 넣었을 때의 무게. 합이 구르기를 정한다(WarriorEquipLoad). */
+	/** 입거나 가방에 넣었을 때의 무게. 합이 구르기, 이동 속도, 달리기 스태미나를 정한다(WarriorEquipLoad). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item", meta = (ClampMin = "0"))
 	float Weight = 0.f;
 

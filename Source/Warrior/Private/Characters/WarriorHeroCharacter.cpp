@@ -199,7 +199,8 @@ void AWarriorHeroCharacter::ClearHitFlash()
 
 void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 {
-	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute());
+	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute())
+		* WarriorEquipLoad::GetMoveSpeedScale(HeroCombatComponent->GetEquipLoad());
 	if (HeroStaminaComponent->IsSprinting())
 	{
 		Scale *= WarriorStaminaMath::SprintSpeedScale;
