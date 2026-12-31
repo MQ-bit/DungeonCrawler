@@ -73,6 +73,9 @@ private:
 	TObjectPtr<UHorizontalBox> Doll;
 
 	UPROPERTY()
+	TObjectPtr<UTextBlock> EquipLoadText;
+
+	UPROPERTY()
 	TObjectPtr<UUniformGridPanel> BagGrid;
 
 	UPROPERTY()

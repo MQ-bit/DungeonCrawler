@@ -92,6 +92,8 @@ bool FWarriorUIDescribeStatsTextTest::RunTest(const FString& Parameters)
 
 	const FString WeaponText = WarriorItemDisplay::DescribeStats(MakeUIItem(TEXT("DA_Item_Weapon_Test"))).ToString();
 	TestTrue(TEXT("weapon damage first: ") + WeaponText, WeaponText.StartsWith(TEXT("기본 데미지")));
+
+	TestEqual(TEXT("load line"), WarriorItemDisplay::DescribeEquipLoad(14.5f).ToString(), FString(TEXT("무게 14.5 / 40 (36%) · 보통 구르기")));
 	return true;
 }
 

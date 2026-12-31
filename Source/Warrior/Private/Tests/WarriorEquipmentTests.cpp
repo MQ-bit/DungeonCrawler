@@ -7,6 +7,8 @@
 #include "AbilitySystem/GE_HeroEquipment.h"
 #include "AnimNotifies/WarriorAnimNotifies.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Animation/AnimMontage.h"
+#include "Items/WarriorEquipLoad.h"
 #include "Items/WarriorItemDefinition.h"
 #include "Items/WarriorItemRolling.h"
 #include "WarriorGameInstance.h"
@@ -467,6 +469,71 @@ bool FWarriorEquipmentShieldOnBackTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("drawing: the shield goes first"), Shield->GetAttachSocketName(), FName(TEXT("MagicShieldSocket")));
 	Placement->NotifyEnd(Rig.Hero->GetMesh(), nullptr, FAnimNotifyEventReference());
 	TestEqual(TEXT("cut short: back with the weapon"), Shield->GetAttachSocketName(), Back);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipLoadTierTest, "DungeonCrawler.Equipment.LoadTier",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipLoadTierTest::RunTest(const FString& Parameters)
+{
+	using namespace WarriorEquipLoad;
+	TestTrue(TEXT("empty is light"), GetTier(0.f) == EWarriorEquipLoad::Light);
+	TestTrue(TEXT("just under 30%"), GetTier(11.9f) == EWarriorEquipLoad::Light);
+	TestTrue(TEXT("30% is medium"), GetTier(12.f) == EWarriorEquipLoad::Medium);
+	TestTrue(TEXT("just under 70%"), GetTier(27.9f) == EWarriorEquipLoad::Medium);
+	TestTrue(TEXT("70% is heavy"), GetTier(28.f) == EWarriorEquipLoad::Heavy);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipLoadPicksRollTest, "DungeonCrawler.Equipment.LoadPicksRoll",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipLoadPicksRollTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	UAnimMontage* Medium = NewObject<UAnimMontage>();
+	UAnimMontage* Light = NewObject<UAnimMontage>();
+	UAnimMontage* Heavy = NewObject<UAnimMontage>();
+	TestTrue(TEXT("nothing worn rolls light"), Rig.Combat()->GetRollMontageOr(Medium, Light, Heavy) == Light);
+	TestTrue(TEXT("a missing tier falls back to medium"), Rig.Combat()->GetRollMontageOr(Medium, nullptr, Heavy) == Medium);
+
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Greatsword")));
+	TestTrue(TEXT("a great weapon alone is medium"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Medium);
+	TestTrue(TEXT("sheathed weapon uses the shared medium roll"), Rig.Combat()->GetRollMontageOr(Medium, Light, Heavy) == Medium);
+
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Chest_Plate")));
+	Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Helm_Iron")));
+	TestTrue(TEXT("plate and a greatsword are heavy"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Heavy);
+	TestTrue(TEXT("heavy roll"), Rig.Combat()->GetRollMontageOr(Medium, Light, Heavy) == Heavy);
+
+	Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Chest);
+	TestTrue(TEXT("taking the plate off is medium again"), Rig.Combat()->GetEquipLoad() == EWarriorEquipLoad::Medium);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRollInvincibleTest, "DungeonCrawler.Equipment.RollIsInvincibleOnlyAtFirst",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRollInvincibleTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	UAbilitySystemComponent* ASC = Rig.Hero->GetAbilitySystemComponent();
+	const auto IsInvincible = [ASC]() { return ASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Invincible); };
+	const auto Advance = [&Rig](float Seconds)
+	{
+		// 타이머 매니저는 같은 엔진 프레임에 두 번 돌지 않고, 효과 만료는 월드 시간으로 판정한다
+		++GFrameCounter;
+		Rig.World->TimeSeconds += Seconds;
+		Rig.World->GetTimerManager().Tick(Seconds);
+	};
+
+	TestFalse(TEXT("not before the roll"), IsInvincible());
+	ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_Rolling);
+	TestTrue(TEXT("invincible as the roll starts"), IsInvincible());
+	// 새로 건 타이머는 첫 Tick에서 활성화만 된다
+	Advance(0.f);
+	Advance(0.4f);
+	TestTrue(TEXT("still at 12 frames when light"), IsInvincible());
+	Advance(0.1f);
+	TestFalse(TEXT("over at 15 frames, still rolling"), IsInvincible());
 	return true;
 }
 

@@ -171,6 +171,8 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 		.AddUObject(this, &ThisClass::OnMovementSpeedChanged);
 	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Player_Status_Blocking)
 		.AddUObject(this, &ThisClass::OnBlockingTagChanged);
+	WarriorAbilitySystemComponent->RegisterGameplayTagEvent(WarriorGameplayTags::Player_Status_Rolling)
+		.AddUObject(this, &ThisClass::OnRollingTagChanged);
 	ResetWalkSpeedBase();
 }
 
@@ -287,6 +289,15 @@ void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 N
 	if (NewCount > 0)
 	{
 		BlockStartTime = GetWorld()->GetTimeSeconds();
+	}
+}
+
+void AWarriorHeroCharacter::OnRollingTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (NewCount > 0)
+	{
+		UWarriorFunctionLibrary::ApplyTimedStatus(*WarriorAbilitySystemComponent, WarriorGameplayTags::Shared_Status_Invincible,
+			WarriorEquipLoad::GetRollInvincibleSeconds(HeroCombatComponent->GetEquipLoad()));
 	}
 }
 

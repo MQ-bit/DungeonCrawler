@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/Combat/PawnCombatComponent.h"
 #include "Containers/Ticker.h"
+#include "Items/WarriorEquipLoad.h"
 #include "HeroCombatComponent.generated.h"
 
 class AWarriorHeroWeapon;
@@ -30,13 +31,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetGuardMontageOr(UAnimMontage* Fallback) const;
 
-	/** 든 무기에 구르는 동작이 지정돼 있으면 그것, 아니면 Fallback */
+	/** 장비 무게에 맞는 구르기. 든 무기에 지정돼 있으면 그것, 무기를 들지 않았으면 Fallback 셋 중 하나 */
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
-	UAnimMontage* GetRollMontageOr(UAnimMontage* Fallback) const;
+	UAnimMontage* GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const;
+
+	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
+	float GetRollDistance() const;
 
 	/** 전력 질주 중이거나 구르는 동안 누른 약공격이면 든 무기의 그 동작, 아니면 Fallback */
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetMoveAttackMontageOr(UAnimMontage* Fallback) const;
+
+	EWarriorEquipLoad GetEquipLoad() const;
 
 	/** 양손 처형의 짝 모션을 쓸지. 양손 무기이거나, 든 무기에 처형 몽타주가 따로 있으면 true */
 	bool UsesBothHandsExecution() const;

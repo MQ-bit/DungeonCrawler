@@ -42,10 +42,27 @@ UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) co
 	return Weapon && Weapon->HeroWeaponData.GuardMontage ? Weapon->HeroWeaponData.GuardMontage.Get() : Fallback;
 }
 
-UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback) const
+UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const
 {
+	const auto Pick = [Tier = GetEquipLoad()](UAnimMontage* Medium, UAnimMontage* Light, UAnimMontage* Heavy)
+	{
+		UAnimMontage* Montage = Tier == EWarriorEquipLoad::Light ? Light : Tier == EWarriorEquipLoad::Heavy ? Heavy : Medium;
+		return Montage ? Montage : Medium;
+	};
 	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
-	return Weapon && Weapon->HeroWeaponData.RollMontage ? Weapon->HeroWeaponData.RollMontage.Get() : Fallback;
+	UAnimMontage* WeaponRoll = Weapon ? Pick(Weapon->HeroWeaponData.RollMontage, Weapon->HeroWeaponData.LightRollMontage, Weapon->HeroWeaponData.HeavyRollMontage) : nullptr;
+	return WeaponRoll ? WeaponRoll : Pick(Fallback, LightFallback, HeavyFallback);
+}
+
+float UHeroCombatComponent::GetRollDistance() const
+{
+	return WarriorEquipLoad::GetRollDistance(GetEquipLoad());
+}
+
+EWarriorEquipLoad UHeroCombatComponent::GetEquipLoad() const
+{
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	return WarriorEquipLoad::GetTier(Hero ? Hero->GetHeroEquipmentComponent()->GetEquippedWeight() : 0.f);
 }
 
 UAnimMontage* UHeroCombatComponent::GetMoveAttackMontageOr(UAnimMontage* Fallback) const

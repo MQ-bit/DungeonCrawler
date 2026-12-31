@@ -105,6 +105,8 @@ private:
 	FTimerHandle HitFlashTimerHandle;
 	void OnMovementSpeedChanged(const FOnAttributeChangeData& Data);
 	void OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount);
+	/** 구르기의 앞부분은 맞지 않는다. 길이는 장비 무게가 정한다. */
+	void OnRollingTagChanged(const FGameplayTag Tag, int32 NewCount);
 
 	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각 */
 	float BlockStartTime = -1000.f;

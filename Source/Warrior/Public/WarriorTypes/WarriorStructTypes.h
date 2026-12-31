@@ -98,9 +98,16 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float GuardCostScale = 1.5f;
 
-	/** 이 무기를 들고 구르는 동작. 비어 있으면 구르기 능력의 기본 몽타주를 쓴다. */
+	/** 이 무기를 들고 구르는 동작(장비 무게 보통). 비어 있으면 구르기 능력의 기본 몽타주를 쓴다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimMontage> RollMontage;
+
+	/** 장비가 가벼울 때와 무거울 때의 구르기. 비어 있으면 RollMontage를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> LightRollMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> HeavyRollMontage;
 
 	/** 이 무기의 처형 동작. 비어 있으면 처형 능력의 기본 몽타주를 쓴다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)

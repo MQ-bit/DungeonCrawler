@@ -1,0 +1,36 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+enum class EWarriorEquipLoad : uint8
+{
+	Light,
+	Medium,
+	Heavy
+};
+
+/** 입은 장비의 무게가 구르기를 정한다. 경계와 맞지 않는 시간은 엘든링의 값(30fps 기준 13, 13, 12프레임)이다. */
+namespace WarriorEquipLoad
+{
+	constexpr float MaxWeight = 40.f;
+	constexpr float MediumRatio = 0.3f;
+	constexpr float HeavyRatio = 0.7f;
+
+	inline EWarriorEquipLoad GetTier(float Weight)
+	{
+		// 12 / 40처럼 경계에 딱 걸린 값이 float 오차로 아래 단계가 되지 않게 한다
+		const float Ratio = Weight / MaxWeight + UE_KINDA_SMALL_NUMBER;
+		return Ratio >= HeavyRatio ? EWarriorEquipLoad::Heavy : Ratio >= MediumRatio ? EWarriorEquipLoad::Medium : EWarriorEquipLoad::Light;
+	}
+
+	/** 구르기 클립이 원래 나아가는 거리(약 4.2m, 3.3m, 2.5m)보다 많이 늘리면 발이 미끄러진다. */
+	inline float GetRollDistance(EWarriorEquipLoad Tier)
+	{
+		return Tier == EWarriorEquipLoad::Heavy ? 270.f : Tier == EWarriorEquipLoad::Medium ? 350.f : 450.f;
+	}
+
+	inline float GetRollInvincibleSeconds(EWarriorEquipLoad Tier)
+	{
+		return Tier == EWarriorEquipLoad::Heavy ? 12.f / 30.f : 13.f / 30.f;
+	}
+}

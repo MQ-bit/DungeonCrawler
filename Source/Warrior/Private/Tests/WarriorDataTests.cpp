@@ -24,6 +24,7 @@ bool FWarriorDataLootPoolDefinitionsLoadTest::RunTest(const FString& Parameters)
 		}
 		TestTrue(Id.ToString() + TEXT(" has a slot"), Definition->SlotTag.IsValid());
 		TestTrue(Id.ToString() + TEXT(" fits a warrior"), Definition->AllowedClasses.HasTagExact(WarriorGameplayTags::Class_Warrior));
+		TestTrue(Id.ToString() + TEXT(" has a weight"), Definition->Weight > 0.f);
 		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
 		{
 			TestFalse(Id.ToString() + TEXT(" has a weapon class"), Definition->WeaponClass.IsNull());

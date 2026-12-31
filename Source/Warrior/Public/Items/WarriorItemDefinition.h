@@ -68,6 +68,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item", meta = (Categories = "Stat"))
 	TMap<FGameplayTag, float> BaseStats;
 
+	/** 입었을 때의 무게. 입은 것의 합이 구르기를 정한다(WarriorEquipLoad). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item", meta = (ClampMin = "0"))
+	float Weight = 0.f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	float WeaponBaseDamage = 0.f;
 

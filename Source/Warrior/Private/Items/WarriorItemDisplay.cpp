@@ -1,4 +1,5 @@
 #include "Items/WarriorItemDisplay.h"
+#include "Items/WarriorEquipLoad.h"
 #include "Items/WarriorItemDefinition.h"
 #include "WarriorGameplayTags.h"
 
@@ -102,6 +103,15 @@ namespace WarriorItemDisplay
 			Lines.Add(FString::Printf(TEXT("%s %s%s%s"), *GetStatLabel(StatTag).ToString(), Shown < 0.f ? TEXT("-") : TEXT("+"),
 				*FormatDisplayNumber(FMath::Abs(Shown)), bPercent ? TEXT("%") : TEXT("")));
 		}
+		Lines.Add(FString::Printf(TEXT("무게 %s"), *FormatDisplayNumber(Definition->Weight)));
 		return FText::FromString(FString::Join(Lines, TEXT("\n")));
+	}
+
+	FText DescribeEquipLoad(float Weight)
+	{
+		const EWarriorEquipLoad Tier = WarriorEquipLoad::GetTier(Weight);
+		return FText::FromString(FString::Printf(TEXT("무게 %s / %s (%d%%) · %s 구르기"), *FormatDisplayNumber(Weight), *FormatDisplayNumber(WarriorEquipLoad::MaxWeight),
+			FMath::FloorToInt32(Weight / WarriorEquipLoad::MaxWeight * 100.f + UE_KINDA_SMALL_NUMBER),
+			Tier == EWarriorEquipLoad::Heavy ? TEXT("무거운") : Tier == EWarriorEquipLoad::Medium ? TEXT("보통") : TEXT("가벼운")));
 	}
 }
