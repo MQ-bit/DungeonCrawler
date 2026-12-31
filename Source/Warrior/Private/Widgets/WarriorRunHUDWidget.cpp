@@ -18,6 +18,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Components/VerticalBox.h"
 #include "Dungeon/WarriorExtractionZone.h"
+#include "Dungeon/WarriorTreasureChest.h"
 #include "EngineUtils.h"
 #include "Widgets/WarriorUIHelpers.h"
 
@@ -49,14 +50,20 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	UOverlay* Root = Tree.ConstructWidget<UOverlay>();
 	Tree.RootWidget = Root;
 
-	ExtractionGroup = Tree.ConstructWidget<UVerticalBox>();
-	ExtractionGroup->AddChildToVerticalBox(WarriorUI::MakeText(Tree, INVTEXT("탈출 중... 맞으면 끊깁니다")))->SetHorizontalAlignment(HAlign_Center);
-	ExtractionBar = WarriorUI::AddBar(Tree, *ExtractionGroup, WarriorUI::ExtractionColor, FVector2D(420.f, 24.f));
-	ExtractionGroup->SetVisibility(ESlateVisibility::Collapsed);
-	UOverlaySlot* ExtractionSlot = Root->AddChildToOverlay(ExtractionGroup);
-	ExtractionSlot->SetHorizontalAlignment(HAlign_Center);
-	ExtractionSlot->SetVerticalAlignment(VAlign_Bottom);
-	ExtractionSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 220.f));
+	ProgressGroup = Tree.ConstructWidget<UVerticalBox>();
+	ProgressLabel = WarriorUI::MakeText(Tree, FText::GetEmpty());
+	ProgressGroup->AddChildToVerticalBox(ProgressLabel)->SetHorizontalAlignment(HAlign_Center);
+	ProgressBar = WarriorUI::AddBar(Tree, *ProgressGroup, WarriorUI::ExtractionColor, FVector2D(420.f, 24.f));
+	ChestPrompt = MakeHUDText(Tree);
+	ChestPrompt->SetText(INVTEXT("E  상자 열기"));
+	for (UWidget* Widget : TArray<UWidget*>{ ProgressGroup, ChestPrompt })
+	{
+		Widget->SetVisibility(ESlateVisibility::Collapsed);
+		UOverlaySlot* WidgetSlot = Root->AddChildToOverlay(Widget);
+		WidgetSlot->SetHorizontalAlignment(HAlign_Center);
+		WidgetSlot->SetVerticalAlignment(VAlign_Bottom);
+		WidgetSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 220.f));
+	}
 
 	const auto AddBottomLeft = [Root](UWidget* Child, const FMargin& ScreenPadding)
 	{
@@ -145,6 +152,20 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	{
 		Progress = FMath::Max(Progress, It->GetProgress());
 	}
-	ExtractionBar->SetPercent(Progress);
-	ExtractionGroup->SetVisibility(Progress > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	FText Label = INVTEXT("탈출 중... 맞으면 끊깁니다");
+	for (TActorIterator<AWarriorTreasureChest> It(GetWorld()); It; ++It)
+	{
+		if (It->GetOpenProgress() > 0.f)
+		{
+			Progress = It->GetOpenProgress();
+			Label = INVTEXT("상자 여는 중... 맞거나 움직이면 끊깁니다");
+		}
+	}
+	ProgressLabel->SetText(Label);
+	ProgressBar->SetPercent(Progress);
+	ProgressGroup->SetVisibility(Progress > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+
+	const APawn* Pawn = GetOwningPlayerPawn();
+	const bool bShowPrompt = Progress <= 0.f && Pawn && AWarriorTreasureChest::FindNearestOpenable(*Pawn);
+	ChestPrompt->SetVisibility(bShowPrompt ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }

@@ -6,6 +6,7 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
+#include "Dungeon/WarriorTreasureChest.h"
 #include "EngineUtils.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
@@ -117,6 +118,10 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 		It->OnEnemyKilled.AddUObject(this, &ThisClass::HandleEnemyKilled);
 		It->SpawnEnemies();
 	}
+	for (TActorIterator<AWarriorTreasureChest> It(GetWorld()); It; ++It)
+	{
+		It->OnChestOpened.AddUObject(this, &ThisClass::HandleChestOpened);
+	}
 	for (TActorIterator<AWarriorExtractionZone> It(GetWorld()); It; ++It)
 	{
 		It->OnExtractionCompleted.AddUObject(this, &ThisClass::ExtractRun);
@@ -201,16 +206,27 @@ void AWarriorDungeonGameMode::HandleHeroDestroyed(AActor* DestroyedActor)
 
 void AWarriorDungeonGameMode::HandleEnemyKilled(AActor* Enemy, EWarriorDungeonZone Zone, const FVector& Location)
 {
-	if (RunState != EWarriorRunState::InProgress || !Enemy)
+	if (RunState == EWarriorRunState::InProgress && Enemy)
 	{
-		return;
+		RollDropAt(GetDropChance(Enemy->GetClass()), Zone, Location);
 	}
+}
 
+void AWarriorDungeonGameMode::HandleChestOpened(const AWarriorTreasureChest& Chest)
+{
+	for (int32 Index = 0; RunState == EWarriorRunState::InProgress && Index < Chest.ItemCount; ++Index)
+	{
+		RollDropAt(1.f, Chest.Zone, Chest.GetDropLocation(Index));
+	}
+}
+
+void AWarriorDungeonGameMode::RollDropAt(float Chance, EWarriorDungeonZone Zone, const FVector& Location)
+{
 	const FWarriorRarityWeights* Weights = LootSettings.RarityWeightsByZone.Find(Zone);
 	const UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>();
 	const TConstArrayView<FWarriorAffixRangeRow> AffixRanges = GameInstance ? TConstArrayView<FWarriorAffixRangeRow>(GameInstance->GetAffixRanges()) : TConstArrayView<FWarriorAffixRangeRow>();
 
-	const TOptional<FWarriorItemInstance> Drop = WarriorLoot::RollDrop(GetDropChance(Enemy->GetClass()), Weights ? *Weights : FWarriorRarityWeights(),
+	const TOptional<FWarriorItemInstance> Drop = WarriorLoot::RollDrop(Chance, Weights ? *Weights : FWarriorRarityWeights(),
 		LootSettings.ItemPool, AffixRanges, LootStream);
 	if (Drop.IsSet())
 	{

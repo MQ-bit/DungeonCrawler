@@ -45,6 +45,7 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_TargetLock,"Player.Ability.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_PickUp_Potion,"Player.Ability.PickUp.Potion");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_Execute, "Player.Ability.Execute");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Ability_OpenChest, "Player.Ability.OpenChest");
 
 
 
@@ -60,12 +61,14 @@ namespace WarriorGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_AOE,"Player.Event.AOE");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_ConsumePotion,"Player.Event.ConsumePotion");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Event_Execute, "Player.Event.Execute");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Event_OpenChest, "Player.Event.OpenChest");
 
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_JumpToFinisher,"Player.Status.JumpToFinisher");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Rolling,"Player.Status.Rolling");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Blocking,"Player.Status.Blocking");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_TargetLock,"Player.Status.TargetLock");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Drinking,"Player.Status.Drinking");
+	UE_DEFINE_GAMEPLAY_TAG(Player_Status_OpeningChest, "Player.Status.OpeningChest");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_GuardBroken,"Player.Status.GuardBroken");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_NoGuard, "Player.Status.NoGuard");
 	UE_DEFINE_GAMEPLAY_TAG(Player_Status_Charging,"Player.Status.Charging");

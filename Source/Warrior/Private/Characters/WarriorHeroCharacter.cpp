@@ -25,6 +25,8 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/Stamina/HeroStaminaComponent.h"
 #include "Controllers/WarriorHeroController.h"
+#include "Dungeon/WarriorTreasureChest.h"
+#include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemGlobals.h"
@@ -545,8 +547,18 @@ void AWarriorHeroCharacter::Input_PickUpPotionStarted(const FInputActionValue& I
 		Data
 	);
 
+	AWarriorItemPickup* Pickup = HeroInventoryComponent->FindNearestPickup();
+	AWarriorTreasureChest* Chest = AWarriorTreasureChest::FindNearestOpenable(*this);
+	// 가방이 꽉 차 줍지 못하는 아이템이 옆에 있어도 상자를 열 수 있게 가까운 쪽을 고른다
+	if (Chest && (!Pickup || GetHorizontalDistanceTo(Chest) < GetHorizontalDistanceTo(Pickup)))
+	{
+		Data.Target = Chest;
+		WarriorAbilitySystemComponent->HandleGameplayEvent(WarriorGameplayTags::Player_Event_OpenChest, &Data);
+		return;
+	}
+
 	AWarriorHeroController* HeroController = GetController<AWarriorHeroController>();
-	if (AWarriorItemPickup* Pickup = HeroInventoryComponent->FindNearestPickup(); Pickup && HeroController)
+	if (Pickup && HeroController)
 	{
 		HeroController->OpenItemCard(Pickup);
 	}

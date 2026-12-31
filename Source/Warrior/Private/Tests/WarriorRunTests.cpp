@@ -7,6 +7,7 @@
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
+#include "Dungeon/WarriorTreasureChest.h"
 #include "GameModes/WarriorDungeonGameMode.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
@@ -273,6 +274,36 @@ bool FWarriorRunEnemyKillDropsLootTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("common"), Pickups[0]->GetItem().Rarity == EWarriorItemRarity::Common);
 		TestTrue(TEXT("at the kill"), FVector::Dist(Pickups[0]->GetActorLocation(), KilledAt) < 1.f);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunChestGivesLootTest, "DungeonCrawler.Run.ChestGivesLootOfItsZone",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunChestGivesLootTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	FWarriorDungeonLootSettings& Loot = Rig.GameMode->LootSettings;
+	Loot.ItemPool = { FPrimaryAssetId(UWarriorItemDefinition::ItemAssetType, TEXT("DA_Item_Helm_Test")) };
+	FWarriorRarityWeights EpicOnly;
+	EpicOnly.Common = 0.f;
+	EpicOnly.Epic = 1.f;
+	Loot.RarityWeightsByZone = { { EWarriorDungeonZone::Shallow, FWarriorRarityWeights() }, { EWarriorDungeonZone::Deep, EpicOnly } };
+	AWarriorTreasureChest* Chest = Rig.World->SpawnActor<AWarriorTreasureChest>(FVector(1000.f, 0.f, 0.f), FRotator::ZeroRotator);
+	Chest->Zone = EWarriorDungeonZone::Deep;
+	Chest->ItemCount = 2;
+
+	Rig.GameMode->StartRun({});
+	Chest->FinishOpening();
+
+	int32 EpicCount = 0;
+	int32 Count = 0;
+	for (TActorIterator<AWarriorItemPickup> It(Rig.World); It; ++It)
+	{
+		++Count;
+		EpicCount += It->GetItem().Rarity == EWarriorItemRarity::Epic ? 1 : 0;
+	}
+	TestEqual(TEXT("two items"), Count, 2);
+	TestEqual(TEXT("both from the deep zone"), EpicCount, 2);
 	return true;
 }
 
