@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Widgets/WarriorControlHints.h"
 #include "WarriorRunHUDWidget.generated.h"
 
 class UHeroGameplayAbility_Skill;
@@ -9,7 +10,7 @@ class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
 
-/** 판 HUD: 가방 개수, 출구에서 버티거나 상자를 여는 진행 막대, 상자 열기 안내, 스태미나·마나 막대, 기술 마나 비용, 허리띠 포션 */
+/** 판 HUD: 첫 판 조작 안내, 가방 개수, 출구에서 버티거나 상자를 여는 진행 막대, 상자 열기 안내, 스태미나·마나 막대, 기술 마나 비용, 허리띠 포션 */
 UCLASS()
 class WARRIOR_API UWarriorRunHUDWidget : public UUserWidget
 {
@@ -31,6 +32,12 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> ChestPrompt;
+
+	/** 안내를 이미 본 세이브에서는 비어 있다. */
+	TOptional<FWarriorControlHints> ControlHints;
+
+	UPROPERTY()
+	TObjectPtr<UTextBlock> ControlHintText;
 
 	UPROPERTY()
 	TObjectPtr<UProgressBar> StaminaBar;

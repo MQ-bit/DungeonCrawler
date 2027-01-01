@@ -15,6 +15,7 @@
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
 #include "WarriorGameplayTags.h"
+#include "Widgets/WarriorControlHints.h"
 
 namespace
 {
@@ -366,6 +367,39 @@ bool FWarriorWeaponSwapDrawnRedrawsTest::RunTest(const FString& Parameters)
 	Rig.ASC->HandleGameplayEvent(WarriorGameplayTags::Player_Event_Equip_Axe, &Data);
 	TestTrue(TEXT("Sword in hand"), Rig.Combat()->GetHeroCurrentEquippedWeapon() == Sword);
 	TestFalse(TEXT("Sword abilities granted"), Sword->GetGrantedAbilitySpecHandles().IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWeaponControlHintsTest, "DungeonCrawler.Weapon.ControlHintsFollowWhatThePlayerDoes",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWeaponControlHintsTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(AxeClassPath);
+	FWarriorControlHints Hints;
+	const FText Draw = Hints.GetText();
+
+	Rig.Combat()->CurrentEquippedWeaponTag = FGameplayTag();
+	Hints.Update(*Rig.Hero, FWarriorControlHints::StepSeconds * 3.f);
+	TestTrue(TEXT("waits until the weapon is drawn"), Hints.GetText().EqualTo(Draw));
+
+	Rig.Combat()->CurrentEquippedWeaponTag = WarriorGameplayTags::Player_Weapon_Axe;
+	Hints.Update(*Rig.Hero, 0.1f);
+	const FText Attack = Hints.GetText();
+	TestFalse(TEXT("drawing moves on"), Attack.EqualTo(Draw));
+	Hints.Update(*Rig.Hero, 0.1f);
+	TestTrue(TEXT("stays until the player attacks"), Hints.GetText().EqualTo(Attack));
+
+	const FGameplayAbilitySpecHandle Swing = Rig.Activate(TEXT("/Game/DungeonCrawler/Characters/Hero/GamePlayAbility/LightAttack/GA_Hero_LightAttack_Axe.GA_Hero_LightAttack_Axe_C"));
+	TestTrue(TEXT("swinging"), Rig.IsActive(Swing));
+	Hints.Update(*Rig.Hero, 0.1f);
+	TestFalse(TEXT("attacking moves on"), Hints.GetText().EqualTo(Attack));
+
+	for (int32 Left = 0; Left < 2; ++Left)
+	{
+		TestFalse(TEXT("not finished yet"), Hints.IsFinished());
+		Hints.Update(*Rig.Hero, FWarriorControlHints::StepSeconds);
+	}
+	TestTrue(TEXT("steps the player cannot do time out"), Hints.IsFinished() && Hints.GetText().IsEmpty());
 	return true;
 }
 

@@ -56,3 +56,10 @@ bool UWarriorSaveGame::SaveDifficultyToSlot(EWarriorGameDifficulty Difficulty, c
 	Save->SavedCurrentGameDifficulty = Difficulty;
 	return UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
 }
+
+bool UWarriorSaveGame::SaveControlHintsSeenToSlot(const FString& SlotName)
+{
+	UWarriorSaveGame* Save = LoadOrCreate(SlotName);
+	Save->bControlHintsSeen = true;
+	return UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
+}
