@@ -4,6 +4,7 @@
 
 #include "Tests/WarriorTestRig.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMeshActor.h"
@@ -489,6 +490,27 @@ bool FWarriorInventoryPickupRestsOnFloorTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("model bottom touches the floor"), Model->Bounds.GetBox().Min.Z, -100.0, 2.0);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInventoryPickupGlowSameBrightnessTest, "DungeonCrawler.Inventory.PickupGlowSameBrightness",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInventoryPickupGlowSameBrightnessTest::RunTest(const FString& Parameters)
+{
+	FInventoryTestRig Rig;
+	const auto GlowBrightness = [&Rig](EWarriorItemRarity Rarity)
+	{
+		FWarriorItemInstance Item = MakeInventoryItem(TEXT("DA_Item_Helm_Test"));
+		Item.Rarity = Rarity;
+		const AWarriorItemPickup* Pickup = AWarriorItemPickup::SpawnPickup(Rig.World, Item, FVector(500.f, 0.f, 0.f));
+		const UPointLightComponent* Glow = Pickup->FindComponentByClass<UPointLightComponent>();
+		return Glow->Intensity * Glow->GetLightColor().GetLuminance();
+	};
+
+	const float Common = GlowBrightness(EWarriorItemRarity::Common);
+	TestEqual(TEXT("uncommon glows as bright as common"), GlowBrightness(EWarriorItemRarity::Uncommon), Common, 0.01f);
+	TestEqual(TEXT("rare glows as bright as common"), GlowBrightness(EWarriorItemRarity::Rare), Common, 0.01f);
+	TestEqual(TEXT("epic glows as bright as common"), GlowBrightness(EWarriorItemRarity::Epic), Common, 0.01f);
 	return true;
 }
 
