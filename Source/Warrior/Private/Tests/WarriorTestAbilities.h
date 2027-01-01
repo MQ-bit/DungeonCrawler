@@ -7,6 +7,7 @@
 #include "AbilitySystem/Abilities/HeroGameplayAbility_Execute.h"
 #include "AbilitySystem/GEExecCalc/GEExecCalc_DamageTaken.h"
 #include "Animation/AnimMontage.h"
+#include "Engine/StaticMesh.h"
 #include "GameplayEffect.h"
 #include "WarriorGameplayTags.h"
 #include "WarriorTestAbilities.generated.h"
@@ -115,6 +116,7 @@ public:
 	UWarriorTestDrinkMotionAbility()
 	{
 		DrinkMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("DrinkMontage"));
+		BottleMesh = CreateDefaultSubobject<UStaticMesh>(TEXT("BottleMesh"));
 	}
 };
 

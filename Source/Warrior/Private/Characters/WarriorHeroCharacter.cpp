@@ -44,6 +44,9 @@
 
 AWarriorHeroCharacter::AWarriorHeroCharacter()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 
 	bUseControllerRotationPitch = false;
@@ -377,6 +380,41 @@ void AWarriorHeroCharacter::BeginPlay()
 	{
 		AnimInstance->OnMontageStarted.AddUniqueDynamic(this, &ThisClass::OnMontageStartedLimitLunge);
 	}
+}
+
+void AWarriorHeroCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UpdateCamera(DeltaSeconds);
+}
+
+void AWarriorHeroCharacter::UpdateCamera(float DeltaSeconds)
+{
+	constexpr float StandingPelvisHeight = 95.f;
+	constexpr float RollFollowRatio = 0.85f;
+	constexpr float FollowSpeed = 15.f;
+	constexpr float DeathArmLength = 320.f;
+	constexpr float DeathPullBackSpeed = 2.f;
+
+	const bool bDead = WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
+	float Drop = 0.f;
+	if (bDead || WarriorAbilitySystemComponent->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Rolling))
+	{
+		const float PelvisHeight = GetMesh()->GetSocketLocation(TEXT("pelvis")).Z - GetMesh()->GetComponentLocation().Z;
+		Drop = FMath::Max(0.f, StandingPelvisHeight - PelvisHeight) * (bDead ? 1.f : RollFollowRatio);
+	}
+	CameraBoom->TargetOffset.Z = FMath::FInterpTo(CameraBoom->TargetOffset.Z, -Drop, DeltaSeconds, FollowSpeed);
+	if (bDead)
+	{
+		CameraBoom->TargetArmLength = FMath::FInterpTo(CameraBoom->TargetArmLength, DeathArmLength, DeltaSeconds, DeathPullBackSpeed);
+	}
+}
+
+FVector AWarriorHeroCharacter::GetRollDirection() const
+{
+	// 이동 키와 같은 프레임에 누르면 입력이 아직 이동에 쓰이지 않았다
+	const FVector Input = GetLastMovementInputVector().IsNearlyZero() ? GetPendingMovementInputVector() : GetLastMovementInputVector();
+	return Input.IsNearlyZero() ? GetActorForwardVector() : Input.GetSafeNormal2D();
 }
 
 float AWarriorHeroCharacter::ComputeMontageReach(const UAnimMontage* Montage)

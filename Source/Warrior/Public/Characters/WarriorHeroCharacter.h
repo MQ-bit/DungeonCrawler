@@ -32,6 +32,8 @@ class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 public:
 	AWarriorHeroCharacter();
 
+	virtual void Tick(float DeltaSeconds) override;
+
 	/** 몽타주의 루트 모션이 시작점에서 가장 멀리 나가는 수평 거리. 나갔다가 돌아오는 휘두름은 끝 위치만으로는 알 수 없다. */
 	static float ComputeMontageReach(const UAnimMontage* Montage);
 	//~ Begin IPawnCombatInterface Interface.
@@ -50,6 +52,10 @@ public:
 
 	FORCEINLINE UStaticMeshComponent* GetShieldMesh() const { return ShieldMesh; }
 	FORCEINLINE UBoxComponent* GetShieldCollisionBox() const { return ShieldCollisionBox; }
+
+	/** 누르고 있는 이동 키의 방향. 누르지 않았으면 몸이 보는 쪽 */
+	UFUNCTION(BlueprintPure, Category = "Movement")
+	FVector GetRollDirection() const;
 
 	/** 타겟 락처럼 걷기 속도 기준을 바꾸는 쪽이 부른다. 장비의 이동 속도 배율은 그 위에 곱해진다. */
 	void SetWalkSpeedBase(float NewBase);
@@ -87,6 +93,9 @@ protected:
 
 
 private:
+	/** 구르거나 죽어서 몸이 낮아지면 카메라도 따라 내려간다. 죽으면 더 멀어진다. */
+	void UpdateCamera(float DeltaSeconds);
+
 	UPROPERTY(EditDefaultsOnly, Category = "Movement")
 	float DefaultWalkSpeedBase = 400.f;
 

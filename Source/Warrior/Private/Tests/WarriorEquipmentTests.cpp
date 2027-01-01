@@ -601,4 +601,18 @@ bool FWarriorRollInvincibleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRollDirectionTest, "DungeonCrawler.Equipment.RollFollowsHeldMoveKey",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRollDirectionTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	Rig.Hero->SetActorRotation(FRotator(0.f, 90.f, 0.f));
+	TestTrue(TEXT("no key: where the body faces"), Rig.Hero->GetRollDirection().Equals(FVector::YAxisVector, 0.01f));
+	Rig.Hero->AddMovementInput(FVector(-0.5f, 0.f, 0.f));
+	TestTrue(TEXT("key pressed in this very frame"), Rig.Hero->GetRollDirection().Equals(-FVector::XAxisVector, 0.01f));
+	Rig.Hero->ConsumeMovementInputVector();
+	TestTrue(TEXT("key already used for walking"), Rig.Hero->GetRollDirection().Equals(-FVector::XAxisVector, 0.01f));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
