@@ -5,6 +5,7 @@
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/CharacterFeedbackComponent.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 
@@ -26,6 +27,18 @@ void UAnimNotify_HitStop::Notify(USkeletalMeshComponent* MeshComp, UAnimSequence
 	{
 		Hero->GetHeroCombatComponent()->StartHitStop(Seconds);
 	}
+}
+
+void UAnimNotify_CharacterSound::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
+{
+	const AWarriorBaseCharacter* Character = Cast<AWarriorBaseCharacter>(MeshComp->GetOwner());
+	if (!Character)
+	{
+		// 에디터 미리보기에는 캐릭터가 없다
+		Super::Notify(MeshComp, Animation, EventReference);
+		return;
+	}
+	Character->GetFeedbackComponent()->PlaySoundHere(Sound, MeshComp->Bounds.Origin, VolumeMultiplier, PitchMultiplier);
 }
 
 void UAnimNotifyState_ShieldPlacement::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference)

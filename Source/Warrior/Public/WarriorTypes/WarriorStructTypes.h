@@ -112,6 +112,14 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float DamageScale = 1.f;
 
+	/** 이 무기가 몸에 박히는 소리. 맞은 몸의 재질 소리와 겹쳐 난다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<USoundBase> HitSound;
+
+	/** 같은 소리를 무거운 무기일수록 낮게 튼다 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0.1"))
+	float HitSoundPitch = 1.f;
+
 	/** 이 무기의 약공격·강공격 한 대가 적에게 쌓는 그로기. 적의 GroggyMax는 100이다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ClampMin = "0"))
 	float LightHitGroggy = 20.f;

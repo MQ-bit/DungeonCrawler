@@ -80,6 +80,13 @@ void UPawnCombatComponent::ToggleCurrentEquippedWeaponCollision(bool bShouldEnab
 	}
 }
 
+FVector UPawnCombatComponent::ClosestPointInBox(const UBoxComponent& Box, const FVector& Point)
+{
+	const FTransform& Transform = Box.GetComponentTransform();
+	const FVector Extent = Box.GetUnscaledBoxExtent();
+	return Transform.TransformPosition(Transform.InverseTransformPosition(Point).BoundToBox(-Extent, Extent));
+}
+
 void UPawnCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)
 {
 }
