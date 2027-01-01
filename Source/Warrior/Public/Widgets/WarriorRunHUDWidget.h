@@ -21,6 +21,13 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
+	/** 어둠 속에 있으면 참이다. */
+	bool UpdateDarkness();
+
+	/** 위쪽 가운데. 남은 시간과 어둠까지의 거리 */
+	UPROPERTY()
+	TObjectPtr<UTextBlock> DarknessText;
+
 	UPROPERTY()
 	TObjectPtr<UVerticalBox> ProgressGroup;
 

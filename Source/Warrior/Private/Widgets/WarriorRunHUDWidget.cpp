@@ -18,6 +18,7 @@
 #include "Components/UI/HeroUIComponent.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/VerticalBox.h"
+#include "Dungeon/WarriorDarkness.h"
 #include "Dungeon/WarriorExtractionZone.h"
 #include "Dungeon/WarriorTreasureChest.h"
 #include "EngineUtils.h"
@@ -40,6 +41,14 @@ namespace
 		Text->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f));
 		return Text;
 	}
+
+	/** 화면 위쪽을 카메라 앞으로 본 여덟 방향 화살표 */
+	FText GetArrow(const FVector2D& Direction, float CameraYaw)
+	{
+		static const TCHAR* Arrows[] = { TEXT("↑"), TEXT("↗"), TEXT("→"), TEXT("↘"), TEXT("↓"), TEXT("↙"), TEXT("←"), TEXT("↖") };
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X)) - CameraYaw;
+		return FText::FromString(Arrows[FMath::RoundToInt32(FRotator::ClampAxis(Yaw) / 45.f) % 8]);
+	}
 }
 
 void UWarriorRunHUDWidget::NativeOnInitialized()
@@ -50,6 +59,13 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	UWidgetTree& Tree = *WidgetTree;
 	UOverlay* Root = Tree.ConstructWidget<UOverlay>();
 	Tree.RootWidget = Root;
+
+	DarknessText = MakeHUDText(Tree, 20);
+	DarknessText->SetJustification(ETextJustify::Center);
+	UOverlaySlot* DarknessSlot = Root->AddChildToOverlay(DarknessText);
+	DarknessSlot->SetHorizontalAlignment(HAlign_Center);
+	DarknessSlot->SetVerticalAlignment(VAlign_Top);
+	DarknessSlot->SetPadding(FMargin(0.f, 36.f, 0.f, 0.f));
 
 	ProgressGroup = Tree.ConstructWidget<UVerticalBox>();
 	ProgressLabel = WarriorUI::MakeText(Tree, FText::GetEmpty());
@@ -174,7 +190,7 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	{
 		Progress = FMath::Max(Progress, It->GetProgress());
 	}
-	FText Label = INVTEXT("탈출 중... 맞으면 끊깁니다");
+	FText Label = UpdateDarkness() ? INVTEXT("어둠 속에서는 나갈 수 없습니다") : INVTEXT("탈출 중... 맞으면 끊깁니다");
 	for (TActorIterator<AWarriorTreasureChest> It(GetWorld()); It; ++It)
 	{
 		if (It->GetOpenProgress() > 0.f)
@@ -190,4 +206,38 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	const APawn* Pawn = GetOwningPlayerPawn();
 	const bool bShowPrompt = Progress <= 0.f && Pawn && AWarriorTreasureChest::FindNearestOpenable(*Pawn);
 	ChestPrompt->SetVisibility(bShowPrompt ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+bool UWarriorRunHUDWidget::UpdateDarkness()
+{
+	const APawn* Pawn = GetOwningPlayerPawn();
+	const TActorIterator<AWarriorDarkness> Darkness(GetWorld());
+	if (!Pawn || !Darkness || !Darkness->IsRunning())
+	{
+		DarknessText->SetText(FText::GetEmpty());
+		return false;
+	}
+
+	const FWarriorDarknessState State = Darkness->GetState();
+	const float ToDark = Darkness->GetMetersToDark(Pawn->GetActorLocation());
+	const int32 Seconds = FMath::CeilToInt32(State.SecondsLeft);
+	if (ToDark < 0.f)
+	{
+		const float CameraYaw = GetOwningPlayer()->PlayerCameraManager->GetCameraRotation().Yaw;
+		DarknessText->SetText(FText::Format(INVTEXT("어둠 속입니다   {0} {1}m"), GetArrow(Darkness->GetWayIn(Pawn->GetActorLocation()), CameraYaw), FMath::CeilToInt32(-ToDark)));
+	}
+	else if (State.bFinished)
+	{
+		DarknessText->SetText(INVTEXT("가장 깊은 방만 남았습니다"));
+	}
+	else if (State.bAdvancing)
+	{
+		DarknessText->SetText(FText::Format(INVTEXT("어둠이 밀려옵니다   {0}m 뒤"), FMath::FloorToInt32(ToDark)));
+	}
+	else
+	{
+		DarknessText->SetText(FText::FromString(FString::Printf(TEXT("어둠이 움직이기까지 %d:%02d"), Seconds / 60, Seconds % 60)));
+	}
+	DarknessText->SetColorAndOpacity(ToDark < 0.f ? WarriorUI::WarningColor : FLinearColor(0.80f, 0.72f, 0.56f));
+	return ToDark < 0.f;
 }

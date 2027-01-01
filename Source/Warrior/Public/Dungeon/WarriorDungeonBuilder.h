@@ -6,6 +6,7 @@
 #include "GameModes/WarriorSurvialGameMode.h"
 #include "WarriorDungeonBuilder.generated.h"
 
+class AWarriorDarkness;
 class AWarriorTreasureChest;
 class UMaterialInterface;
 class UPointLightComponent;
@@ -92,6 +93,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AWarriorTreasureChest> ChestClass;
+
+	/** 가장 깊은 방의 출구를 향해 밀려오는 어둠. 비우면 시간 압박이 없다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AWarriorDarkness> DarknessClass;
 
 	/** 홀과 옆방의 적. 구역마다 하나 */
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")

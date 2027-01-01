@@ -5,7 +5,9 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Dungeon/WarriorDarkness.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameModes/WarriorDungeonGameMode.h"
 #include "Items/PickUps/WarriorItemPickup.h"
 #include "Items/WarriorItemDefinition.h"
@@ -162,6 +164,15 @@ void AWarriorHeroController::DebugExtract()
 	if (AWarriorDungeonGameMode* GameMode = GetDungeonGameMode())
 	{
 		GameMode->ExtractRun();
+	}
+}
+
+void AWarriorHeroController::DebugAdvanceDarkness(float Seconds)
+{
+	for (TActorIterator<AWarriorDarkness> It(GetWorld()); It; ++It)
+	{
+		It->Advance(Seconds);
+		UE_LOG(LogTemp, Display, TEXT("DebugAdvanceDarkness: safe within %.1fm"), It->GetState().SafeMeters);
 	}
 }
 
