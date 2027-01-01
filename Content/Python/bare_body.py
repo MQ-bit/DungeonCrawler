@@ -1,7 +1,8 @@
 """주인공의 뼈대가 되는 몸(SKM_Body)과, 벗은 칸에 보일 여섯 조각(맨몸 넷, 헌 튜닉, 장갑을 꼈을 때의 튜닉), 바닥에 놓을 장갑, 그 재질을 만드는 에디터 도구.
 
-몸은 CoreCharacters 키트(Content/CoreC), 튜닉은 ROG Scout Base Set(Content/ROG_Modular_Assets)에서 나온다.
-원본과 결과물은 공개 레포에 올리지 않으므로, 새 PC에서는 둘을 넣고 이것을 한 번 돌린다.
+뼈대는 CoreCharacters 키트(Content/CoreC), 보이는 살과 얼굴은 Survival Character(Content/Survival_Character),
+튜닉은 ROG Scout Base Set(Content/ROG_Modular_Assets)에서 나온다.
+원본과 결과물은 공개 레포에 올리지 않으므로, 새 PC에서는 셋을 넣고 이것을 한 번 돌린다.
 에디터의 Python 콘솔에서:
 
     import bare_body
@@ -12,16 +13,21 @@
 import unreal
 
 OUT = '/Game/DungeonCrawler/Characters/Hero/Appearance/Bare/'
-KIT = '/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_'
-HAIR = '/Game/CoreC/04Hairstyle/Male/SKM_CoreC_Male_HairA05'
-TEXTURE = '/Game/CoreC/02BaseBody/Textures/T_CoreC_M_%s_Mat_%s'
+FRAME = '/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_Body_Combined'
+SKIN = '/Game/Survival_Character/Meshes/Modular_Parts/SK_Survival_Character_Body'
 TUNIC = '/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/Manny/Chests/SK_Chest_02_Type1_Light_T2_set_Scout'
 TUNIC_TEXTURES = ['/Game/ROG_Modular_Assets/Common/Equipment/Chests/Textures/T_Chest_02_' + n for n in ('Light_T2_D', 'N', 'ORM')]
 KNIGHT = '/Game/Dark_Knight/Dark_Knight_Male/Meshes/Parts/SKM_DKM_Armor'
 GAUNTLETS = '/Game/Dark_Knight/Dark_Knight_Male/Meshes/Parts/SKM_DKM_Gauntlets'
 
-SKIN_TINT = (0.66, 0.54, 0.47)
-SKIN_DESATURATION = 0.4
+# 원래 색은 따뜻한 던전 조명에서 붉은 주황으로 뜬다
+SKIN_TINT, SKIN_DESATURATION = (0.85, 0.82, 0.8), 0.4
+# 원래 값은 던전 조명을 받으면 갈색 머리가 하얗게 번들거린다
+HAIR_SETTINGS = {'Scatter': 0.0, 'Roughness': 0.9, 'Brightness': 0.7}
+# 짧은 머리 층의 무늬. 원래 것(Alpha3)에는 관자놀이에 면도로 낸 줄이 있다. Alpha0은 옆머리가 좋지만 이마 경계가 일직선이라,
+# 얼굴 쪽(y가 이 값보다 큰 곳)에는 이마 경계가 자연스러운 Alpha2를 쓴다.
+HAIR_CAP_TEXTURE = '/Game/Survival_Character/Textures/Hair/Haircap/T_Haircap_Alpha'
+HAIRLINE_Y = 8.0
 CLOTH_COLOR = (0.07, 0.05, 0.035)
 # 원본은 초록과 황토 반반이라, 색을 다 빼고 한 가지 색을 입혀 단색으로 만든다
 TUNIC_TINT = (1.15, 0.94, 0.72)
@@ -31,12 +37,17 @@ TUNIC_GAIN = 'return lerp(1.0, 1.9, saturate(((C.g - C.r) / max(C.g + C.r, 0.001
 # 자르는 평면(점, 법선)은 기준 자세의 좌표(cm)다. 머리와 목은 같은 평면에서 잘라야 이어진다.
 # 목: 기사 갑옷의 깃 바로 안쪽. 앞이 낮고 뒤가 높다.
 NECK = ((0.0, -1.0, 153.2), (0.0, 0.6, 1.0))
+# 살 메시는 어깨가 두꺼워 튜닉의 깃을 뚫는다. 이 높이 사이에서 가운데로부터 x가 커질수록 이 깊이까지 안으로 들인다.
+SHOULDER_Z, SHOULDER_X, SHOULDER_SINK = (140.0, 160.0), (5.5, 9.0), 1.5
 # 팔뚝: 갑옷 소매가 끝나는 곳. x는 왼팔 기준이고 오른팔은 뒤집는다.
 FOREARM = ((39.2, 3.9, 115.5), (0.467, 0.646, -0.602))
 # 평면은 끝이 없어서 팔을 몸에서 먼저 떼어 내고 자른다.
 ARM_SPLIT_X = 28.0
+ANKLE = 10.0
 # (높이, 살 표면에서 떨어진 거리). 골반은 기사 갑옷의 치마가 몸에 붙어 있어서 그 안쪽으로 들여야 뚫고 나오지 않는다.
 CLOTH_OFFSETS = ((72.0, 0.5), (78.0, -1.3), (101.0, -1.3), (106.0, -0.3))
+# 머리를 자르는 평면은 앞이 낮아서 어깨 앞쪽도 걸린다. 귀와 머리카락은 이 폭 안에 있다.
+HEAD_HALF_WIDTH = 10.5
 # 튜닉의 목둘레로 보이는 살(가운데에서 좌우로, 이 높이 위로). 더 넓게 남기면 팔을 움직일 때 옷을 뚫는다.
 COLLAR_SKIN = (10.0, 138.0)
 # 장갑을 꼈을 때의 소매. 팔꿈치와 손목 관절(왼팔)을 잇는 선에서, 팔꿈치부터 잰 거리(cm)로 적는다.
@@ -64,6 +75,48 @@ def _read(path):
     unreal.GeometryScript_AssetUtils.copy_mesh_from_skeletal_mesh(
         unreal.load_asset(path), mesh, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
     return mesh
+
+
+def _read_skin():
+    """살 메시를 표준 골격에 맞춰 읽는다. 표준에 없는 보정용 뼈의 무게는 가장 가까운 표준 조상에게 넘긴다."""
+    weights = unreal.GeometryScript_BoneWeights
+    frame, mesh = _read(FRAME), _read(SKIN)
+    standard = {str(b.name) for b in _first(weights.get_all_bones_info(frame), unreal.Array)}
+    bones = {b.index: b for b in _first(weights.get_all_bones_info(mesh), unreal.Array)}
+
+    def ancestor(index):
+        while str(bones[index].name) not in standard:
+            index = bones[index].parent_index
+        return index
+
+    target = {index: ancestor(index) for index in bones}
+    for vertex in range(unreal.GeometryScript_MeshQueries.get_vertex_count(mesh)):
+        merged = {}
+        for w in _first(weights.get_vertex_bone_weights(mesh, vertex), unreal.Array):
+            merged[target[w.bone_index]] = merged.get(target[w.bone_index], 0.0) + w.weight
+        weights.set_vertex_bone_weights(mesh, vertex, [_weight(index, value) for index, value in merged.items()])
+    options = unreal.GeometryScriptCopyBonesFromMeshOptions()
+    options.set_editor_property('reindex_weights', True)
+    weights.copy_bones_from_mesh(frame, mesh, options)
+    _sink_shoulders(mesh)
+    return mesh
+
+
+def _weight(bone, value):
+    weight = unreal.GeometryScriptBoneWeight()
+    weight.set_editor_property('bone_index', bone)
+    weight.set_editor_property('weight', value)
+    return weight
+
+
+def _first(result, kind):
+    return next(x for x in (result if isinstance(result, tuple) else (result,)) if isinstance(x, kind))
+
+
+def _copy(mesh):
+    copied = unreal.DynamicMesh()
+    unreal.GeometryScript_MeshDecomposition.copy_mesh_to_mesh(mesh, copied)
+    return copied
 
 
 def _keep(mesh, point, normal):
@@ -98,8 +151,7 @@ def _offset_at(profile, z):
 
 
 def _vectors(result):
-    found = result if isinstance(result, tuple) else (result,)
-    return unreal.GeometryScript_List.convert_vector_list_to_array(next(x for x in found if isinstance(x, unreal.GeometryScriptVectorList)))
+    return unreal.GeometryScript_List.convert_vector_list_to_array(_first(result, unreal.GeometryScriptVectorList))
 
 
 def _push(mesh, profile):
@@ -109,6 +161,18 @@ def _push(mesh, profile):
     moved = [p + n * _offset_at(profile, p.z) for p, n in zip(points, normals)]
     unreal.GeometryScript_MeshEdits.set_all_mesh_vertex_positions(mesh, unreal.GeometryScript_List.convert_array_to_vector_list(moved))
     return mesh
+
+
+def _sink_shoulders(mesh):
+    points = _vectors(unreal.GeometryScript_MeshQueries.get_all_vertex_positions(mesh, False))
+    normals = _vectors(unreal.GeometryScript_Normals.get_mesh_per_vertex_normals(mesh))
+    (bottom, top), (start, end) = SHOULDER_Z, SHOULDER_X
+    moved = []
+    for p, n in zip(points, normals):
+        outer = min(max((abs(p.x) - start) / (end - start), 0.0), 1.0)
+        height = min(max((top - p.z) / 3.0, 0.0), 1.0) if p.z > bottom else 0.0
+        moved.append(p - n * SHOULDER_SINK * outer * height)
+    unreal.GeometryScript_MeshEdits.set_all_mesh_vertex_positions(mesh, unreal.GeometryScript_List.convert_array_to_vector_list(moved))
 
 
 def _tuck_sleeves(mesh):
@@ -143,8 +207,8 @@ def _remap(mesh, old, new):
     getattr(lib, next(n for n in dir(lib) if n.startswith('remap_material')))(mesh, old, new)
 
 
-def _arm(side):
-    arm = _keep(_read(KIT + 'Torso'), (ARM_SPLIT_X * side, 0.0, 0.0), (side, 0.0, 0.0))
+def _arm(skin, side):
+    arm = _keep(_copy(skin), (ARM_SPLIT_X * side, 0.0, 0.0), (side, 0.0, 0.0))
     return _keep(arm, _side(FOREARM[0], side), _side(FOREARM[1], side))
 
 
@@ -228,26 +292,42 @@ def _textured_material(name, textures, tint_color, desaturation, specular, gain_
 
 
 def _skin_material():
-    textures = [TEXTURE % ('Body', suffix) for suffix in ('BaseColor', 'N', 'ORM')]
-    return _textured_material('M_BareSkin', textures, SKIN_TINT, SKIN_DESATURATION, 0.35,
-                              shading_model=unreal.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
+    lib, base_color = unreal.MaterialEditingLibrary, unreal.MaterialProperty.MP_BASE_COLOR
+    source = unreal.load_asset(SKIN).materials[0].material_interface.get_base_material()
+    material = unreal.EditorAssetLibrary.duplicate_asset(source.get_path_name(), OUT + 'M_BareSkin')
+    color = lib.get_material_property_input_node(material, base_color)
+    output = lib.get_material_property_input_node_output_name(material, base_color)
+    gray = lib.create_material_expression(material, unreal.MaterialExpressionDesaturation, 200, -400)
+    tint = lib.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, 200, -250)
+    tint.set_editor_property('constant', unreal.LinearColor(*SKIN_TINT, 1.0))
+    multiply = lib.create_material_expression(material, unreal.MaterialExpressionMultiply, 400, -400)
+    lib.connect_material_expressions(color, output, gray, '')
+    lib.connect_material_expressions(_constant(material, SKIN_DESATURATION, None), '', gray, 'Fraction')
+    lib.connect_material_expressions(gray, '', multiply, 'A')
+    lib.connect_material_expressions(tint, '', multiply, 'B')
+    lib.connect_material_property(multiply, '', base_color)
+    lib.recompile_material(material)
+    _save(material)
+    return material
+
+
+def _hair_material(name, parent, cap_texture=None):
+    lib = unreal.MaterialEditingLibrary
+    instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        name, OUT[:-1], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    lib.set_material_instance_parent(instance, parent)
+    for parameter, value in HAIR_SETTINGS.items():
+        lib.set_material_instance_scalar_parameter_value(instance, parameter, value)
+    for parameter in ('Alpha', 'Root') if cap_texture else ():
+        lib.set_material_instance_texture_parameter_value(instance, parameter, unreal.load_asset(cap_texture))
+    lib.update_material_instance(instance)
+    _save(instance)
+    return instance
 
 
 def _tunic_material():
     # 치마 안쪽이 보이는 옷이라 양면이어야 한다
     return _textured_material('M_WornTunic', TUNIC_TEXTURES, TUNIC_TINT, 1.0, 0.2, TUNIC_GAIN, two_sided=True)
-
-
-def _skin_instance(parent, part):
-    lib = unreal.MaterialEditingLibrary
-    instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        'MI_BareSkin_' + part, OUT[:-1], unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    lib.set_material_instance_parent(instance, parent)
-    for name, suffix in (('BaseColor', 'BaseColor'), ('Normal', 'N'), ('ORM', 'ORM')):
-        lib.set_material_instance_texture_parameter_value(instance, name, unreal.load_asset(TEXTURE % (part, suffix)))
-    lib.update_material_instance(instance)
-    _save(instance)
-    return instance
 
 
 def _cloth_material():
@@ -263,68 +343,78 @@ def _cloth_material():
     return material
 
 
-def _head(skin, _body, _cloth):
-    head = _keep(_read(KIT + 'Face'), *NECK)
-    eyes = _read(KIT + 'Eyes')
-    _remap(eyes, 0, 1)
-    _append(head, eyes)
-
-    # 머리카락은 자기 골격을 따로 가져서, 머리뼈에 통째로 붙여야 몸과 한 메시가 된다
-    weights = unreal.GeometryScript_BoneWeights
-    hair = _read(HAIR)
-    hair_materials = [m.material_interface for m in unreal.load_asset(HAIR).materials]
-    for index in reversed(range(len(hair_materials))):
-        _remap(hair, index, 2 + index)
-    weights.copy_bones_from_mesh(head, hair)
-    found = weights.get_bone_index(head, 'head')
-    weight = unreal.GeometryScriptBoneWeight()
-    weight.set_editor_property('bone_index', next(x for x in (found if isinstance(found, tuple) else (found,)) if type(x) is int))
-    weight.set_editor_property('weight', 1.0)
-    weights.set_all_vertex_bone_weights(hair, [weight])
-    _append(head, hair)
-
-    materials = {'Face': skin, 'Eyes': unreal.load_asset(KIT + 'Eyes').materials[0].material_interface}
-    materials.update({'Hair%d' % i: m for i, m in enumerate(hair_materials)})
-    return head, materials
+def _skin_slot():
+    return {'Skin': _get_or_make('M_BareSkin', _skin_material)}
 
 
-def _tunic(skin, body, _cloth, tucked=False):
+def _head_slots():
+    """순서가 살 메시의 재질 번호와 같아야 한다."""
+    slots = {str(m.material_slot_name): m.material_interface for m in list(unreal.load_asset(SKIN).materials)[1:]}
+    hair, cap = slots['Hair'], slots['Hair_Cap1']
+    for slot, name, parent, texture in (('Hair', 'MI_BareHair', hair, None), ('Hair_Cap1', 'MI_BareHairCap', cap, HAIR_CAP_TEXTURE + '0'),
+                                        ('Hair_Cap_Front', 'MI_BareHairCapFront', cap, HAIR_CAP_TEXTURE + '2')):
+        slots[slot] = _get_or_make(name, lambda: _hair_material(name, parent, texture))
+    return {**_skin_slot(), **slots}
+
+
+def _narrow(mesh, half_width):
+    for side in (1.0, -1.0):
+        _keep(mesh, (half_width * side, 0.0, 0.0), (-side, 0.0, 0.0))
+    return mesh
+
+
+def _head(skin, _cloth):
+    head, slots = _narrow(_keep(_copy(skin), *NECK), HEAD_HALF_WIDTH), _head_slots()
+    library, names = unreal.GeometryScript_Materials, list(slots)
+    cap, front = names.index('Hair_Cap1'), names.index('Hair_Cap_Front')
+    found = _first(library.get_all_triangle_material_i_ds(head), unreal.GeometryScriptIndexList)
+    for triangle, slot in enumerate(unreal.GeometryScript_List.convert_index_list_to_array(found)):
+        if slot == cap:
+            corners = [p for p in unreal.GeometryScript_MeshQueries.get_triangle_positions(head, triangle) if isinstance(p, unreal.Vector)]
+            if sum(p.y for p in corners) / 3.0 > HAIRLINE_Y:
+                library.set_triangle_material_id(head, triangle, front)
+    return head, slots
+
+
+def _tunic(skin, _cloth, tucked=False):
     tunic = _tuck_sleeves(_read(TUNIC)) if tucked else _read(TUNIC)
     for slot in (0, 1):
-        _remap(tunic, slot, 2)
+        _remap(tunic, slot, 1)
     half_width, bottom = COLLAR_SKIN
-    neck = _keep(_read(KIT + 'Torso'), (0.0, 0.0, bottom), (0.0, 0.0, 1.0))
-    for side in (1.0, -1.0):
-        _keep(neck, (half_width * side, 0.0, 0.0), (-side, 0.0, 0.0))
-    _append(neck, _keep(_read(KIT + 'Face'), NECK[0], _flip(NECK[1])))
+    neck = _keep(_copy(skin), (0.0, 0.0, bottom), (0.0, 0.0, 1.0))
+    _narrow(neck, half_width)
+    _keep(neck, NECK[0], _flip(NECK[1]))
     # 튜닉은 쓰는 뼈만 들어 있어 번호가 다르다. 맞추지 않고 합치면 엉뚱한 뼈를 따라간다.
     options = unreal.GeometryScriptCopyBonesFromMeshOptions()
     options.set_editor_property('reindex_weights', True)
     unreal.GeometryScript_BoneWeights.copy_bones_from_mesh(neck, tunic, options)
     _append(neck, tunic)
-    return neck, {'Face': skin, 'Body': body, 'Tunic': _get_or_make('M_WornTunic', _tunic_material)}
+    return neck, {**_skin_slot(), 'Tunic': _get_or_make('M_WornTunic', _tunic_material)}
 
 
-def _arms(_skin, body, _cloth):
-    arms = _arm(1.0)
-    _append(arms, _arm(-1.0))
-    _remap(arms, 1, 0)
-    _append(arms, _read(KIT + 'Hands'))
-    return arms, {'Body': body}
+def _arms(skin, _cloth):
+    arms = _arm(skin, 1.0)
+    _append(arms, _arm(skin, -1.0))
+    return arms, _skin_slot()
 
 
-def _legs(_skin, body, cloth):
-    hem = CLOTH_OFFSETS[0][0]
+def _lower(skin, bottom, top):
+    lower = _keep(_keep(_copy(skin), (0.0, 0.0, bottom), (0.0, 0.0, 1.0)), (0.0, 0.0, top), (0.0, 0.0, -1.0))
+    return _narrow(lower, ARM_SPLIT_X)
+
+
+def _legs(skin, cloth):
+    hem, waist = CLOTH_OFFSETS[0][0], CLOTH_OFFSETS[-1][0]
     # 천 밑단 안으로 살이 조금 들어가야 밑단에서 속이 비어 보이지 않는다
-    legs = _keep(_read(KIT + 'Legs'), (0.0, 0.0, hem + 0.8), (0.0, 0.0, -1.0))
-    wrap = _push(_keep(_read(KIT + 'Legs'), (0.0, 0.0, hem), (0.0, 0.0, 1.0)), CLOTH_OFFSETS)
+    legs = _lower(skin, ANKLE, hem + 0.8)
+    wrap = _push(_lower(skin, hem, waist), CLOTH_OFFSETS)
     _remap(wrap, 0, 1)
     _append(legs, wrap)
-    return legs, {'Body': body, 'Cloth': cloth}
+    return legs, {**_skin_slot(), 'Cloth': cloth}
 
 
-def _feet(_skin, body, _cloth):
-    return _read(KIT + 'Feet'), {'Body': body}
+def _feet(skin, _cloth):
+    return _lower(skin, -10.0, ANKLE), _skin_slot()
 
 
 def _ground_gloves(*_skins):
@@ -336,7 +426,7 @@ def _ground_gloves(*_skins):
 
 
 def _make_body():
-    _write('SKM_Body', _read(KIT + 'Body_Combined'), {m.material_slot_name: m.material_interface for m in unreal.load_asset(KIT + 'Body_Combined').materials},
+    _write('SKM_Body', _read(FRAME), {m.material_slot_name: m.material_interface for m in unreal.load_asset(FRAME).materials},
            unreal.load_asset(BODY_SKELETON))
     body = unreal.load_asset(OUT + 'SKM_Body')
     sockets = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
@@ -351,9 +441,7 @@ def _get_or_make(name, make):
 
 
 def build():
-    parent = _get_or_make('M_BareSkin', _skin_material)
-    face = _get_or_make('MI_BareSkin_Face', lambda: _skin_instance(parent, 'Face'))
-    body = _get_or_make('MI_BareSkin_Body', lambda: _skin_instance(parent, 'Body'))
+    skin = _read_skin()
     cloth = _get_or_make('M_BareCloth', _cloth_material)
     made = []
     if not unreal.EditorAssetLibrary.does_asset_exist(OUT + 'SKM_Body'):
@@ -362,6 +450,6 @@ def build():
     for name, make in (('SKM_Bare_Head', _head), ('SKM_Worn_Tunic', _tunic), ('SKM_Worn_Tunic_Gloved', lambda *skins: _tunic(*skins, tucked=True)),
                        ('SKM_Bare_Arms', _arms), ('SKM_Bare_Legs', _legs), ('SKM_Bare_Feet', _feet), ('SKM_Ground_Gauntlets', _ground_gloves)):
         if not unreal.EditorAssetLibrary.does_asset_exist(OUT + name):
-            _write(name, *make(face, body, cloth))
+            _write(name, *make(skin, cloth))
             made.append(name)
     return made
