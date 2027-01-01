@@ -80,11 +80,21 @@ void UWarriorStashWidget::NativeOnInitialized()
 		Supplies->AddChildToVerticalBox(PotionBuyButtons[Index])->SetHorizontalAlignment(HAlign_Left);
 	}
 
-	Supplies->AddChildToVerticalBox(WarriorUI::MakeButton(Tree, INVTEXT("출정"), [this]() { StartRun(); }, true))->SetPadding(FMargin(0.f, 48.f, 0.f, 8.f));
+	StartButton = WarriorUI::MakeButton(Tree, INVTEXT("출정"), [this]() { StartRun(); }, true);
+	StartButton->SetIsEnabled(false);
+	Supplies->AddChildToVerticalBox(StartButton)->SetPadding(FMargin(0.f, 48.f, 0.f, 8.f));
 	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, WarriorUI::WarningColor);
 	WarriorUI::AddPadded(Supplies, MessageText);
 
 	RefreshOptions();
+}
+
+void UWarriorStashWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	const AWarriorDungeonGameMode* GameMode = GetWorld()->GetAuthGameMode<AWarriorDungeonGameMode>();
+	StartButton->SetIsEnabled(GameMode && GameMode->IsDungeonReady());
 }
 
 void UWarriorStashWidget::RefreshOptions()

@@ -59,6 +59,9 @@ public:
 
 	EWarriorRunState GetRunState() const { return RunState; }
 
+	/** 던전을 짓는 액터가 있으면 다 지을 때까지 거짓이다. 손으로 만든 맵에서는 늘 참이다. */
+	bool IsDungeonReady() const;
+
 	/** 준비 중일 때만 된다. 창고에서 꺼낸 아이템을 입히고, 입지 못한 것은 가방에 넣고, 적을 만들고 출구를 켠다. */
 	bool StartRun(TConstArrayView<FGuid> LoadoutItemIds);
 

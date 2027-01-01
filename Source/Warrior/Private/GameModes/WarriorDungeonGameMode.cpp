@@ -4,6 +4,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Dungeon/WarriorDungeonBuilder.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
 #include "Dungeon/WarriorTreasureChest.h"
@@ -69,9 +70,15 @@ void AWarriorDungeonGameMode::StartPlay()
 	}
 }
 
+bool AWarriorDungeonGameMode::IsDungeonReady() const
+{
+	const TActorIterator<AWarriorDungeonBuilder> Builder(GetWorld());
+	return !Builder || Builder->IsReady();
+}
+
 bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 {
-	if (RunState != EWarriorRunState::Preparing)
+	if (RunState != EWarriorRunState::Preparing || !IsDungeonReady())
 	{
 		return false;
 	}

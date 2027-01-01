@@ -19,6 +19,7 @@ class WARRIOR_API UWarriorStashWidget : public UUserWidget
 
 protected:
 	virtual void NativeOnInitialized() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
 	/** 위젯 포인터는 위젯 트리가 살려 둔다. */
@@ -49,6 +50,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UTextBlock> MessageText;
+
+	UPROPERTY()
+	TObjectPtr<UWarriorLambdaButton> StartButton;
 
 	/** 체력, 마나 순서 */
 	UPROPERTY()
