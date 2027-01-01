@@ -11,6 +11,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/BoxComponent.h"
+#include "Components/CharacterFeedbackComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -116,7 +117,8 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 	);
 
 	FGameplayTagContainer HeavyTags(WarriorGameplayTags::Player_Ability_Attack_Heavy);
-	if (const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon(); Weapon && !Weapon->HeroWeaponData.bSkillIsFlurry)
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	if (Weapon && !Weapon->HeroWeaponData.bSkillIsFlurry)
 	{
 		HeavyTags.AddTag(WarriorGameplayTags::Player_Ability_Attack_Skill);
 	}
@@ -125,6 +127,10 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(HeavyTags);
 	});
 	StartHitStop(bHeavy ? HeavyHitStopSeconds : LightHitStopSeconds);
+	if (Enemy && Weapon)
+	{
+		Enemy->GetFeedbackComponent()->PlayHit(ClosestPointInBox(*Weapon->GetWeaponCollisionBox(), Enemy->GetActorLocation()), bHeavy, Weapon->HeroWeaponData.HitSound, Weapon->HeroWeaponData.HitSoundPitch);
+	}
 }
 
 void UHeroCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)

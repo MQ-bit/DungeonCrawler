@@ -5,6 +5,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/BoxComponent.h"
+#include "Components/CharacterFeedbackComponent.h"
 
 #include "WarriorDebugHelper.h"
 
@@ -56,6 +57,13 @@ void UEnemyCombatComponent::OnHitTargetActor(AActor* HitActor)
 			WarriorGameplayTags::Shared_Event_MeleeHit,
 			EventData
 		);
+		const AWarriorEnemyCharacter* Enemy = Cast<AWarriorEnemyCharacter>(GetOwningPawn());
+		const AWarriorBaseCharacter* Victim = Cast<AWarriorBaseCharacter>(HitActor);
+		if (Enemy && Victim)
+		{
+			const UBoxComponent* Box = Enemy->GetRightHandCollisionBox()->IsQueryCollisionEnabled() ? Enemy->GetRightHandCollisionBox() : Enemy->GetLeftHandCollisionBox();
+			Victim->GetFeedbackComponent()->PlayHit(ClosestPointInBox(*Box, Victim->GetActorLocation()), false);
+		}
 	}
 }
 
@@ -91,5 +99,6 @@ void UEnemyCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, E
 	else
 	{
 		OwningEnemyCharacter->SetActorTickEnabled(true);
+		OwningEnemyCharacter->GetFeedbackComponent()->PlaySwing();
 	}
 }

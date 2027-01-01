@@ -7,6 +7,7 @@
 #include "PawnCombatComponent.generated.h"
 
 class AWarriorWeaponBase;
+class UBoxComponent;
 
 UENUM(BlueprintType)
 enum class EToggleDamageType : uint8
@@ -47,6 +48,9 @@ public:
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor);
 
 protected:
+	/** 판정 상자에서 Point에 가장 가까운 자리. 칼날이 몸에 닿은 곳으로 쓴다. */
+	static FVector ClosestPointInBox(const UBoxComponent& Box, const FVector& Point);
+
 	virtual void ToggleCurrentEquippedWeaponCollision(bool bShouldEnable);
 	virtual void ToggleBodyCollsionBoxCollision(bool bShouldEnable,EToggleDamageType ToggleDamageType);
 
