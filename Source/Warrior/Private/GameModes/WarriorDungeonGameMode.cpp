@@ -4,6 +4,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Dungeon/WarriorDarkness.h"
 #include "Dungeon/WarriorDungeonBuilder.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
@@ -134,6 +135,10 @@ bool AWarriorDungeonGameMode::StartRun(TConstArrayView<FGuid> LoadoutItemIds)
 		It->OnExtractionCompleted.AddUObject(this, &ThisClass::ExtractRun);
 	}
 	SetZonesActive(true);
+	for (TActorIterator<AWarriorDarkness> It(GetWorld()); It; ++It)
+	{
+		It->Begin();
+	}
 
 	RunResultItems.Reset();
 	SetRunState(EWarriorRunState::InProgress);
@@ -178,6 +183,10 @@ void AWarriorDungeonGameMode::FinishRun(bool bExtracted)
 		GameInstance->GetStash()->CompleteRun(bExtracted, Carried, Hero ? Hero->GetHeroInventoryComponent()->GetPotions() : TMap<EWarriorPotionType, int32>());
 	}
 	SetZonesActive(false);
+	for (TActorIterator<AWarriorDarkness> It(GetWorld()); It; ++It)
+	{
+		It->Stop();
+	}
 	SetRunState(bExtracted ? EWarriorRunState::Extracted : EWarriorRunState::Died);
 }
 

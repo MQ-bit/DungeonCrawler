@@ -2,6 +2,7 @@
 #include "Algo/Count.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Dungeon/WarriorDarkness.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
 #include "Dungeon/WarriorTreasureChest.h"
@@ -173,6 +174,13 @@ void AWarriorDungeonBuilder::BuildRoom(const FWarriorDungeonPlacement& Piece)
 	{
 		SpawnPiece(AWarriorExtractionZone::StaticClass(), FTransform(ExitInRoom) * Transform);
 		Goals.Add(Transform.TransformPosition(ExitInRoom));
+	}
+	if (Piece.Role == EWarriorDungeonRole::Deepest)
+	{
+		if (AWarriorDarkness* Darkness = Cast<AWarriorDarkness>(SpawnPiece(DarknessClass, FTransform::Identity)))
+		{
+			Darkness->Init(Layout, Goals.Last());
+		}
 	}
 
 	if (const FWarriorDungeonDressings* Choices = Dressings.Find(Piece.Role); Choices && !Choices->Variants.IsEmpty())

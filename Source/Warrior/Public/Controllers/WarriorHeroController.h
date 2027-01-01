@@ -54,6 +54,10 @@ public:
 	UFUNCTION(Exec)
 	void DebugExtract();
 
+	/** 예: DebugAdvanceDarkness 150. 밀려오는 어둠의 시간을 앞당긴다(초). */
+	UFUNCTION(Exec)
+	void DebugAdvanceDarkness(float Seconds);
+
 protected:
 	virtual void BeginPlay() override;
 
