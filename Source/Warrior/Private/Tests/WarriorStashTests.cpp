@@ -249,6 +249,12 @@ bool FWarriorStashDifficultySavePreservesStashTest::RunTest(const FString& Param
 	TestTrue(TEXT("stash kept"), ContainsItem(LoadTestStash(), Helm.InstanceId));
 	const UWarriorSaveGame* Save = UWarriorSaveGame::LoadOrCreate(StashTestSlot);
 	TestEqual(TEXT("difficulty"), Save->SavedCurrentGameDifficulty, EWarriorGameDifficulty::Hard);
+	TestFalse(TEXT("a save starts with the control hints unseen"), Save->bControlHintsSeen);
+
+	TestTrue(TEXT("control hints saved"), UWarriorSaveGame::SaveControlHintsSeenToSlot(StashTestSlot));
+	LoadTestStash()->Save();
+	TestTrue(TEXT("saving the stash keeps the hints seen"), UWarriorSaveGame::LoadOrCreate(StashTestSlot)->bControlHintsSeen);
+	TestTrue(TEXT("saving the hints keeps the stash"), ContainsItem(LoadTestStash(), Helm.InstanceId));
 	return true;
 }
 

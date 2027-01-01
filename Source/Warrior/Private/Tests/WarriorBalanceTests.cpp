@@ -136,6 +136,8 @@ bool FWarriorBalanceWeaponFamilyDpsTest::RunTest(const FString& Parameters)
 		{ TEXT("DA_Item_Spear_Long"), TEXT("SpearLong"), 3, EGrip::Great },
 		{ TEXT("DA_Item_Axe_Starter"), TEXT("Axe"), 4, EGrip::Shielded },
 		{ TEXT("DA_Item_Axe_Starter"), TEXT("AxeUnshielded"), 4, EGrip::Unshielded },
+		{ TEXT("DA_Item_Axe_Heavy"), TEXT("Axe"), 4, EGrip::Shielded },
+		{ TEXT("DA_Item_Axe_Heavy"), TEXT("AxeUnshielded"), 4, EGrip::Unshielded },
 		{ TEXT("DA_Item_GreatAxe"), TEXT("GreatAxe"), 3, EGrip::Great },
 	};
 	for (const FCase& Case : Cases)

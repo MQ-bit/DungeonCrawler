@@ -32,6 +32,10 @@ public:
 	UPROPERTY(SaveGame)
 	TMap<EWarriorPotionType, int32> StashPotions;
 
+	/** 첫 판 조작 안내를 끝까지 보았는지 */
+	UPROPERTY(SaveGame)
+	bool bControlHintsSeen = false;
+
 	static FString GetDefaultSlotName();
 
 	/** 슬롯에 세이브가 없거나 읽지 못하면 새 세이브를 돌려준다. */
@@ -39,4 +43,6 @@ public:
 
 	/** 기존 세이브를 불러와 난이도만 바꿔 저장하므로 창고가 남는다. */
 	static bool SaveDifficultyToSlot(EWarriorGameDifficulty Difficulty, const FString& SlotName);
+
+	static bool SaveControlHintsSeenToSlot(const FString& SlotName);
 };

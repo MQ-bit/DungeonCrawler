@@ -9,6 +9,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Items/WarriorEquipLoad.h"
+#include "SaveGame/WarriorSaveGame.h"
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Components/ProgressBar.h"
@@ -32,9 +33,9 @@ namespace
 	constexpr float SkillSlotGap = 12.f;
 
 	/** 판 없이 배경 위에 바로 쓰는 글자라 밝은 바닥에서도 읽히게 그림자를 넣는다. */
-	UTextBlock* MakeHUDText(UWidgetTree& Tree)
+	UTextBlock* MakeHUDText(UWidgetTree& Tree, int32 FontSize = 15)
 	{
-		UTextBlock* Text = WarriorUI::MakeText(Tree, FText::GetEmpty(), 15, FLinearColor(0.80f, 0.72f, 0.56f));
+		UTextBlock* Text = WarriorUI::MakeText(Tree, FText::GetEmpty(), FontSize, FLinearColor(0.80f, 0.72f, 0.56f));
 		Text->SetShadowOffset(FVector2D(1.f, 1.f));
 		Text->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f));
 		return Text;
@@ -63,6 +64,16 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 		WidgetSlot->SetHorizontalAlignment(HAlign_Center);
 		WidgetSlot->SetVerticalAlignment(VAlign_Bottom);
 		WidgetSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 220.f));
+	}
+
+	if (!UWarriorSaveGame::LoadOrCreate(UWarriorSaveGame::GetDefaultSlotName())->bControlHintsSeen)
+	{
+		ControlHints.Emplace();
+		ControlHintText = MakeHUDText(Tree, 22);
+		UOverlaySlot* HintSlot = Root->AddChildToOverlay(ControlHintText);
+		HintSlot->SetHorizontalAlignment(HAlign_Center);
+		HintSlot->SetVerticalAlignment(VAlign_Bottom);
+		HintSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 300.f));
 	}
 
 	const auto AddBottomLeft = [Root](UWidget* Child, const FMargin& ScreenPadding)
@@ -144,6 +155,17 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 				ShownSkills[Index] = Skill;
 				Hero->GetHeroUIComponent()->OnAbilityIconSlotUpdated.Broadcast(Index == 0 ? WarriorGameplayTags::InputTag_Skill_1 : WarriorGameplayTags::InputTag_Skill_2, Skill->GetSkillIcon());
 			}
+		}
+	}
+
+	if (const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>(); Hero && ControlHints)
+	{
+		ControlHints->Update(*Hero, InDeltaTime);
+		ControlHintText->SetText(ControlHints->GetText());
+		if (ControlHints->IsFinished())
+		{
+			ControlHints.Reset();
+			UWarriorSaveGame::SaveControlHintsSeenToSlot(UWarriorSaveGame::GetDefaultSlotName());
 		}
 	}
 

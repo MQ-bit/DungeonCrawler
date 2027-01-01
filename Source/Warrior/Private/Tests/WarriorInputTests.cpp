@@ -5,6 +5,7 @@
 #include "Components/Input/WarriorInputComponent.h"
 #include "DataAssets/Input/DataAsset_InputConfig.h"
 #include "InputAction.h"
+#include "InputMappingContext.h"
 #include "InputTriggers.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestInputListener.h"
@@ -49,6 +50,21 @@ bool FWarriorInputTriggeredActionBindingTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("plain action presses on Started"), BoundEvents(Input, Plain) == TArray<ETriggerEvent>({ ETriggerEvent::Started, ETriggerEvent::Completed }));
 	TestTrue(TEXT("action with triggers presses on Triggered"), BoundEvents(Input, Held) == TArray<ETriggerEvent>({ ETriggerEvent::Triggered, ETriggerEvent::Completed }));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInputLeftClickDrawsTest, "DungeonCrawler.Input.LeftClickDrawsTheWeapon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInputLeftClickDrawsTest::RunTest(const FString& Parameters)
+{
+	const UInputMappingContext* Default = LoadObject<UInputMappingContext>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/Input/IMC_Default.IMC_Default"));
+	if (TestNotNull(TEXT("IMC_Default"), Default))
+	{
+		TestTrue(TEXT("left click draws while the weapon is stowed"), Default->GetMappings().ContainsByPredicate([](const FEnhancedActionKeyMapping& Mapping)
+		{
+			return Mapping.Key == EKeys::LeftMouseButton && Mapping.Action && Mapping.Action->GetName() == TEXT("IA_EquipAxe");
+		}));
+	}
 	return true;
 }
 
