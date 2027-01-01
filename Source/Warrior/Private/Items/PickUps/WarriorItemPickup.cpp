@@ -40,7 +40,7 @@ AWarriorItemPickup::AWarriorItemPickup()
 	RarityLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("RarityLight"));
 	RarityLight->SetupAttachment(PickUpCollisionSphere);
 	RarityLight->SetIntensityUnits(ELightUnits::Candelas);
-	RarityLight->SetIntensity(0.6f);
+	RarityLight->SetIntensity(0.54f);
 	RarityLight->SetAttenuationRadius(120.f);
 	RarityLight->SetCastShadows(false);
 }
@@ -80,6 +80,8 @@ void AWarriorItemPickup::SetItem(const FWarriorItemInstance& InItem)
 	const bool bFloor = GetWorld()->LineTraceSingleByChannel(Floor, Location, Location - FVector(0.f, 0.f, 300.f), ECC_Visibility, FCollisionQueryParams(NAME_None, false, this));
 	const FVector FloorOffset(0.f, 0.f, bFloor ? -Floor.Distance : 0.f);
 	RarityLight->SetLightColor(RarityColor);
+	// 같은 세기로 켜면 파랑과 보라가 어두워서 높은 등급이 덜 띈다
+	RarityLight->SetIntensity(Defaults->RarityLight->Intensity / RarityColor.GetLuminance());
 	RarityLight->SetRelativeLocation(FloorOffset + FVector(0.f, 0.f, 50.f));
 
 	// shortcut: 모델을 동기 로드한다. 떨어질 때 끊김이 보이면 비동기 로드로 바꾼다
