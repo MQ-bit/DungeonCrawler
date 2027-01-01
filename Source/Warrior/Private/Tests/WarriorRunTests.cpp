@@ -5,6 +5,7 @@
 #include "Tests/WarriorTestRig.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Dungeon/WarriorDungeonBuilder.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
 #include "Dungeon/WarriorTreasureChest.h"
@@ -78,6 +79,21 @@ namespace
 			return Item ? Item->InstanceId : FGuid();
 		}
 	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunWaitsForDungeonTest, "DungeonCrawler.Run.StartRunWaitsForDungeon",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunWaitsForDungeonTest::RunTest(const FString& Parameters)
+{
+	FRunTestRig Rig;
+	TestTrue(TEXT("a hand-made map is always ready"), Rig.GameMode->IsDungeonReady());
+
+	const FWarriorItemInstance Helm = Rig.PutInStash(TEXT("DA_Item_Helm_Test"));
+	Rig.World->SpawnActor<AWarriorDungeonBuilder>();
+	TestFalse(TEXT("an unfinished dungeon is not ready"), Rig.GameMode->IsDungeonReady());
+	TestFalse(TEXT("start rejected"), Rig.GameMode->StartRun({ Helm.InstanceId }));
+	TestTrue(TEXT("helm stays in the saved stash"), HasItem(Rig.ReloadStashItems(), Helm.InstanceId));
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunStartRunTakesLoadoutTest, "DungeonCrawler.Run.StartRunTakesLoadout",
