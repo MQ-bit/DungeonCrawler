@@ -33,6 +33,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Potion")
 	TObjectPtr<UAnimMontage> DrinkMontage;
 
+	/** 마시는 동안 오른손에 드는 병 */
+	UPROPERTY(EditDefaultsOnly, Category = "Potion")
+	TObjectPtr<UStaticMesh> BottleMesh;
+
+	/** 오른손 뼈(hand_r) 기준 병의 자리 */
+	UPROPERTY(EditDefaultsOnly, Category = "Potion")
+	FTransform BottleTransform = FTransform(FRotator::ZeroRotator, FVector(-9.f, 5.f, -7.f), FVector(0.38f));
+
 	/** 다 마셨을 때 낼 소리 */
 	UPROPERTY(EditDefaultsOnly, Category = "Potion")
 	TObjectPtr<USoundBase> DrinkSound;
@@ -47,4 +55,7 @@ private:
 	bool bHoldingPotion = false;
 
 	TWeakObjectPtr<AActor> HiddenWeapon;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Bottle;
 };

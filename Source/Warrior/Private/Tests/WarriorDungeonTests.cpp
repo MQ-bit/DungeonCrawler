@@ -6,6 +6,8 @@
 #include "Tests/WarriorTestEnemy.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
 #include "Dungeon/WarriorExtractionZone.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Controllers/WarriorAIController.h"
 #include "AbilitySystemComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
@@ -51,6 +53,19 @@ namespace
 			Hero->GetWarriorAbilitySystemComponent()->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), Value);
 		}
 	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEnemyCameraTest, "DungeonCrawler.Enemy.DoesNotPushCamera",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEnemyCameraTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FHeroTestRig Rig;
+	const AWarriorTestEnemyCharacter* Enemy = Rig.World->SpawnActor<AWarriorTestEnemyCharacter>();
+	TestEqual(TEXT("body lets the camera line through"), Enemy->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Camera), ECR_Ignore);
+	TestEqual(TEXT("mesh lets the camera line through"), Enemy->GetMesh()->GetCollisionResponseToChannel(ECC_Camera), ECR_Ignore);
+	const AWarriorHeroWeapon* Weapon = Rig.World->SpawnActor<AWarriorHeroWeapon>();
+	TestEqual(TEXT("so does a weapon in hand"), Weapon->FindComponentByClass<UStaticMeshComponent>()->GetCollisionResponseToChannel(ECC_Camera), ECR_Ignore);
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEnemyTargetAcquiredEventTest, "DungeonCrawler.Enemy.TargetAcquiredEventOnce",

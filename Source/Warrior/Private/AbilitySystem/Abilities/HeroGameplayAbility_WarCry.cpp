@@ -1,6 +1,7 @@
 #include "AbilitySystem/Abilities/HeroGameplayAbility_WarCry.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemBlueprintLibrary.h"
+#include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
@@ -54,11 +55,18 @@ void UHeroGameplayAbility_WarCry::ActivateAbility(const FGameplayAbilitySpecHand
 	{
 		return;
 	}
+	UAbilityTask_WaitGameplayEvent* WaitShout = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, WarriorGameplayTags::Player_Event_ActivateRage, nullptr, true);
+	WaitShout->EventReceived.AddDynamic(this, &ThisClass::OnShout);
+	WaitShout->ReadyForActivation();
+	PlayMontageThenEnd();
+}
+
+void UHeroGameplayAbility_WarCry::OnShout(FGameplayEventData Payload)
+{
 	AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
 	ApplyWarCry(Hero, Radius);
 	if (SkillEffect)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Hero->GetActorLocation() - FVector(0.f, 0.f, Hero->GetSimpleCollisionHalfHeight()));
 	}
-	PlayMontageThenEnd();
 }
