@@ -1,8 +1,10 @@
 #include "Dungeon/WarriorExtractionZone.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
+#include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/BoxComponent.h"
+#include "Controllers/WarriorAIController.h"
 #include "EngineUtils.h"
 #include "WarriorGameplayTags.h"
 
@@ -39,7 +41,7 @@ void AWarriorExtractionZone::AdvanceHold(float DeltaSeconds)
 		return;
 	}
 
-	const AWarriorHeroCharacter* Hero = FindHero();
+	AWarriorHeroCharacter* Hero = FindHero();
 	const UAbilitySystemComponent* ASC = Hero ? Hero->GetWarriorAbilitySystemComponent() : nullptr;
 	if (!ASC || ASC->HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead) || !IsActorInside(Hero))
 	{
@@ -47,6 +49,10 @@ void AWarriorExtractionZone::AdvanceHold(float DeltaSeconds)
 		return;
 	}
 
+	if (HeldSeconds == 0.f)
+	{
+		AlertEnemies(*Hero);
+	}
 	HeldSeconds += DeltaSeconds;
 	if (HeldSeconds >= HoldSeconds)
 	{
@@ -102,6 +108,18 @@ AWarriorHeroCharacter* AWarriorExtractionZone::FindHero()
 		return *It;
 	}
 	return nullptr;
+}
+
+void AWarriorExtractionZone::AlertEnemies(AWarriorHeroCharacter& Hero) const
+{
+	for (TActorIterator<AWarriorEnemyCharacter> It(GetWorld()); It; ++It)
+	{
+		AWarriorAIController* Controller = It->GetController<AWarriorAIController>();
+		if (Controller && FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) <= AlertRadius)
+		{
+			Controller->AcquireTarget(Hero);
+		}
+	}
 }
 
 void AWarriorExtractionZone::HandleHeroHealthChanged(const FOnAttributeChangeData& Data)

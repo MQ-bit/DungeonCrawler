@@ -10,7 +10,7 @@ struct FOnAttributeChangeData;
 
 DECLARE_MULTICAST_DELEGATE(FOnExtractionCompleted);
 
-/** 출구. 켜져 있는 동안 주인공이 안에서 버티면 탈출을 알린다. 체력이 줄거나 나가면 처음부터 다시 버틴다. */
+/** 출구. 켜져 있는 동안 주인공이 안에서 버티면 탈출을 알린다. 버티기 시작하면 둘레의 적이 몰려온다. 체력이 줄거나 나가면 처음부터 다시 버틴다. */
 UCLASS()
 class WARRIOR_API AWarriorExtractionZone : public AActor
 {
@@ -22,7 +22,11 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, Category = "Extraction", meta = (ClampMin = "0.1"))
-	float HoldSeconds = 3.f;
+	float HoldSeconds = 10.f;
+
+	/** 버티기 시작할 때 주인공을 쫓게 되는 적의 범위(cm). 기본값은 출구가 있는 방 하나를 덮는다. */
+	UPROPERTY(EditAnywhere, Category = "Extraction", meta = (ClampMin = "0"))
+	float AlertRadius = 1600.f;
 
 	/** 완료되면 한 번만 알린다. */
 	FOnExtractionCompleted OnExtractionCompleted;
@@ -43,6 +47,7 @@ protected:
 
 private:
 	AWarriorHeroCharacter* FindHero();
+	void AlertEnemies(AWarriorHeroCharacter& Hero) const;
 	void HandleHeroHealthChanged(const FOnAttributeChangeData& Data);
 
 	UPROPERTY(VisibleAnywhere, Category = "Extraction")

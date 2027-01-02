@@ -73,23 +73,26 @@ void AWarriorAIController::BeginPlay()
 }
 
 
+void AWarriorAIController::AcquireTarget(AActor& Target)
+{
+	UBlackboardComponent* BlackboardComponent = GetBlackboardComponent();
+	if (!BlackboardComponent || BlackboardComponent->GetValueAsObject(FName("TargetActor")))
+	{
+		return;
+	}
+	BlackboardComponent->SetValueAsObject(FName("TargetActor"), &Target);
+
+	// 보스 체력 막대처럼 교전이 시작될 때 켜야 하는 능력이 이 이벤트로 발동한다
+	FGameplayEventData EventData;
+	EventData.Instigator = GetPawn();
+	EventData.Target = &Target;
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(GetPawn(), WarriorGameplayTags::Enemy_Event_TargetAcquired, EventData);
+}
+
 void AWarriorAIController::OnEnemyPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-
-	if (UBlackboardComponent* BlackboardComponent = GetBlackboardComponent())
+	if (Stimulus.WasSuccessfullySensed() && Actor)
 	{
-		if (!BlackboardComponent->GetValueAsObject(FName("TargetActor")))
-		{
-			if (Stimulus.WasSuccessfullySensed() && Actor)
-			{
-				BlackboardComponent->SetValueAsObject(FName("TargetActor"), Actor);
-
-				// 보스 체력 막대처럼 교전이 시작될 때 켜야 하는 능력이 이 이벤트로 발동한다
-				FGameplayEventData EventData;
-				EventData.Instigator = GetPawn();
-				EventData.Target = Actor;
-				UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(GetPawn(), WarriorGameplayTags::Enemy_Event_TargetAcquired, EventData);
-			}
-		}
+		AcquireTarget(*Actor);
 	}
 }
