@@ -10,6 +10,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/RootMotionSource.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedPlayerInput.h"
@@ -186,8 +187,37 @@ void AWarriorHeroCharacter::PostInitializeComponents()
 	ResetWalkSpeedBase();
 }
 
+const FName AWarriorHeroCharacter::HitPushName(TEXT("HitPush"));
+
+void AWarriorHeroCharacter::KnockBack(const AActor& Attacker)
+{
+	// 속도를 주면 마찰 때문에 밀리는 거리가 프레임 속도와 누르고 있는 이동 키에 따라 달라진다
+	constexpr float PushSeconds = 0.12f;
+	const TSharedPtr<FRootMotionSource_ConstantForce> Push = MakeShared<FRootMotionSource_ConstantForce>();
+	Push->InstanceName = HitPushName;
+	Push->AccumulateMode = ERootMotionAccumulateMode::Override;
+	Push->Settings.SetFlag(ERootMotionSourceSettingsFlags::IgnoreZAccumulate);
+	Push->Duration = PushSeconds;
+	Push->Force = (GetActorLocation() - Attacker.GetActorLocation()).GetSafeNormal2D() * HitPushDistance / PushSeconds;
+	Push->FinishVelocityParams.Mode = ERootMotionFinishVelocityMode::SetVelocity;
+	GetCharacterMovement()->RemoveRootMotionSource(HitPushName);
+	GetCharacterMovement()->ApplyRootMotionSource(Push);
+
+	bHitSlowed = true;
+	RefreshMaxWalkSpeed();
+	GetWorldTimerManager().SetTimer(HitSlowTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		bHitSlowed = false;
+		RefreshMaxWalkSpeed();
+	}), HitSlowSeconds, false);
+}
+
 void AWarriorHeroCharacter::OnHitReactEvent(const FGameplayEventData* Payload)
 {
+	if (const AActor* Attacker = Payload ? Payload->Instigator.Get() : nullptr)
+	{
+		KnockBack(*Attacker);
+	}
 	if (!HitFlashOverlayMaterial)
 	{
 		return;
@@ -220,6 +250,10 @@ void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 	{
 		Scale *= WarriorStaminaMath::BlockingSpeedScale;
 	}
+	if (bHitSlowed)
+	{
+		Scale *= HitSlowScale;
+	}
 	GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeedBase * Scale;
 }
 
@@ -245,7 +279,7 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 {
 	UAbilitySystemComponent* ASC = WarriorAbilitySystemComponent;
 	const AWarriorHeroWeapon* Weapon = HeroCombatComponent->GetHeroCurrentEquippedWeapon();
-	if (GetWorld()->GetTimeSeconds() - BlockStartTime <= ParryWindowSeconds)
+	if (IsInParryWindow())
 	{
 		PlayBlockReaction(Weapon && Weapon->HeroWeaponData.ParryMontage ? Weapon->HeroWeaponData.ParryMontage : ParryMontage);
 		const float Mana = ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()) + ParryMana;
@@ -290,6 +324,11 @@ EWarriorBlockResult AWarriorHeroCharacter::ReceiveBlockedAttack(AActor* Attacker
 	return EWarriorBlockResult::GuardBroken;
 }
 
+bool AWarriorHeroCharacter::IsInParryWindow() const
+{
+	return GetWorld()->GetTimeSeconds() - BlockStartTime <= ParryWindowSeconds;
+}
+
 void AWarriorHeroCharacter::PlayBlockReaction(UAnimMontage* Montage) const
 {
 	if (UAnimInstance* AnimInstance = Montage ? GetMesh()->GetAnimInstance() : nullptr)
@@ -309,7 +348,7 @@ void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 N
 
 void AWarriorHeroCharacter::OnRollingTagChanged(const FGameplayTag Tag, int32 NewCount)
 {
-	if (NewCount > 0)
+	if (NewCount > 0 && !HeroCombatComponent->IsBackstep())
 	{
 		UWarriorFunctionLibrary::ApplyTimedStatus(*WarriorAbilitySystemComponent, WarriorGameplayTags::Shared_Status_Invincible,
 			WarriorEquipLoad::GetRollInvincibleSeconds(HeroCombatComponent->GetEquipLoad()));
@@ -387,6 +426,11 @@ void AWarriorHeroCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	UpdateCamera(DeltaSeconds);
+	if (WarriorAbilitySystemComponent->TryReactivateHeldAbility())
+	{
+		// 버튼을 새로 누른 것이 아니므로, 누르고만 있어도 맞을 때마다 패링 기회가 생기지 않게 한다
+		BlockStartTime = -1000.f;
+	}
 }
 
 void AWarriorHeroCharacter::UpdateCamera(float DeltaSeconds)
@@ -411,16 +455,21 @@ void AWarriorHeroCharacter::UpdateCamera(float DeltaSeconds)
 	}
 }
 
-FVector AWarriorHeroCharacter::GetRollDirection() const
+FVector2D AWarriorHeroCharacter::GetHeldMoveKey() const
 {
 	// 구르기 콜백은 Input_Move보다 먼저 불릴 수 있어 이동 입력 벡터에는 이전 프레임의 방향이 남아 있다
-	FVector2D Key = FVector2D::ZeroVector;
 	const APlayerController* PlayerController = GetController<APlayerController>();
 	if (const UEnhancedPlayerInput* PlayerInput = PlayerController ? Cast<UEnhancedPlayerInput>(PlayerController->PlayerInput) : nullptr)
 	{
-		Key = PlayerInput->GetActionValue(InputConfigDataAsset->FindNativeInputActionByTag(WarriorGameplayTags::InputTag_Move)).Get<FVector2D>();
+		return PlayerInput->GetActionValue(InputConfigDataAsset->FindNativeInputActionByTag(WarriorGameplayTags::InputTag_Move)).Get<FVector2D>();
 	}
-	return Key.IsNearlyZero() ? GetActorForwardVector() : FRotator(0.f, GetControlRotation().Yaw, 0.f).RotateVector(FVector(Key.Y, Key.X, 0.f)).GetSafeNormal2D();
+	return FVector2D::ZeroVector;
+}
+
+FVector AWarriorHeroCharacter::GetRollDirection() const
+{
+	const FVector2D Key = GetHeldMoveKey();
+	return Key.IsNearlyZero() ? -GetActorForwardVector() : FRotator(0.f, GetControlRotation().Yaw, 0.f).RotateVector(FVector(Key.Y, Key.X, 0.f)).GetSafeNormal2D();
 }
 
 float AWarriorHeroCharacter::ComputeMontageReach(const UAnimMontage* Montage)

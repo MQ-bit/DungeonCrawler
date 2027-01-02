@@ -33,12 +33,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetGuardMontageOr(UAnimMontage* Fallback) const;
 
-	/** 장비 무게에 맞는 구르기. 든 무기에 지정돼 있으면 그것, 무기를 들지 않았으면 Fallback 셋 중 하나 */
+	/** 장비 무게에 맞는 구르기. 든 무기에 지정돼 있으면 그것, 무기를 들지 않았으면 Fallback 셋 중 하나. 이동 키를 누르지 않았으면 뒤로 물러나는 동작 */
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	UAnimMontage* GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const;
 
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
 	float GetRollDistance() const;
+
+	/** 이동 키 없이 구르기를 누르면 구르는 대신 뒤로 짧게 물러난다 */
+	bool IsBackstep() const { return GetBackstepMontage() != nullptr; }
 
 	/** 전력 질주 중이거나 구르는 동안 누른 약공격이면 든 무기의 그 동작, 아니면 Fallback */
 	UFUNCTION(BlueprintPure, Category = "Warrior|Combat")
@@ -49,6 +52,7 @@ public:
 	/** 든 무기의 처형 가운데 지금 Enemy에게 쓸 수 있는 것들 */
 	TArray<FWarriorExecution> FindExecutions(const AWarriorEnemyCharacter& Enemy) const;
 
+	virtual void ToggleWeaponCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType = EToggleDamageType::CurrentEquippedWeapon) override;
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
 	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
@@ -71,5 +75,12 @@ protected:
 	virtual void ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType) override;
 
 private:
+	/** 이동 키를 누르고 있거나 몽타주가 없으면 nullptr */
+	UAnimMontage* GetBackstepMontage() const;
+
+	/** 한 손으로 드는 무기와 맨손의 물러나기. 두 손 무기는 무기 데이터에 따로 둔다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Warrior|Combat")
+	TObjectPtr<UAnimMontage> BackstepMontage;
+
 	FTSTicker::FDelegateHandle HitStopHandle;
 };

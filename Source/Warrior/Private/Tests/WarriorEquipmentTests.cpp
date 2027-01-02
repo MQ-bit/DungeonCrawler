@@ -611,7 +611,12 @@ bool FWarriorRollDirectionTest::RunTest(const FString& Parameters)
 {
 	const WarriorTests::FHeroTestRig Rig;
 	Rig.Hero->SetActorRotation(FRotator(0.f, 90.f, 0.f));
-	TestTrue(TEXT("no key: where the body faces"), Rig.Hero->GetRollDirection().Equals(FVector::YAxisVector, 0.01f));
+	TestTrue(TEXT("no key: away from where the body faces"), Rig.Hero->GetRollDirection().Equals(-FVector::YAxisVector, 0.01f));
+	UAnimMontage* Roll = NewObject<UAnimMontage>();
+	UAnimMontage* Backstep = NewObject<UAnimMontage>();
+	FindFProperty<FObjectProperty>(UHeroCombatComponent::StaticClass(), TEXT("BackstepMontage"))->SetObjectPropertyValue_InContainer(Rig.Combat(), Backstep);
+	TestTrue(TEXT("no key: steps back"), Rig.Combat()->IsBackstep() && Rig.Combat()->GetRollMontageOr(Roll, nullptr, nullptr) == Backstep);
+	TestTrue(TEXT("a backstep is shorter than a roll"), Rig.Combat()->GetRollDistance() < WarriorEquipLoad::GetRollDistance(EWarriorEquipLoad::Heavy));
 
 	UDataAsset_InputConfig* InputConfig = LoadObject<UDataAsset_InputConfig>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/DA_InputConfig.DA_InputConfig"));
 	FindFProperty<FObjectProperty>(AWarriorHeroCharacter::StaticClass(), TEXT("InputConfigDataAsset"))->SetObjectPropertyValue_InContainer(Rig.Hero, InputConfig);
@@ -630,6 +635,7 @@ bool FWarriorRollDirectionTest::RunTest(const FString& Parameters)
 
 	PressMoveKey(FVector2D(0.f, -1.f));
 	TestTrue(TEXT("back key: away from the camera's facing"), Rig.Hero->GetRollDirection().Equals(-FVector::YAxisVector, 0.01f));
+	TestTrue(TEXT("with a key it is a roll"), !Rig.Combat()->IsBackstep() && Rig.Combat()->GetRollMontageOr(Roll, nullptr, nullptr) == Roll);
 
 	// 앞으로 걷던 프레임의 이동이 남아 있어도 지금 눌린 키를 따른다
 	Rig.Hero->AddMovementInput(FVector::YAxisVector);

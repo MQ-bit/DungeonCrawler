@@ -46,6 +46,10 @@ UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) co
 
 UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const
 {
+	if (UAnimMontage* Backstep = GetBackstepMontage())
+	{
+		return Backstep;
+	}
 	const auto Pick = [Tier = GetEquipLoad()](UAnimMontage* Medium, UAnimMontage* Light, UAnimMontage* Heavy)
 	{
 		UAnimMontage* Montage = Tier == EWarriorEquipLoad::Light ? Light : Tier == EWarriorEquipLoad::Heavy ? Heavy : Medium;
@@ -58,7 +62,29 @@ UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback, UAn
 
 float UHeroCombatComponent::GetRollDistance() const
 {
-	return WarriorEquipLoad::GetRollDistance(GetEquipLoad());
+	return IsBackstep() ? WarriorEquipLoad::GetBackstepDistance(GetEquipLoad()) : WarriorEquipLoad::GetRollDistance(GetEquipLoad());
+}
+
+UAnimMontage* UHeroCombatComponent::GetBackstepMontage() const
+{
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	if (!Hero || Hero->IsHoldingMoveKey())
+	{
+		return nullptr;
+	}
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	return Weapon && Weapon->HeroWeaponData.BackstepMontage ? Weapon->HeroWeaponData.BackstepMontage : BackstepMontage;
+}
+
+void UHeroCombatComponent::ToggleWeaponCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)
+{
+	Super::ToggleWeaponCollision(bShouldEnable, ToggleDamageType);
+
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	if (!bShouldEnable && Hero)
+	{
+		Hero->GetWarriorAbilitySystemComponent()->OpenRollCancel();
+	}
 }
 
 EWarriorEquipLoad UHeroCombatComponent::GetEquipLoad() const

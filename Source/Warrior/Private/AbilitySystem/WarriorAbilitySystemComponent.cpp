@@ -26,6 +26,10 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 	{
 		return;
 	}
+	if (InInputTag.MatchesTag(WarriorGameplayTags::InputTag_MustBeHeld))
+	{
+		HeldInput = InInputTag;
+	}
 
 	for (const FGameplayAbilitySpec& AbilitySpec : GetActivatableAbilities())
 	{
@@ -42,12 +46,13 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 				{
 					continue;
 				}
+				const bool bRoll = AbilitySpec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Roll);
 				const FGameplayAbilitySpec* Interrupted = bAttack ? FindActiveAbility(GetAttackOrRollTags()) : nullptr;
-				if (Interrupted && !bComboLinkOpen)
+				if (Interrupted ? !bComboLinkOpen : bRoll && !bRollCancelOpen && IsAttacking())
 				{
-					BufferedAttackInput = InInputTag;
+					BufferedInput = InInputTag;
 					// 강공격 입력은 누르고 있는 동안 한 번만 오므로, 뗄 때까지는 잊지 않는다
-					BufferedAttackTime = TNumericLimits<double>::Max();
+					BufferedInputTime = TNumericLimits<double>::Max();
 					return;
 				}
 				if (bAttack)
@@ -69,10 +74,40 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 void UWarriorAbilitySystemComponent::OpenComboLink()
 {
 	bComboLinkOpen = true;
-	if (BufferedAttackInput.IsValid() && GetWorld()->TimeSince(BufferedAttackTime) <= ComboInputBufferSeconds)
+	ReplayBufferedInput();
+}
+
+void UWarriorAbilitySystemComponent::OpenRollCancel()
+{
+	bRollCancelOpen = true;
+	// 받아 둔 공격은 이음 지점까지 기다린다
+	if (BufferedInput == WarriorGameplayTags::InputTag_Roll)
 	{
-		OnAbilityInputPressed(BufferedAttackInput);
+		ReplayBufferedInput();
 	}
+}
+
+void UWarriorAbilitySystemComponent::ReplayBufferedInput()
+{
+	if (BufferedInput.IsValid() && GetWorld()->TimeSince(BufferedInputTime) <= ComboInputBufferSeconds)
+	{
+		OnAbilityInputPressed(BufferedInput);
+	}
+}
+
+bool UWarriorAbilitySystemComponent::TryReactivateHeldAbility()
+{
+	static const FGameplayTagContainer CutByBlock = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
+		WarriorGameplayTags::Player_Ability_Attack, WarriorGameplayTags::Player_Ability_Equip_Axe, WarriorGameplayTags::Player_Ability_Unequip_Axe });
+	if (!HeldInput.IsValid() || HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead) || FindActiveAbility(CutByBlock))
+	{
+		return false;
+	}
+	const FGameplayAbilitySpec* Held = GetActivatableAbilities().FindByPredicate([this](const FGameplayAbilitySpec& Spec)
+	{
+		return Spec.GetDynamicSpecSourceTags().HasTagExact(HeldInput);
+	});
+	return Held && !Held->IsActive() && TryActivateAbility(Held->Handle);
 }
 
 void UWarriorAbilitySystemComponent::NotifyAbilityActivated(const FGameplayAbilitySpecHandle Handle, UGameplayAbility* Ability)
@@ -81,7 +116,8 @@ void UWarriorAbilitySystemComponent::NotifyAbilityActivated(const FGameplayAbili
 	if (Ability->GetAssetTags().HasAny(GetAttackOrRollTags()))
 	{
 		bComboLinkOpen = false;
-		BufferedAttackInput = FGameplayTag();
+		bRollCancelOpen = false;
+		BufferedInput = FGameplayTag();
 	}
 }
 
@@ -103,9 +139,13 @@ bool UWarriorAbilitySystemComponent::IsAttackReady(const FGameplayAbilitySpec& S
 
 void UWarriorAbilitySystemComponent::OnAbilityInputReleased(const FGameplayTag& InInputTag)
 {
-	if (InInputTag.IsValid() && InInputTag == BufferedAttackInput)
+	if (InInputTag.IsValid() && InInputTag == BufferedInput && InInputTag != WarriorGameplayTags::InputTag_Roll)
 	{
-		BufferedAttackTime = GetWorld()->GetTimeSeconds();
+		BufferedInputTime = GetWorld()->GetTimeSeconds();
+	}
+	if (InInputTag == HeldInput)
+	{
+		HeldInput = FGameplayTag();
 	}
 
 	if (!InInputTag.IsValid() || !InInputTag.MatchesTag(WarriorGameplayTags::InputTag_MustBeHeld))
@@ -176,6 +216,8 @@ void UWarriorAbilitySystemComponent::RemovedGrantedHeroWeaponAbilities(UPARAM(re
 	}
 
 	InSpecHandlesToRemove.Empty();
+	// 무기와 함께 입력 매핑이 빠지면 버튼을 뗀 이벤트가 오지 않을 수 있다
+	HeldInput = FGameplayTag();
 }
 
 bool UWarriorAbilitySystemComponent::TryActivateAbilityByTag(FGameplayTag AbilityTagToActivate)
