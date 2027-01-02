@@ -19,7 +19,7 @@ public:
 	AWarriorBaseGameMode();
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Game Settings")
-	EWarriorGameDifficulty CurrentGameDifficulty;
+	EWarriorGameDifficulty CurrentGameDifficulty = EWarriorGameDifficulty::Easy;
 
 public:
 	FORCEINLINE EWarriorGameDifficulty GetCurrentGameDifficulty() const { return CurrentGameDifficulty;}

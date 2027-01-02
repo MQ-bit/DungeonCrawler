@@ -162,6 +162,17 @@ bool FWarriorInvincibleNoDamageTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWarCryDamageTest, "DungeonCrawler.Damage.WarCryHelpsWithoutAttackPower",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorWarCryDamageTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	Rig.ASC->AddLooseGameplayTag(WarriorGameplayTags::Player_Status_WarCry);
+	Rig.Hit(30.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Light);
+	TestEqual(TEXT("30 damage becomes 36"), Rig.EnemyHealth(), 64.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorExecutionTest, "DungeonCrawler.Groggy.HittingGroggyEnemyExecutesIt",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorExecutionTest::RunTest(const FString& Parameters)

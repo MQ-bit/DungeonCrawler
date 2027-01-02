@@ -2,9 +2,10 @@
 
 
 #include "AbilitySystem/Abilities/HeroGameplayAbility_TargetLock.h"
-#include "Kismet/KismetSystemLibrary.h"
+#include "AbilitySystem/WarriorTargetLockRules.h"
+#include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
-#include "Kismet/GameplayStatics.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "Widgets/WarriorWidgetBase.h"
 #include "Controllers/WarriorHeroController.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -19,7 +20,17 @@
 
 void UHeroGameplayAbility_TargetLock::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
-	TryLockOnTarget();
+	WarriorTargetLockRules::FView View;
+	CurrentLockedActor = GetView(View) ? WarriorTargetLockRules::FindTarget(View) : nullptr;
+	if (!CurrentLockedActor)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
+	LastSeenTime = GetWorld()->GetTimeSeconds();
+	DrawTargetLockWidget();
+	SetTargetLockWidgetPosition(true);
 	InitTargetLockMovement();
 	InitTargetLockMappingContext();
 
@@ -39,177 +50,75 @@ void UHeroGameplayAbility_TargetLock::OnTargetLockTick(float DeltaTime)
 {
 	AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo();
 	AWarriorHeroController* HeroController = GetHeroControllerFromActorInfo();
-
-	if (!HeroCharacter || !HeroController)
+	WarriorTargetLockRules::FView View;
+	if (!GetView(View) || UWarriorFunctionLibrary::NativeDoesActorHaveTag(HeroCharacter, WarriorGameplayTags::Shared_Status_Dead))
 	{
 		CancelTargetLockAbility();
 		return;
 	}
 
-	if (!CurrentLockedActor ||
-		UWarriorFunctionLibrary::NativeDoesActorHaveTag(CurrentLockedActor, WarriorGameplayTags::Shared_Status_Dead) ||
-		UWarriorFunctionLibrary::NativeDoesActorHaveTag(HeroCharacter, WarriorGameplayTags::Shared_Status_Dead)
-		)
+	if (!IsValid(CurrentLockedActor) || UWarriorFunctionLibrary::NativeDoesActorHaveTag(CurrentLockedActor, WarriorGameplayTags::Shared_Status_Dead))
+	{
+		CurrentLockedActor = WarriorTargetLockRules::FindTargetAfterKill(View);
+	}
+
+	const double Now = GetWorld()->GetTimeSeconds();
+	const bool bSeen = CurrentLockedActor && View.CanSee(*CurrentLockedActor);
+	if (bSeen)
+	{
+		LastSeenTime = Now;
+	}
+	if (!CurrentLockedActor || !View.IsInRange(*CurrentLockedActor, WarriorTargetLockRules::KeepDistance) || Now - LastSeenTime > WarriorTargetLockRules::UnseenSeconds)
 	{
 		CancelTargetLockAbility();
 		return;
 	}
 
-	SetTargetLockWidgetPosition();
+	SetTargetLockWidgetPosition(bSeen);
 
-	const bool bShouldOverrideRotation =
-		!UWarriorFunctionLibrary::NativeDoesActorHaveTag(HeroCharacter, WarriorGameplayTags::Player_Status_Rolling);
+	const FRotator ToTarget = UKismetMathLibrary::FindLookAtRotation(HeroCharacter->GetActorLocation(), CurrentLockedActor->GetActorLocation());
+	const FRotator ControlRotation = HeroController->GetControlRotation();
+	// 멀리서도 가까울 때만큼 내려다보면 적이 화면 위로 밀려난다
+	const float LookDown = FMath::GetMappedRangeValueClamped(FVector2f(300.f, 1000.f), FVector2f(TargetLockCameraOffsetDistance, TargetLockFarCameraOffsetDistance),
+		FVector::Dist2D(HeroCharacter->GetActorLocation(), CurrentLockedActor->GetActorLocation()));
+	const FRotator Remaining = (ToTarget - FRotator(LookDown, 0.f, 0.f) - ControlRotation).GetNormalized();
+	const FRotator NewRotation = ControlRotation + Remaining * (1.f - FMath::Exp(-TargetLockRotationInterpSpeed * DeltaTime));
+	HeroController->SetControlRotation(FRotator(NewRotation.Pitch, NewRotation.Yaw, 0.f));
 
-	if (bShouldOverrideRotation)
+	// 전력 질주하는 동안은 이동 컴포넌트가 달리는 쪽으로 몸을 돌린다
+	if (!UWarriorFunctionLibrary::NativeDoesActorHaveTag(HeroCharacter, WarriorGameplayTags::Player_Status_Rolling) && !HeroCharacter->GetHeroStaminaComponent()->IsSprinting())
 	{
-		FRotator LookAtRot = UKismetMathLibrary::FindLookAtRotation(
-			HeroCharacter->GetActorLocation(),
-			CurrentLockedActor->GetActorLocation()
-		);
-
-		LookAtRot -= FRotator(TargetLockCameraOffsetDistance, 0.f, 0.f);
-
-		const FRotator CurrentControlRot = HeroController->GetControlRotation();
-		const FRotator TargetRot = FMath::RInterpTo(CurrentControlRot, LookAtRot, DeltaTime, TargetLockRotationInterpSpeed);
-
-		HeroController->SetControlRotation(FRotator(TargetRot.Pitch, TargetRot.Yaw, 0.f));
-		HeroCharacter->SetActorRotation(FRotator(0.f, TargetRot.Yaw, 0.f));
+		// 카메라는 부드럽게 뒤따르므로 몸은 카메라가 아니라 적을 바로 향한다
+		HeroCharacter->SetActorRotation(FMath::RInterpConstantTo(HeroCharacter->GetActorRotation(), FRotator(0.f, ToTarget.Yaw, 0.f), DeltaTime, BodyTurnSpeed));
 	}
 }
-
 
 void UHeroGameplayAbility_TargetLock::SwitchTarget(const FGameplayTag& InSwitchDirectionTag)
 {
-	GetAvailableActorsToLock();
-
-	TArray<AActor*> ActorsOnLeft;
-	TArray<AActor*> ActorsOnRight;
-	AActor* NewTargetToLock = nullptr;
-
-	GetAvailableActorsAroundTarget(ActorsOnLeft, ActorsOnRight);
-
-	if (InSwitchDirectionTag == WarriorGameplayTags::Player_Event_SwitchTarget_Left)
-	{
-		NewTargetToLock = GetNearestTargetFromAvailableActors(ActorsOnLeft);
-	}
-	else
-	{
-		NewTargetToLock = GetNearestTargetFromAvailableActors(ActorsOnRight);
-	}
-
-	if (NewTargetToLock)
-	{
-		CurrentLockedActor = NewTargetToLock;
-	}
-}
-
-
-void UHeroGameplayAbility_TargetLock::TryLockOnTarget()
-{
-	GetAvailableActorsToLock();
-
-	if (AvailableActorsToLock.IsEmpty())
-	{
-		CancelTargetLockAbility();
-		return;
-	}
-
-	CurrentLockedActor = GetNearestTargetFromAvailableActors(AvailableActorsToLock);
-
-	if (CurrentLockedActor)
-	{
-		DrawTargetLockWidget();
-
-		SetTargetLockWidgetPosition();
-	}
-	else
-	{
-		CancelTargetLockAbility();
-	}
-}
-
-void UHeroGameplayAbility_TargetLock::GetAvailableActorsToLock()
-{	
-	AvailableActorsToLock.Empty();
-
-	AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo();
-	if (!HeroCharacter)
+	WarriorTargetLockRules::FView View;
+	if (!IsValid(CurrentLockedActor) || !GetView(View))
 	{
 		return;
 	}
-
-	TArray<FHitResult> BoxTraceHits;
-
-	UKismetSystemLibrary::BoxTraceMultiForObjects(
-		HeroCharacter,
-		HeroCharacter->GetActorLocation(),
-		HeroCharacter->GetActorLocation() + HeroCharacter->GetActorForwardVector() * BoxTraceDistance,
-		TraceBoxSize / 2.f,
-		HeroCharacter->GetActorForwardVector().ToOrientationRotator(),
-		BoxTraceChannel,
-		false,
-		TArray<AActor*>(),
-		bShowPersistentDebugShape ? EDrawDebugTrace::Persistent : EDrawDebugTrace::None,
-		BoxTraceHits,
-		true
-	);
-
-	for (const FHitResult& TraceHit : BoxTraceHits)
+	if (AWarriorEnemyCharacter* Next = WarriorTargetLockRules::FindNextTarget(View, *CurrentLockedActor, InSwitchDirectionTag == WarriorGameplayTags::Player_Event_SwitchTarget_Right))
 	{
-		if (AActor* HitActor = TraceHit.GetActor())
-		{
-			if (HitActor != HeroCharacter)
-			{
-				AvailableActorsToLock.AddUnique(HitActor);
-			}
-		}
+		CurrentLockedActor = Next;
 	}
 }
 
-AActor* UHeroGameplayAbility_TargetLock::GetNearestTargetFromAvailableActors(const TArray<AActor*>& InAvailableActors)
+bool UHeroGameplayAbility_TargetLock::GetView(WarriorTargetLockRules::FView& OutView)
 {
-	AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo();
-	if (!HeroCharacter || InAvailableActors.IsEmpty())
+	const AWarriorHeroController* HeroController = GetHeroControllerFromActorInfo();
+	OutView.Hero = GetHeroCharacterFromActorInfo();
+	if (!OutView.Hero || !HeroController)
 	{
-		return nullptr;
+		return false;
 	}
-
-	float ClosestDistance = 0.f;
-	return UGameplayStatics::FindNearestActor(HeroCharacter->GetActorLocation(), InAvailableActors, ClosestDistance);
+	FRotator Rotation;
+	HeroController->GetPlayerViewPoint(OutView.Location, Rotation);
+	OutView.Yaw = Rotation.Yaw;
+	return true;
 }
-
-
-void UHeroGameplayAbility_TargetLock::GetAvailableActorsAroundTarget(TArray<AActor*>& OutActorsOnLeft, TArray<AActor*>& OutActorsOnRight)
-{
-	AWarriorHeroCharacter* HeroCharacter = GetHeroCharacterFromActorInfo();
-	if (!HeroCharacter || !CurrentLockedActor || AvailableActorsToLock.IsEmpty())
-	{
-		CancelTargetLockAbility();
-		return;
-	}
-
-	const FVector PlayerLocation = HeroCharacter->GetActorLocation();
-	const FVector PlayerToCurrentNormalized = (CurrentLockedActor->GetActorLocation() - PlayerLocation).GetSafeNormal();
-
-	for (AActor* AvailableActor : AvailableActorsToLock)
-	{
-		if (!AvailableActor || AvailableActor == CurrentLockedActor) continue;
-
-		const FVector PlayerToAvailableNormalized = (AvailableActor->GetActorLocation() - PlayerLocation).GetSafeNormal();
-
-		const FVector CrossResult = FVector::CrossProduct(PlayerToCurrentNormalized, PlayerToAvailableNormalized);
-
-		if (CrossResult.Z > 0.f)
-		{
-			OutActorsOnRight.AddUnique(AvailableActor);
-		}
-		else
-		{
-			OutActorsOnLeft.AddUnique(AvailableActor);
-		}
-	}
-}
-
 
 void UHeroGameplayAbility_TargetLock::DrawTargetLockWidget()
 {
@@ -236,16 +145,10 @@ void UHeroGameplayAbility_TargetLock::DrawTargetLockWidget()
 	}
 }
 
-void UHeroGameplayAbility_TargetLock::SetTargetLockWidgetPosition()
+void UHeroGameplayAbility_TargetLock::SetTargetLockWidgetPosition(bool bSeen)
 {
-	if (!DrawnTargetLockWidget || !CurrentLockedActor)
-	{
-		CancelTargetLockAbility();
-		return;
-	}
-
 	AWarriorHeroController* HeroController = GetHeroControllerFromActorInfo();
-	if (!HeroController)
+	if (!DrawnTargetLockWidget || !HeroController)
 	{
 		return;
 	}
@@ -253,11 +156,12 @@ void UHeroGameplayAbility_TargetLock::SetTargetLockWidgetPosition()
 	FVector2D ScreenPosition;
 	const bool bProjected = UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(
 		HeroController,
-		CurrentLockedActor->GetActorLocation(),
+		WarriorTargetLockRules::GetAimPoint(*CurrentLockedActor),
 		ScreenPosition,
 		true
 	);
 
+	DrawnTargetLockWidget->SetVisibility(bSeen && bProjected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
 	if (!bProjected)
 	{
 		return;
@@ -325,8 +229,6 @@ void UHeroGameplayAbility_TargetLock::CancelTargetLockAbility()
 
 void UHeroGameplayAbility_TargetLock::CleanUp()
 {
-	AvailableActorsToLock.Empty();
-
 	CurrentLockedActor = nullptr;
 
 	if (DrawnTargetLockWidget)

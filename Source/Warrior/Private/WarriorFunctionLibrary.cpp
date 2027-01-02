@@ -5,6 +5,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Interfaces/PawnCombatInterface.h"
 #include "GenericTeamAgentInterface.h"
 #include "Kismet/KismetMathLibrary.h"
@@ -134,12 +136,17 @@ FGameplayTag UWarriorFunctionLibrary::ComputeHitReactDirectionTag(AActor* InAtta
 
 bool UWarriorFunctionLibrary::IsValidBlock(AActor* InAttacker, AActor* InDefender)
 {
-    check(InAttacker && InDefender);
+	check(InAttacker && InDefender);
 
-    // 공격자가 바라보는 방향이 아니라 서 있는 위치로 본다: 수비자 정면 좌우 60도 안이면 막힌다
-    const FVector ToAttacker = (InAttacker->GetActorLocation() - InDefender->GetActorLocation()).GetSafeNormal2D();
-    const FVector Forward = InDefender->GetActorForwardVector().GetSafeNormal2D();
-    return FVector::DotProduct(Forward, ToAttacker) >= FMath::Cos(FMath::DegreesToRadians(60.f));
+	// 방패는 정면 120도, 몸을 가리지 못하는 무기는 90도를 막는다
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(InDefender);
+	const bool bHasShield = Hero && Hero->GetHeroEquipmentComponent()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Shield);
+	const float HalfAngle = bHasShield ? 60.f : 45.f;
+
+	// 공격자가 바라보는 방향이 아니라 서 있는 위치로 본다
+	const FVector ToAttacker = (InAttacker->GetActorLocation() - InDefender->GetActorLocation()).GetSafeNormal2D();
+	const FVector Forward = InDefender->GetActorForwardVector().GetSafeNormal2D();
+	return FVector::DotProduct(Forward, ToAttacker) >= FMath::Cos(FMath::DegreesToRadians(HalfAngle));
 }
 
 UGameplayEffect* UWarriorFunctionLibrary::MakeTimedStatusEffect(FGameplayTag StatusTag, float Seconds)
@@ -276,19 +283,7 @@ void UWarriorFunctionLibrary::SaveCurrentGameDifficulty(EWarriorGameDifficulty I
 
 bool UWarriorFunctionLibrary::TryLoadSavedGameDifficulty(EWarriorGameDifficulty& OutSavedDifficulty)
 {
-    if (UGameplayStatics::DoesSaveGameExist(WarriorGameplayTags::GameData_SaveGame_Slot_1.GetTag().ToString(), 0))
-    {
-        USaveGame* SaveGameObject = UGameplayStatics::LoadGameFromSlot(WarriorGameplayTags::GameData_SaveGame_Slot_1.GetTag().ToString(),0);
-
-		if (UWarriorSaveGame* WarriorSaveGameObject = Cast<UWarriorSaveGame>(SaveGameObject))
-		{
-            OutSavedDifficulty = WarriorSaveGameObject->SavedCurrentGameDifficulty;
-
- 
-
-            return true;
-		}
-    }
-
-    return false;
+	// 세이브가 없어도 새 세이브의 값을 준다. 실패로 끝내면 설정 창이 실제와 다른 난이도를 보여 준다
+	OutSavedDifficulty = UWarriorSaveGame::LoadOrCreate(UWarriorSaveGame::GetDefaultSlotName())->SavedCurrentGameDifficulty;
+	return true;
 }

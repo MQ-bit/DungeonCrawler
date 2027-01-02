@@ -242,7 +242,7 @@ void AWarriorHeroController::ShowRunResult()
 	}
 
 	UWarriorRunResultWidget* Result = CreateWidget<UWarriorRunResultWidget>(this);
-	Result->Setup(GameMode->GetRunState() == EWarriorRunState::Extracted, GameMode->GetRunResultItems());
+	Result->Setup(GameMode->GetRunState() == EWarriorRunState::Extracted, GameMode->GetRunResultItems(), GameMode->GetRunResultPotions());
 	ShowUIScreen(Result);
 	SetPause(true);
 }

@@ -21,6 +21,7 @@ namespace WarriorUI
 	inline const FLinearColor TextColor(0.68f, 0.58f, 0.42f);
 	inline const FLinearColor DimTextColor(0.32f, 0.27f, 0.20f);
 	inline const FLinearColor WarningColor(0.76f, 0.11f, 0.07f);
+	inline const FLinearColor BetterColor(0.20f, 0.46f, 0.14f);
 
 	inline const FLinearColor StaminaColor(0.42f, 0.34f, 0.14f);
 	inline const FLinearColor ManaColor(0.07f, 0.14f, 0.30f);
@@ -46,7 +47,7 @@ namespace WarriorUI
 	UWarriorLambdaButton* MakeItemSlot(UWidgetTree& Tree, const FWarriorItemInstance* Item, const FVector2D& Size, const FText& EmptyLabel = FText::GetEmpty(),
 		bool bSelected = false, TFunction<void()> OnClicked = nullptr);
 
-	/** 이름, 등급과 부위, 스탯을 쓰고, bCompare면 같은 부위에 입은 장비(Worn)를 이어 쓴다. */
+	/** 이름, 등급과 부위, 스탯을 쓰고, bCompare면 같은 부위에 입은 장비(Worn)와의 차이를 스탯 옆에 적고, 그 장비를 이어 쓴다. */
 	void AddItemDetails(UWidgetTree& Tree, UVerticalBox& Box, const FWarriorItemInstance& Item, bool bCompare, const FWarriorItemInstance* Worn = nullptr);
 
 	/** 테두리 두른 막대를 Parent에 붙인다. */

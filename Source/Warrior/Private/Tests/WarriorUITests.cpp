@@ -93,8 +93,51 @@ bool FWarriorUIDescribeStatsTextTest::RunTest(const FString& Parameters)
 	const FString WeaponText = WarriorItemDisplay::DescribeStats(MakeUIItem(TEXT("DA_Item_Weapon_Test"))).ToString();
 	TestTrue(TEXT("weapon damage first: ") + WeaponText, WeaponText.StartsWith(TEXT("기본 데미지")));
 
+	FWarriorItemInstance Worn = MakeUIItem(TEXT("DA_Item_Helm_Test"));
+	Worn.Affixes = { { WarriorGameplayTags::Stat_MaxHealth, 15.f }, { WarriorGameplayTags::Stat_AttackSpeed, 0.05f } };
+	TMap<FString, FWarriorStatLine> Lines;
+	for (const FWarriorStatLine& Line : WarriorItemDisplay::GetStatLines(Helm, &Worn))
+	{
+		Lines.Add(Line.Text.ToString(), Line);
+	}
+	const auto TestChange = [this, &Lines](const TCHAR* Text, const TCHAR* Change, bool bBetter)
+	{
+		const FWarriorStatLine* Line = Lines.Find(Text);
+		if (TestNotNull(Text, Line))
+		{
+			TestEqual(FString(Text) + TEXT(" change"), Line->Change.ToString(), FString(Change));
+			TestTrue(FString(Text) + TEXT(" direction"), Line->Change.IsEmpty() || Line->bBetter == bBetter);
+		}
+	};
+	TestChange(TEXT("공격력 +3"), TEXT("▲ 3"), true);
+	TestChange(TEXT("최대 체력 +25"), TEXT("▼ 10"), false);
+	TestChange(TEXT("방어력 +5"), TEXT(""), true);
+	TestChange(TEXT("이동 속도 +4%"), TEXT("▲ 4%"), true);
+	TestChange(TEXT("공격 속도 +0%"), TEXT("▼ 5%"), false);
+
 	TestEqual(TEXT("load line"), WarriorItemDisplay::DescribeEquipLoad(25.5f).ToString(), FString(TEXT("무게 25.5 / 60 (42%) · 보통 · 이동 -5%")));
 	TestEqual(TEXT("light load has no penalty"), WarriorItemDisplay::DescribeEquipLoad(3.f).ToString(), FString(TEXT("무게 3 / 60 (5%) · 가벼움")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUIBossBarRangeTest, "DungeonCrawler.UI.BossBarOnlyNearTheBoss",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUIBossBarRangeTest::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("giant notices at 32m"), UEnemyUIComponent::IsCloseEnoughForScreenWidget(3200.f));
+	TestFalse(TEXT("gone after running away"), UEnemyUIComponent::IsCloseEnoughForScreenWidget(5000.f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUIHideHeroNearCameraTest, "DungeonCrawler.UI.HeroHidesWhenCameraIsClose",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUIHideHeroNearCameraTest::RunTest(const FString& Parameters)
+{
+	TestFalse(TEXT("normal camera distance"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 217.f));
+	TestFalse(TEXT("back against a wall, seen from above"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 95.f));
+	TestTrue(TEXT("inside the body"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 50.f));
+	TestTrue(TEXT("stays hidden at the edge"), AWarriorHeroCharacter::ShouldHideFromCamera(true, 78.f));
+	TestFalse(TEXT("stays visible at the edge"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 78.f));
 	return true;
 }
 

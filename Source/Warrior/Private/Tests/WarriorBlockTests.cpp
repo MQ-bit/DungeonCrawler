@@ -2,7 +2,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystemBlueprintLibrary.h"
 #include "Animation/AnimMontage.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/RootMotionSource.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -69,7 +72,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockPositionTest, "DungeonCrawler.Bloc
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBlockPositionTest::RunTest(const FString& Parameters)
 {
-	const WarriorTests::FHeroTestRig Rig;
+	const FBlockRig Rig;
 	const auto IsBlockedFrom = [&Rig](float Degrees)
 	{
 		const float Radians = FMath::DegreesToRadians(Degrees);
@@ -77,10 +80,30 @@ bool FWarriorBlockPositionTest::RunTest(const FString& Parameters)
 		AActor* Attacker = SpawnEnemy(Rig.World, FVector(FMath::Cos(Radians), FMath::Sin(Radians), 0.f) * 300.f);
 		return UWarriorFunctionLibrary::IsValidBlock(Attacker, Rig.Hero);
 	};
-	TestTrue(TEXT("straight ahead"), IsBlockedFrom(0.f));
-	TestTrue(TEXT("50 degrees off"), IsBlockedFrom(50.f));
-	TestFalse(TEXT("70 degrees off"), IsBlockedFrom(70.f));
-	TestFalse(TEXT("from behind"), IsBlockedFrom(180.f));
+	TestTrue(TEXT("weapon: 40 degrees off"), IsBlockedFrom(40.f));
+	TestFalse(TEXT("weapon: 50 degrees off"), IsBlockedFrom(50.f));
+
+	TestTrue(TEXT("shield equipped"), Rig.EquipTestShield());
+	TestTrue(TEXT("shield: straight ahead"), IsBlockedFrom(0.f));
+	TestTrue(TEXT("shield: 50 degrees off"), IsBlockedFrom(50.f));
+	TestTrue(TEXT("shield: 50 degrees off on the other side"), IsBlockedFrom(-50.f));
+	TestFalse(TEXT("shield: 70 degrees off"), IsBlockedFrom(70.f));
+	TestFalse(TEXT("shield: from behind"), IsBlockedFrom(180.f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockFacingTest, "DungeonCrawler.Block.BlockingFacesTheCamera",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockFacingTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	const UCharacterMovementComponent* Movement = Rig.Hero->GetCharacterMovement();
+	TestTrue(TEXT("walks where it goes"), Movement->bOrientRotationToMovement && !Movement->bUseControllerDesiredRotation);
+	Rig.StartBlock(0.f);
+	TestTrue(TEXT("blocking: looks where the camera looks"), !Movement->bOrientRotationToMovement && Movement->bUseControllerDesiredRotation);
+	const FGameplayTagContainer BlockAbilityTags(WarriorGameplayTags::Player_Ability_Block);
+	Rig.ASC->CancelAbilities(&BlockAbilityTags);
+	TestTrue(TEXT("lowered: walks where it goes again"), Movement->bOrientRotationToMovement && !Movement->bUseControllerDesiredRotation);
 	return true;
 }
 
@@ -203,6 +226,55 @@ bool FWarriorBlockParryGroggyTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("one parry is not enough"), EnemyASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
 	Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f);
 	TestTrue(TEXT("second parry fills the gauge"), EnemyASC->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Groggy));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockReraisedTest, "DungeonCrawler.Block.ReraisedGuardDoesNotParry",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockReraisedTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	UWarriorAbilitySystemComponent* ASC = Rig.Hero->GetWarriorAbilitySystemComponent();
+	FGameplayAbilitySpec Spec(UWarriorTestBlockAbility::StaticClass());
+	Spec.GetDynamicSpecSourceTags().AddTag(WarriorGameplayTags::InputTag_MustBeHeld_Block);
+	const FGameplayAbilitySpecHandle Block = ASC->GiveAbility(Spec);
+	Rig.World->TimeSeconds = 10.f;
+	ASC->OnAbilityInputPressed(WarriorGameplayTags::InputTag_MustBeHeld_Block);
+	TestTrue(TEXT("a fresh press can parry"), Rig.Hero->IsInParryWindow());
+
+	ASC->CancelAbilityHandle(Block);
+	Rig.World->TimeSeconds = 10.1f;
+	Rig.Hero->Tick(0.01f);
+	TestTrue(TEXT("still within the press: can parry"), Rig.Hero->IsInParryWindow());
+
+	ASC->CancelAbilityHandle(Block);
+	Rig.World->TimeSeconds = 10.5f;
+	Rig.Hero->Tick(0.01f);
+	TestTrue(TEXT("the held guard is back up"), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking));
+	TestTrue(TEXT("but it only blocks"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Blocked);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorHitPushTest, "DungeonCrawler.Combat.HitPushesAndSlows",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorHitPushTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	UCharacterMovementComponent* Movement = Rig.Hero->GetCharacterMovement();
+	Rig.Hero->RefreshMaxWalkSpeed();
+	const float WalkSpeed = Movement->MaxWalkSpeed;
+	FGameplayEventData Hit;
+	Hit.Instigator = Rig.Enemy;
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Rig.Hero, WarriorGameplayTags::Shared_Event_HitReact, Hit);
+	const TSharedPtr<FRootMotionSource> Push = Movement->GetRootMotionSource(AWarriorHeroCharacter::HitPushName);
+	if (TestTrue(TEXT("pushed"), Push.IsValid()))
+	{
+		const FVector Offset = static_cast<const FRootMotionSource_ConstantForce&>(*Push).Force * Push->Duration;
+		TestTrue(TEXT("20 to 30 cm away from the attacker"), Offset.Equals(FVector(-25.f, 0.f, 0.f), 5.f));
+	}
+	TestTrue(TEXT("slowed"), Movement->MaxWalkSpeed < WalkSpeed);
+	WarriorTests::AdvanceTimers(Rig.World, 0.5f, 0.1f);
+	TestEqual(TEXT("back to full speed"), Movement->MaxWalkSpeed, WalkSpeed);
 	return true;
 }
 

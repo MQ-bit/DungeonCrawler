@@ -4,6 +4,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
+#include "Components/UI/EnemyUIComponent.h"
 #include "Dungeon/WarriorDarkness.h"
 #include "Dungeon/WarriorDungeonBuilder.h"
 #include "Dungeon/WarriorDungeonEnemySpawner.h"
@@ -21,7 +22,7 @@ AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 {
 	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Leather"), TEXT("DA_Item_Helm_Iron"), TEXT("DA_Item_Chest_Padded"), TEXT("DA_Item_Chest_Plate"),
 		TEXT("DA_Item_Hands_Leather"), TEXT("DA_Item_Hands_Iron"), TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"),
-		TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift"), TEXT("DA_Item_Greatsword"), TEXT("DA_Item_GreatAxe"),
+		TEXT("DA_Item_Sword"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift"), TEXT("DA_Item_Greatsword"), TEXT("DA_Item_GreatAxe"),
 		TEXT("DA_Item_Spear_Short"), TEXT("DA_Item_Spear_Long"),
 		TEXT("DA_Item_Shield_Round"), TEXT("DA_Item_Shield_Runes"), TEXT("DA_Item_Shield_Eagle"), TEXT("DA_Item_Shield_Viking"), TEXT("DA_Item_Shield_Star") })
 	{
@@ -178,9 +179,16 @@ void AWarriorDungeonGameMode::FinishRun(bool bExtracted)
 	const TArray<FWarriorItemInstance> Carried = Hero ? Hero->GetHeroInventoryComponent()->GetCarriedItems() : TArray<FWarriorItemInstance>();
 	RunResultItems = Carried.FilterByPredicate([](const FWarriorItemInstance& Item) { return !UWarriorStash::IsStarterItem(Item); });
 
+	RunResultPotions = Hero ? Hero->GetHeroInventoryComponent()->GetPotions() : TMap<EWarriorPotionType, int32>();
+
 	if (UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>())
 	{
-		GameInstance->GetStash()->CompleteRun(bExtracted, Carried, Hero ? Hero->GetHeroInventoryComponent()->GetPotions() : TMap<EWarriorPotionType, int32>());
+		GameInstance->GetStash()->CompleteRun(bExtracted, Carried, RunResultPotions);
+	}
+	// 보스 막대가 결과 화면 위에 남지 않게 한다
+	for (TActorIterator<AWarriorEnemyCharacter> It(GetWorld()); It; ++It)
+	{
+		It->GetEnemyUIComponent()->RemoveEnemyDrawnWidgetsIfAny();
 	}
 	SetZonesActive(false);
 	for (TActorIterator<AWarriorDarkness> It(GetWorld()); It; ++It)

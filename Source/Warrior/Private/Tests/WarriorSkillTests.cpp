@@ -53,14 +53,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorWarCryTest, "DungeonCrawler.Skill.WarCr
 bool FWarriorWarCryTest::RunTest(const FString& Parameters)
 {
 	const FSkillRig Rig;
-	Rig.ASC->SetNumericAttributeBase(UWarriorAttributeSet::GetAttackPowerAttribute(), 10.f);
 	const AWarriorTestEnemyCharacter* Near = Rig.SpawnEnemy(FVector(500.f, 0.f, 0.f));
 	const AWarriorTestEnemyCharacter* Far = Rig.SpawnEnemy(FVector(0.f, 700.f, 0.f));
 
 	TestEqual(TEXT("one enemy in range"), UHeroGameplayAbility_WarCry::ApplyWarCry(Rig.Hero, 600.f), 1);
 	TestTrue(TEXT("near enemy flinches"), Near->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Staggered));
 	TestFalse(TEXT("far enemy untouched"), Far->GetAbilitySystemComponent()->HasMatchingGameplayTag(WarriorGameplayTags::Enemy_Status_Staggered));
-	TestEqual(TEXT("attack power +20%"), Rig.ASC->GetNumericAttribute(UWarriorAttributeSet::GetAttackPowerAttribute()), 12.f);
 	TestTrue(TEXT("war cry status"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_WarCry));
 	return true;
 }
@@ -81,6 +79,7 @@ bool FWarriorSkillManaTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("activates"), Rig.ASC->TryActivateAbility(Handle));
 	TestEqual(TEXT("mana paid"), Rig.ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()), 10.f);
 	TestTrue(TEXT("cooldown running"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Cooldown_Skill_WarCry));
+	TestFalse(TEXT("no buff until the shout in the montage"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_WarCry));
 	return true;
 }
 

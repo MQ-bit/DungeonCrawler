@@ -133,4 +133,85 @@ bool FWarriorInputRollAttackTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInputRollCancelTest, "DungeonCrawler.Input.RollWaitsForTheStrike",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInputRollCancelTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FAbilityTestRig Rig;
+	const FGameplayTag RollInput = WarriorGameplayTags::InputTag_Roll;
+	FGameplayAbilitySpec RollSpec(UWarriorTestRollAbility::StaticClass());
+	RollSpec.GetDynamicSpecSourceTags().AddTag(RollInput);
+	const FGameplayAbilitySpecHandle Roll = Rig.ASC->GiveAbility(RollSpec);
+	const FGameplayAbilitySpecHandle Attack = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestLightAttackAbility::StaticClass()));
+	const auto IsActive = [&Rig](FGameplayAbilitySpecHandle Handle) { return Rig.ASC->FindAbilitySpecFromHandle(Handle)->IsActive(); };
+	const auto StartAttack = [&]()
+	{
+		Rig.ASC->CancelAbilityHandle(Roll);
+		Rig.ASC->TryActivateAbility(Attack);
+	};
+
+	StartAttack();
+	Rig.ASC->OnAbilityInputPressed(RollInput);
+	TestTrue(TEXT("the swing is not cut before it strikes"), IsActive(Attack) && !IsActive(Roll));
+	Rig.ASC->OpenRecoveryCancel();
+	TestTrue(TEXT("the buffered roll cuts the recovery"), !IsActive(Attack) && IsActive(Roll));
+
+	StartAttack();
+	Rig.ASC->OnAbilityInputPressed(RollInput);
+	TestTrue(TEXT("the next swing waits again"), IsActive(Attack) && !IsActive(Roll));
+	Rig.ASC->OnAbilityInputReleased(RollInput);
+	Rig.World->TimeSeconds += 1.0;
+	Rig.ASC->OpenRecoveryCancel();
+	TestTrue(TEXT("a short tap in a long wind-up is remembered"), !IsActive(Attack) && IsActive(Roll));
+
+	StartAttack();
+	Rig.ASC->OpenRecoveryCancel();
+	TestTrue(TEXT("no press, no roll"), IsActive(Attack) && !IsActive(Roll));
+	Rig.ASC->OnAbilityInputPressed(RollInput);
+	TestTrue(TEXT("after the strike the roll is immediate"), !IsActive(Attack) && IsActive(Roll));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorInputHeldBlockTest, "DungeonCrawler.Input.HeldBlockComesBack",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorInputHeldBlockTest::RunTest(const FString& Parameters)
+{
+	const WarriorTests::FAbilityTestRig Rig;
+	const FGameplayTag BlockInput = WarriorGameplayTags::InputTag_MustBeHeld_Block;
+	FGameplayAbilitySpec BlockSpec(UWarriorTestBlockAbility::StaticClass());
+	BlockSpec.GetDynamicSpecSourceTags().AddTag(BlockInput);
+	const FGameplayAbilitySpecHandle Block = Rig.ASC->GiveAbility(BlockSpec);
+	const FGameplayAbilitySpecHandle Attack = Rig.ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestLightAttackAbility::StaticClass()));
+
+	const auto IsActive = [&Rig](FGameplayAbilitySpecHandle Handle) { return Rig.ASC->FindAbilitySpecFromHandle(Handle)->IsActive(); };
+
+	TestFalse(TEXT("nothing held, nothing comes back"), Rig.ASC->TryReactivateHeldAbility());
+	Rig.ASC->OnAbilityInputPressed(BlockInput);
+	TestFalse(TEXT("already blocking"), Rig.ASC->TryReactivateHeldAbility());
+	Rig.ASC->CancelAbilityHandle(Block);
+	TestTrue(TEXT("a hit dropped the guard: it comes back"), Rig.ASC->TryReactivateHeldAbility());
+
+	Rig.ASC->CancelAbilityHandle(Block);
+	Rig.ASC->TryActivateAbility(Attack);
+	TestFalse(TEXT("a swing is not cut"), Rig.ASC->TryReactivateHeldAbility());
+	Rig.ASC->OnAbilityInputReleased(BlockInput);
+	Rig.ASC->OnAbilityInputPressed(BlockInput);
+	TestTrue(TEXT("nor by a fresh press"), IsActive(Attack) && !IsActive(Block));
+	Rig.ASC->OpenRecoveryCancel();
+	TestTrue(TEXT("the held press raises the guard after the strike"), Rig.ASC->TryReactivateHeldAbility() && !IsActive(Attack));
+
+	Rig.ASC->OnAbilityInputReleased(BlockInput);
+	Rig.ASC->TryActivateAbility(Attack);
+	Rig.ASC->OpenRecoveryCancel();
+	Rig.ASC->OnAbilityInputPressed(BlockInput);
+	TestTrue(TEXT("a press after the strike guards at once"), IsActive(Block) && !IsActive(Attack));
+	Rig.ASC->CancelAbilityHandle(Block);
+	Rig.ASC->AddLooseGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
+	TestFalse(TEXT("the dead do not raise it"), Rig.ASC->TryReactivateHeldAbility());
+	Rig.ASC->RemoveLooseGameplayTag(WarriorGameplayTags::Shared_Status_Dead);
+	Rig.ASC->OnAbilityInputReleased(BlockInput);
+	TestFalse(TEXT("released: stays down"), Rig.ASC->TryReactivateHeldAbility());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

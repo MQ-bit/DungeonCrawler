@@ -22,6 +22,9 @@ public:
 	/** 누르고 있고, 움직이고, 막기·마시기·공격 중이 아니고, 바닥난 뒤 다시 찬 상태 */
 	bool IsSprinting() const;
 
+	/** 마지막 틱의 IsSprinting. 능력 목록을 훑지 않아 애니메이션 스레드에서 읽어도 된다 */
+	bool WasSprinting() const { return bWasSprinting; }
+
 	virtual void InitializeComponent() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 

@@ -7,6 +7,7 @@
 #include "Components/WidgetComponent.h"
 #include "Widgets/WarriorWidgetBase.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "WarriorFunctionLibrary.h"
 #include "GameModes/WarriorBaseGameMode.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
@@ -37,12 +38,18 @@ AWarriorEnemyCharacter::AWarriorEnemyCharacter()
 	GetCharacterMovement()->MaxWalkSpeed = 300.f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 1000.f;
 
+	// 적이 카메라 앞을 지나도 카메라가 주인공 몸속으로 당겨지지 않게 한다
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
 	EnemyCombatComponent = CreateDefaultSubobject<UEnemyCombatComponent>("EnemyCombatComponent");
 
 	EnemyUIComponent = CreateDefaultSubobject<UEnemyUIComponent>("EnemyUIComponent");
 
 	EnemyHealthWidgetComponent = CreateDefaultSubobject<UWidgetComponent>("EnemyHealthWidgetComponent");
 	EnemyHealthWidgetComponent->SetupAttachment(GetMesh());
+	// 위젯 기본 충돌은 시야(Visibility)를 막아, 체력 막대가 뒤에 선 적을 가린다
+	EnemyHealthWidgetComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	LeftHandCollisionBox = CreateDefaultSubobject<UBoxComponent>("LeftHandCollisionBox");
 	LeftHandCollisionBox->SetupAttachment(GetMesh());

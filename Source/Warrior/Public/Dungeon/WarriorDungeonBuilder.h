@@ -7,6 +7,7 @@
 #include "WarriorDungeonBuilder.generated.h"
 
 class AWarriorDarkness;
+class AWarriorExtractionZone;
 class AWarriorTreasureChest;
 class UMaterialInterface;
 class UPointLightComponent;
@@ -84,6 +85,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AActor> ClosedDoorClass;
 
+	/** 막은 문 앞에 덧대 열 수 없는 문으로 보이게 하는 물건. 원점이 문 가운데 바닥이고 +Y가 통로 안쪽이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AActor> ClosedDoorPropClass;
+
 	/** 막은 문 바로 뒤에 세우는 1m 정육면체 메시. 팩의 벽은 바깥에서 뚫려 보여 창살 사이로 다른 방이 비친다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TObjectPtr<UStaticMesh> GateBackdropMesh;
@@ -93,6 +98,18 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AWarriorTreasureChest> ChestClass;
+
+	/** 벽에 거는 횃불. 원점이 벽에 닿고 +Y가 방 안쪽이다. 비우면 걸지 않는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AActor> TorchClass;
+
+	/** 천장 조명 자리에 매다는 등. 원점이 불꽃 높이이고 쇠사슬이 천장 너머까지 올라간다. 비우면 빛만 켠다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AActor> LampClass;
+
+	/** 입구 방과 가장 깊은 방의 출구. -Y 쪽 1.6m 뒤에 벽이 있다. 비우면 선 상자만 보인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AWarriorExtractionZone> ExitClass;
 
 	/** 가장 깊은 방의 출구를 향해 밀려오는 어둠. 비우면 시간 압박이 없다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
@@ -112,6 +129,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TMap<EWarriorDungeonRole, FWarriorDungeonDressings> Dressings;
 
+	/** 통로는 모양마다 길이와 옆문 자리가 달라 꾸밈을 따로 고른다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TMap<EWarriorDungeonPiece, FWarriorDungeonDressings> PassageDressings;
+
 	/** 길찾기까지 끝나 출정할 수 있는지 */
 	bool IsReady() const { return bReady; }
 
@@ -123,9 +144,12 @@ protected:
 private:
 	void Build();
 	void Clear();
+	void AddDressing(const FWarriorDungeonPlacement& Piece);
 	void BuildRoom(const FWarriorDungeonPlacement& Piece);
 	void CloseDoor(const FWarriorDungeonDoor& Door);
 	void AddLights(const FWarriorDungeonPlacement& Piece);
+	void AddTorches(const FWarriorDungeonPlacement& Piece);
+	UPointLightComponent* AddLight(const FVector& Location, float Intensity, const FColor& Color, float Radius, float DrawDistance);
 	AActor* SpawnPiece(UClass* Class, const FTransform& Transform);
 	/** 입구에서 걸어갈 수 없는 첫 자리. 모두 갈 수 있으면 비어 있다. */
 	TOptional<FVector> FindUnreachableGoal() const;

@@ -32,6 +32,8 @@ private:
 		UTextBlock* ItemText = nullptr;
 		UTextBlock* StatsText = nullptr;
 		UWarriorLambdaButton* SellButton = nullptr;
+		/** 팔기를 한 번 눌러 되묻는 중. 되돌릴 수 없어서 두 번 눌러야 팔린다. */
+		bool bAskingToSell = false;
 	};
 
 	void RefreshOptions();

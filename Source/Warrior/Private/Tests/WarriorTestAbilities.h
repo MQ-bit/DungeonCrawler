@@ -7,6 +7,7 @@
 #include "AbilitySystem/Abilities/HeroGameplayAbility_Execute.h"
 #include "AbilitySystem/GEExecCalc/GEExecCalc_DamageTaken.h"
 #include "Animation/AnimMontage.h"
+#include "Engine/StaticMesh.h"
 #include "GameplayEffect.h"
 #include "WarriorGameplayTags.h"
 #include "WarriorTestAbilities.generated.h"
@@ -84,6 +85,7 @@ public:
 	{
 		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Roll));
 		ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Rolling);
+		CancelAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack);
 		BlockAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack.GetTag().RequestDirectParent());
 		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	}
@@ -100,6 +102,7 @@ public:
 	{
 		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Block));
 		ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Blocking);
+		CancelAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack);
 		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	}
 };
@@ -128,6 +131,7 @@ public:
 	UWarriorTestDrinkMotionAbility()
 	{
 		DrinkMontage = CreateDefaultSubobject<UAnimMontage>(TEXT("DrinkMontage"));
+		BottleMesh = CreateDefaultSubobject<UStaticMesh>(TEXT("BottleMesh"));
 	}
 };
 

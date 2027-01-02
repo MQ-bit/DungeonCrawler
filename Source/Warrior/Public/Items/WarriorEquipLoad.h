@@ -34,6 +34,12 @@ namespace WarriorEquipLoad
 		return Tier == EWarriorEquipLoad::Heavy ? 270.f : Tier == EWarriorEquipLoad::Medium ? 350.f : 450.f;
 	}
 
+	/** 이동 키 없이 물러나는 거리. 클립은 3.2m를 뛰지만 구르기보다 짧게 쓴다. */
+	inline float GetBackstepDistance(EWarriorEquipLoad Tier)
+	{
+		return Tier == EWarriorEquipLoad::Heavy ? 130.f : Tier == EWarriorEquipLoad::Medium ? 165.f : 200.f;
+	}
+
 	inline float GetRollInvincibleSeconds(EWarriorEquipLoad Tier)
 	{
 		return Tier == EWarriorEquipLoad::Heavy ? 12.f / 30.f : 13.f / 30.f;

@@ -6,6 +6,7 @@
 #include "Animation/AnimInstance.h"
 #include "AnimInstances/Hero/WarriorHeroLinkedAnimLayer.h"
 #include "AnimNotifies/WarriorAnimNotifies.h"
+#include "Components/BoxComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
 #include "Components/Stamina/HeroStaminaComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -376,7 +377,12 @@ bool FWarriorWeaponControlHintsTest::RunTest(const FString& Parameters)
 {
 	const FDrawnWeaponRig Rig(AxeClassPath);
 	FWarriorControlHints Hints;
+	const FText Goal = Hints.GetText();
+	Hints.Update(*Rig.Hero, FWarriorControlHints::GoalSeconds - 0.1f);
+	TestTrue(TEXT("the goal stays long enough to read"), Hints.GetText().EqualTo(Goal));
+	Hints.Update(*Rig.Hero, 0.2f);
 	const FText Draw = Hints.GetText();
+	TestFalse(TEXT("then the controls"), Draw.EqualTo(Goal));
 
 	Rig.Combat()->CurrentEquippedWeaponTag = FGameplayTag();
 	Hints.Update(*Rig.Hero, FWarriorControlHints::StepSeconds * 3.f);
@@ -394,7 +400,7 @@ bool FWarriorWeaponControlHintsTest::RunTest(const FString& Parameters)
 	Hints.Update(*Rig.Hero, 0.1f);
 	TestFalse(TEXT("attacking moves on"), Hints.GetText().EqualTo(Attack));
 
-	for (int32 Left = 0; Left < 2; ++Left)
+	for (int32 Left = 0; Left < 3; ++Left)
 	{
 		TestFalse(TEXT("not finished yet"), Hints.IsFinished());
 		Hints.Update(*Rig.Hero, FWarriorControlHints::StepSeconds);
@@ -661,6 +667,22 @@ bool FWarriorWeaponCollisionWithoutWeaponTest::RunTest(const FString& Parameters
 	Rig.Combat()->ToggleWeaponCollision(true);
 	Rig.Combat()->ToggleWeaponCollision(false);
 	TestNull(TEXT("no weapon and no crash"), Rig.Combat()->GetHeroCurrentEquippedWeapon());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorShieldHitPointTest, "DungeonCrawler.Weapon.ShieldHitShowsAtTheShield",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorShieldHitPointTest::RunTest(const FString& Parameters)
+{
+	const FDrawnWeaponRig Rig(SwordClassPath);
+	const AActor* Target = Rig.World->SpawnActor<AWarriorTestEnemyCharacter>(FVector(300.f, 0.f, 0.f), FRotator::ZeroRotator);
+	UBoxComponent* Shield = Rig.Hero->GetShieldCollisionBox();
+	Shield->SetWorldLocation(FVector(0.f, -300.f, 0.f));
+	Rig.Weapon->GetWeaponCollisionBox()->SetWorldLocation(FVector(0.f, 300.f, 0.f));
+
+	TestTrue(TEXT("a slash sparks at the blade"), Rig.Combat()->GetHitPoint(*Target).Y > 0.f);
+	Shield->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	TestTrue(TEXT("a shield bash sparks at the shield"), Rig.Combat()->GetHitPoint(*Target).Y < 0.f);
 	return true;
 }
 
