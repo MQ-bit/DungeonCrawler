@@ -8,7 +8,7 @@
 
 namespace
 {
-	const FVector TestExitInRoom(-800.f, -1200.f, 100.f);
+	const FVector TestExitInRoom(-800.f, -1440.f, 100.f);
 	const FVector TestRoomCenter(-800.f, -800.f, 100.f);
 
 	FVector GetDeepestExit(const FWarriorDungeonLayout& Layout)

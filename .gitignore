@@ -42,6 +42,7 @@ vc-ue-extensions/
 # Keep them locally only (see README "에셋 안내").
 Content/Assets/
 Content/Medieval_Sewer_Dungeon/
+Content/MedievalDungeon/
 Content/Dark_Knight/
 Content/Atris_axes/
 Content/Atris_swords/

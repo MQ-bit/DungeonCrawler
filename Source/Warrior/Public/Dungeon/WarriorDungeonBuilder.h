@@ -7,6 +7,7 @@
 #include "WarriorDungeonBuilder.generated.h"
 
 class AWarriorDarkness;
+class AWarriorExtractionZone;
 class AWarriorTreasureChest;
 class UMaterialInterface;
 class UPointLightComponent;
@@ -94,6 +95,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AWarriorTreasureChest> ChestClass;
 
+	/** 벽에 거는 횃불. 원점이 벽에 닿고 +Y가 방 안쪽이다. 비우면 걸지 않는다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AActor> TorchClass;
+
+	/** 입구 방과 가장 깊은 방의 출구. -Y 쪽 1.6m 뒤에 벽이 있다. 비우면 선 상자만 보인다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AWarriorExtractionZone> ExitClass;
+
 	/** 가장 깊은 방의 출구를 향해 밀려오는 어둠. 비우면 시간 압박이 없다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AWarriorDarkness> DarknessClass;
@@ -126,6 +135,8 @@ private:
 	void BuildRoom(const FWarriorDungeonPlacement& Piece);
 	void CloseDoor(const FWarriorDungeonDoor& Door);
 	void AddLights(const FWarriorDungeonPlacement& Piece);
+	void AddTorches(const FWarriorDungeonPlacement& Piece);
+	UPointLightComponent* AddLight(const FVector& Location, float Intensity, const FColor& Color, float Radius, float DrawDistance);
 	AActor* SpawnPiece(UClass* Class, const FTransform& Transform);
 	/** 입구에서 걸어갈 수 없는 첫 자리. 모두 갈 수 있으면 비어 있다. */
 	TOptional<FVector> FindUnreachableGoal() const;
