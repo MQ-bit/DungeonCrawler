@@ -61,6 +61,19 @@ public:
 	int32 ActivationCount = 0;
 };
 
+/** 자동 테스트 전용: 태그만 있는 강공격 능력 */
+UCLASS(NotBlueprintable, HideDropdown)
+class UWarriorTestHeavyAttackAbility : public UGameplayAbility
+{
+	GENERATED_BODY()
+
+public:
+	UWarriorTestHeavyAttackAbility()
+	{
+		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Attack_Heavy_Axe));
+	}
+};
+
 /** 자동 테스트 전용: 켜진 채로 남아 다른 능력을 막는 구르기 능력 */
 UCLASS(NotBlueprintable, HideDropdown)
 class UWarriorTestRollAbility : public UGameplayAbility

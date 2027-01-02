@@ -34,12 +34,14 @@ namespace
 			EnemyASC->SetNumericAttributeBase(UWarriorAttributeSet::GetCurrentHealthAttribute(), 100.f);
 		}
 
-		/** 콤보 1타로 맞힌다. 약공격 1타는 배율이 1이다. */
-		void Hit(float BaseDamage, FGameplayTag AttackType) const
+		/** 약공격 1타는 배율이 1이다. */
+		void Hit(float BaseDamage, FGameplayTag AttackType, int32 ComboCount = 1, const UGameplayAbility* Ability = nullptr) const
 		{
-			const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UWarriorTestDamageEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
+			FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+			Context.SetAbility(Ability);
+			const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UWarriorTestDamageEffect::StaticClass(), 1.f, Context);
 			Spec.Data->SetSetByCallerMagnitude(WarriorGameplayTags::Shared_SetByCaller_BaseDamage, BaseDamage);
-			Spec.Data->SetSetByCallerMagnitude(AttackType, 1.f);
+			Spec.Data->SetSetByCallerMagnitude(AttackType, ComboCount);
 			ASC->ApplyGameplayEffectSpecToTarget(*Spec.Data, EnemyASC);
 		}
 
@@ -100,6 +102,23 @@ bool FWarriorGroggyHeavyHitsTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("two hits are not enough"), Rig.IsGroggy());
 	Rig.Hit(1.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
 	TestTrue(TEXT("third hit fills the gauge"), Rig.IsGroggy());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorHeavyAttackDamageTest, "DungeonCrawler.Damage.HeavyAttackHitsHarderThanSkills",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorHeavyAttackDamageTest::RunTest(const FString& Parameters)
+{
+	const FGroggyRig Rig;
+	const UGameplayAbility* HeavyAttack = GetDefault<UWarriorTestHeavyAttackAbility>();
+	Rig.Hit(10.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy, 1, HeavyAttack);
+	TestEqual(TEXT("first heavy attack is x1.6"), Rig.EnemyHealth(), 84.f, KINDA_SMALL_NUMBER * 10.f);
+	Rig.Hit(10.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy, 2, HeavyAttack);
+	TestEqual(TEXT("second heavy attack is x1.75"), Rig.EnemyHealth(), 66.5f, KINDA_SMALL_NUMBER * 10.f);
+
+	const FGroggyRig SkillRig;
+	SkillRig.Hit(10.f, WarriorGameplayTags::Player_SetByCaller_AttackType_Heavy);
+	TestEqual(TEXT("shield charge and weapon skills stay at x1.15"), SkillRig.EnemyHealth(), 88.5f, KINDA_SMALL_NUMBER * 10.f);
 	return true;
 }
 
