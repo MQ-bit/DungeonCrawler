@@ -17,4 +17,8 @@ class WARRIOR_API UWarriorHeroLinkedAnimLayer : public UWarriorBaseAnimInstance
 public:
 	UFUNCTION(BlueprintPure, meta = (BlueprintThreadSafe))
 	UWarriorHeroAnimInstance* GetHeroAnimInstance() const;
+
+	/** 적을 고정했거나 막는 중이라 몸이 카메라를 보며 걷는 상태 */
+	UFUNCTION(BlueprintPure, meta = (BlueprintThreadSafe))
+	bool IsStrafing() const;
 };

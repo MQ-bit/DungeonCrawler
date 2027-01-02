@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Animation/AnimMontage.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
@@ -69,7 +70,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockPositionTest, "DungeonCrawler.Bloc
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorBlockPositionTest::RunTest(const FString& Parameters)
 {
-	const WarriorTests::FHeroTestRig Rig;
+	const FBlockRig Rig;
 	const auto IsBlockedFrom = [&Rig](float Degrees)
 	{
 		const float Radians = FMath::DegreesToRadians(Degrees);
@@ -77,10 +78,30 @@ bool FWarriorBlockPositionTest::RunTest(const FString& Parameters)
 		AActor* Attacker = SpawnEnemy(Rig.World, FVector(FMath::Cos(Radians), FMath::Sin(Radians), 0.f) * 300.f);
 		return UWarriorFunctionLibrary::IsValidBlock(Attacker, Rig.Hero);
 	};
-	TestTrue(TEXT("straight ahead"), IsBlockedFrom(0.f));
-	TestTrue(TEXT("50 degrees off"), IsBlockedFrom(50.f));
-	TestFalse(TEXT("70 degrees off"), IsBlockedFrom(70.f));
-	TestFalse(TEXT("from behind"), IsBlockedFrom(180.f));
+	TestTrue(TEXT("weapon: 40 degrees off"), IsBlockedFrom(40.f));
+	TestFalse(TEXT("weapon: 50 degrees off"), IsBlockedFrom(50.f));
+
+	TestTrue(TEXT("shield equipped"), Rig.EquipTestShield());
+	TestTrue(TEXT("shield: straight ahead"), IsBlockedFrom(0.f));
+	TestTrue(TEXT("shield: 50 degrees off"), IsBlockedFrom(50.f));
+	TestTrue(TEXT("shield: 50 degrees off on the other side"), IsBlockedFrom(-50.f));
+	TestFalse(TEXT("shield: 70 degrees off"), IsBlockedFrom(70.f));
+	TestFalse(TEXT("shield: from behind"), IsBlockedFrom(180.f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorBlockFacingTest, "DungeonCrawler.Block.BlockingFacesTheCamera",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorBlockFacingTest::RunTest(const FString& Parameters)
+{
+	const FBlockRig Rig;
+	const UCharacterMovementComponent* Movement = Rig.Hero->GetCharacterMovement();
+	TestTrue(TEXT("walks where it goes"), Movement->bOrientRotationToMovement && !Movement->bUseControllerDesiredRotation);
+	Rig.StartBlock(0.f);
+	TestTrue(TEXT("blocking: looks where the camera looks"), !Movement->bOrientRotationToMovement && Movement->bUseControllerDesiredRotation);
+	const FGameplayTagContainer BlockAbilityTags(WarriorGameplayTags::Player_Ability_Block);
+	Rig.ASC->CancelAbilities(&BlockAbilityTags);
+	TestTrue(TEXT("lowered: walks where it goes again"), Movement->bOrientRotationToMovement && !Movement->bUseControllerDesiredRotation);
 	return true;
 }
 
