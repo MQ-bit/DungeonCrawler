@@ -17,7 +17,8 @@ namespace
 	/** 길찾기 작업은 조금씩 나뉘어 쌓여서 도중에도 잠깐씩 비어 보인다. 이만큼 계속 비어야 끝난 것이다. */
 	constexpr double NavigationIdleSeconds = 0.5;
 
-	const FVector ExitInRoom(-800.f, -1200.f, 100.f);
+	/** 안쪽 벽의 가운데. 벽에 붙인 사다리 앞에 선다 */
+	const FVector ExitInRoom(-800.f, -1440.f, 100.f);
 
 	struct FChestSpot
 	{
@@ -38,6 +39,17 @@ namespace
 		case EWarriorDungeonPiece::SmallRoom: return SmallRoom;
 		default:                              return {};
 		}
+	}
+
+	/** 팩의 조각과 소품은 모두 움직이는 물건으로 저장돼 있어, 그대로 두면 조명마다 매 프레임 그림자를 새로 그린다. */
+	void MakeStatic(AActor* Actor)
+	{
+		if (!Actor)
+		{
+			return;
+		}
+		Actor->GetRootComponent()->SetMobility(EComponentMobility::Static);
+		Actor->ForEachComponent<UStaticMeshComponent>(false, [](UStaticMeshComponent* Mesh) { Mesh->SetMobility(EComponentMobility::Static); });
 	}
 }
 
@@ -119,8 +131,10 @@ void AWarriorDungeonBuilder::Build()
 			UE_LOG(LogTemp, Error, TEXT("%s has no class for %s"), *GetName(), *UEnum::GetValueAsString(Piece.Piece));
 			continue;
 		}
-		SpawnPiece(Choices->Classes[Piece.Variant % Choices->Classes.Num()], Piece.GetTransform());
+		MakeStatic(SpawnPiece(Choices->Classes[Piece.Variant % Choices->Classes.Num()], Piece.GetTransform()));
 		AddLights(Piece);
+		AddTorches(Piece);
+		AddDressing(Piece);
 		BuildRoom(Piece);
 	}
 
@@ -162,6 +176,23 @@ AActor* AWarriorDungeonBuilder::SpawnPiece(UClass* Class, const FTransform& Tran
 	return Actor;
 }
 
+void AWarriorDungeonBuilder::AddDressing(const FWarriorDungeonPlacement& Piece)
+{
+	const FWarriorDungeonDressings* Choices = Piece.Role == EWarriorDungeonRole::Passage ? PassageDressings.Find(Piece.Piece) : Dressings.Find(Piece.Role);
+	if (!Choices || Choices->Variants.IsEmpty())
+	{
+		return;
+	}
+	// 한 판에서 같은 쓰임새의 방끼리, 그리고 통로끼리는 다른 벌이 차례로 나온다
+	const auto SameRole = [&Piece](const FWarriorDungeonPlacement& Other) { return Other.Role == Piece.Role; };
+	const int32 Earlier = Algo::CountIf(MakeArrayView(Layout.Pieces.GetData(), &Piece - Layout.Pieces.GetData()), SameRole);
+	const int32 Turn = (Layout.Pieces.FindByPredicate(SameRole)->Variant >> 4) + Earlier;
+	for (const FWarriorDungeonProp& Prop : Choices->Variants[Turn % Choices->Variants.Num()].Props)
+	{
+		MakeStatic(SpawnPiece(Prop.Class, Prop.Transform * Piece.GetTransform()));
+	}
+}
+
 void AWarriorDungeonBuilder::BuildRoom(const FWarriorDungeonPlacement& Piece)
 {
 	if (Piece.Role == EWarriorDungeonRole::Passage)
@@ -172,7 +203,7 @@ void AWarriorDungeonBuilder::BuildRoom(const FWarriorDungeonPlacement& Piece)
 
 	if (Piece.Role == EWarriorDungeonRole::Entrance || Piece.Role == EWarriorDungeonRole::Deepest)
 	{
-		SpawnPiece(AWarriorExtractionZone::StaticClass(), FTransform(ExitInRoom) * Transform);
+		SpawnPiece(ExitClass ? ExitClass.Get() : AWarriorExtractionZone::StaticClass(), FTransform(ExitInRoom) * Transform);
 		Goals.Add(Transform.TransformPosition(ExitInRoom));
 	}
 	if (Piece.Role == EWarriorDungeonRole::Deepest)
@@ -180,18 +211,6 @@ void AWarriorDungeonBuilder::BuildRoom(const FWarriorDungeonPlacement& Piece)
 		if (AWarriorDarkness* Darkness = Cast<AWarriorDarkness>(SpawnPiece(DarknessClass, FTransform::Identity)))
 		{
 			Darkness->Init(Layout, Goals.Last());
-		}
-	}
-
-	if (const FWarriorDungeonDressings* Choices = Dressings.Find(Piece.Role); Choices && !Choices->Variants.IsEmpty())
-	{
-		// 한 판에서 같은 쓰임새의 방끼리는 다른 벌이 차례로 나온다
-		const auto SameRole = [&Piece](const FWarriorDungeonPlacement& Other) { return Other.Role == Piece.Role; };
-		const int32 EarlierRooms = Algo::CountIf(MakeArrayView(Layout.Pieces.GetData(), &Piece - Layout.Pieces.GetData()), SameRole);
-		const int32 Turn = (Layout.Pieces.FindByPredicate(SameRole)->Variant >> 4) + EarlierRooms;
-		for (const FWarriorDungeonProp& Prop : Choices->Variants[Turn % Choices->Variants.Num()].Props)
-		{
-			SpawnPiece(Prop.Class, Prop.Transform * Transform);
 		}
 	}
 
@@ -252,6 +271,8 @@ void AWarriorDungeonBuilder::CloseDoor(const FWarriorDungeonDoor& Door)
 	Backdrop->SetCastShadow(false);
 	Backdrop->RegisterComponent();
 	Backdrop->SetWorldTransform(FTransform(Along.Rotation(), Center + Outward * 60.f + FVector(0.f, 0.f, 400.f), FVector(8.f, 0.1f, 8.f)));
+	MakeStatic(Gate);
+	MakeStatic(SpawnPiece(ClosedDoorPropClass, FTransform((-Outward).Rotation() - FRotator(0.f, 90.f, 0.f), Center)));
 }
 
 void AWarriorDungeonBuilder::AddLights(const FWarriorDungeonPlacement& Piece)
@@ -285,19 +306,83 @@ void AWarriorDungeonBuilder::AddLights(const FWarriorDungeonPlacement& Piece)
 
 	for (const FVector& Spot : Spots)
 	{
-		UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
-		Light->SetupAttachment(GetRootComponent());
-		Light->SetIntensityUnits(ELightUnits::Candelas);
-		Light->SetIntensity(Intensity);
-		Light->SetLightColor(FColor(255, 178, 126));
-		Light->SetAttenuationRadius(1600.f);
 		// 긴 직선에서 먼 방의 그림자까지 그리면 프레임이 두 배로 걸린다
-		Light->MaxDrawDistance = 6500.f;
-		Light->MaxDistanceFadeRange = 2000.f;
-		Light->RegisterComponent();
-		Light->SetWorldLocation(Piece.GetTransform().TransformPosition(Spot));
-		Lights.Add(Light);
+		AddLight(Piece.GetTransform().TransformPosition(Spot), Intensity, FColor(255, 178, 126), 1600.f, 6500.f);
+		MakeStatic(SpawnPiece(LampClass, FTransform(Spot) * Piece.GetTransform()));
 	}
+}
+
+void AWarriorDungeonBuilder::AddTorches(const FWarriorDungeonPlacement& Piece)
+{
+	constexpr float Height = 230.f;
+	// 벽에 붙이면 벽만 하얗게 타고 방은 밝아지지 않는다
+	constexpr float TorchLightFromWall = 90.f;
+	constexpr float TorchLightCandelas = 22.f;
+	struct FWallSpot
+	{
+		FVector From;
+		FVector ToWall;
+	};
+	TArray<FWallSpot, TInlineAllocator<4>> Spots;
+	const FVector Left(-1.f, 0.f, 0.f);
+	const FVector Right(1.f, 0.f, 0.f);
+	const FVector Front(0.f, 1.f, 0.f);
+	switch (Piece.Piece)
+	{
+	case EWarriorDungeonPiece::Room:
+		Spots = { { FVector(-800.f, -800.f, Height), Left }, { FVector(-800.f, -800.f, Height), Right } };
+		break;
+	case EWarriorDungeonPiece::Hall:
+		Spots = { { FVector(800.f, 800.f, Height), Left }, { FVector(800.f, 800.f, Height), Right }, { FVector(800.f, 2400.f, Height), Left }, { FVector(800.f, 2400.f, Height), Right } };
+		break;
+	case EWarriorDungeonPiece::SmallRoom:
+		Spots = { { FVector(400.f, 400.f, Height), Front } };
+		break;
+	case EWarriorDungeonPiece::LongTunnel:
+	case EWarriorDungeonPiece::LongTunnelNearDoor:
+	case EWarriorDungeonPiece::LongTunnelFarDoor:
+		Spots = { { FVector(400.f, -800.f, Height), Left } };
+		break;
+	case EWarriorDungeonPiece::MiddleTunnel:
+	case EWarriorDungeonPiece::MiddleTunnelDoor:
+	case EWarriorDungeonPiece::Fork:
+		Spots = { { FVector(400.f, -400.f, Height), Left } };
+		break;
+	default:
+		break;
+	}
+
+	const FTransform Transform = Piece.GetTransform();
+	for (const FWallSpot& Spot : Spots)
+	{
+		const FVector From = Transform.TransformPosition(Spot.From);
+		const FVector ToWall = Transform.TransformVectorNoScale(Spot.ToWall);
+		FHitResult Hit;
+		if (!TorchClass || !GetWorld()->LineTraceSingleByChannel(Hit, From, From + ToWall * 1000.f, ECC_Visibility))
+		{
+			continue;
+		}
+		// 팩의 횃불은 +Y가 벽에서 나오는 쪽이다
+		MakeStatic(SpawnPiece(TorchClass, FTransform(FRotator(0.f, (-ToWall).Rotation().Yaw - 90.f, 0.f), Hit.ImpactPoint)));
+		// 그림자를 켜면 홀 한 프레임이 절반쯤 더 걸린다. 이웃한 조각은 3m 넘게 떨어져 있어 벽 너머로 새는 빛은 보이지 않는다
+		AddLight(Hit.ImpactPoint - ToWall * TorchLightFromWall + FVector(0.f, 0.f, 75.f), TorchLightCandelas, FColor(255, 160, 90), 800.f, 4000.f)->SetCastShadows(false);
+	}
+}
+
+UPointLightComponent* AWarriorDungeonBuilder::AddLight(const FVector& Location, float Intensity, const FColor& Color, float Radius, float DrawDistance)
+{
+	UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
+	Light->SetupAttachment(GetRootComponent());
+	Light->SetIntensityUnits(ELightUnits::Candelas);
+	Light->SetIntensity(Intensity);
+	Light->SetLightColor(Color);
+	Light->SetAttenuationRadius(Radius);
+	Light->MaxDrawDistance = DrawDistance;
+	Light->MaxDistanceFadeRange = DrawDistance * 0.3f;
+	Light->RegisterComponent();
+	Light->SetWorldLocation(Location);
+	Lights.Add(Light);
+	return Light;
 }
 
 TOptional<FVector> AWarriorDungeonBuilder::FindUnreachableGoal() const

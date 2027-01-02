@@ -12,6 +12,7 @@
 class UBoxComponent;
 class USpringArmComponent;
 class UCameraComponent;
+class UPointLightComponent;
 class UDataAsset_InputConfig;
 struct FInputActionValue;
 struct FOnAttributeChangeData;
@@ -179,6 +180,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FollowCamera;
+
+	/** 주인공과 든 무기만 비추는 약한 빛 (조명 채널 1) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UPointLightComponent> HeroFillLight;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
 	UHeroCombatComponent* HeroCombatComponent;

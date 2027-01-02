@@ -33,8 +33,8 @@ AWarriorTreasureChest::AWarriorTreasureChest()
 	UnopenedLight->SetupAttachment(GetRootComponent());
 	UnopenedLight->SetRelativeLocation(FVector(70.f, 0.f, 110.f));
 	UnopenedLight->SetIntensityUnits(ELightUnits::Candelas);
-	UnopenedLight->SetIntensity(4.f);
-	UnopenedLight->SetAttenuationRadius(250.f);
+	UnopenedLight->SetIntensity(9.f);
+	UnopenedLight->SetAttenuationRadius(350.f);
 	UnopenedLight->SetLightFColor(FColor(255, 178, 126));
 	UnopenedLight->SetCastShadows(false);
 }
@@ -97,7 +97,9 @@ void AWarriorTreasureChest::FinishOpening()
 	}
 	bOpening = false;
 	bOpened = true;
-	UnopenedLight->SetVisibility(false);
+	// 블루프린트에서 이 빛 아래에 붙인 촛불의 불꽃도 함께 끈다
+	constexpr bool bPropagateToChildren = true;
+	UnopenedLight->SetVisibility(false, bPropagateToChildren);
 	SetActorTickEnabled(true);
 	OnChestOpened.Broadcast(*this);
 }

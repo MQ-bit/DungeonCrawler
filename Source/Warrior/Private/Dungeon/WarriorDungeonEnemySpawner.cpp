@@ -41,7 +41,7 @@ TArray<AWarriorEnemyCharacter*> AWarriorDungeonEnemySpawner::SpawnEnemies()
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
 			FVector RandomLocation;
-			FVector Location = UNavigationSystemV1::K2_GetRandomLocationInNavigableRadius(this, GetActorLocation(), RandomLocation, SpawnRadius)
+			FVector Location = UNavigationSystemV1::K2_GetRandomReachablePointInRadius(this, GetActorLocation(), RandomLocation, SpawnRadius)
 				? RandomLocation : GetActorLocation();
 			// 서바이벌 모드와 같이 바닥에 묻히지 않게 띄워서 만든다.
 			Location.Z += 150.f;

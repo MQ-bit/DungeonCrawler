@@ -10,6 +10,10 @@ AWarriorHeroWeapon::AWarriorHeroWeapon()
 	ScabbardMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ScabbardMesh"));
 	ScabbardMesh->SetupAttachment(GetRootComponent());
 	ScabbardMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	// 주인공에게만 닿는 빛(HeroFillLight)을 함께 받는다
+	WeaponMesh->SetLightingChannels(true, true, false);
+	ScabbardMesh->SetLightingChannels(true, true, false);
 }
 
 bool AWarriorHeroWeapon::HasUnshieldedGrip() const

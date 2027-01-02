@@ -15,7 +15,7 @@ AWarriorExtractionZone::AWarriorExtractionZone()
 	Box->SetBoxExtent(FVector(150.f, 150.f, 100.f));
 	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Box->ShapeColor = FColor::Green;
-	// shortcut: 출구 표시 아트가 없어서 박스 선을 게임에서도 보인다. 출구 연출이 생기면 숨긴다
+	// 사다리가 달린 BP_ExtractionLadder는 이 선을 숨긴다. 손으로 놓은 출구(DungeonMap)에는 표시가 이것뿐이다
 	Box->SetHiddenInGame(false);
 }
 
