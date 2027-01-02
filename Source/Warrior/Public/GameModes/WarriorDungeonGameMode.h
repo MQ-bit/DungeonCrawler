@@ -37,6 +37,10 @@ struct FWarriorDungeonLootSettings
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TMap<EWarriorDungeonZone, FWarriorRarityWeights> RarityWeightsByZone;
+
+	/** 희귀와 영웅의 비중에 곱한다. 구역 표에서 0인 등급은 난이도를 올려도 나오지 않는다. 없는 난이도는 1이다. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TMap<EWarriorGameDifficulty, float> RareWeightScaleByDifficulty;
 };
 
 /** 던전 한 판의 진행: 출정, 탈출, 사망, 적 처치 드롭 */
@@ -72,6 +76,7 @@ public:
 	const TArray<FWarriorItemInstance>& GetRunResultItems() const { return RunResultItems; }
 
 	float GetDropChance(const UClass* EnemyClass) const;
+	FWarriorRarityWeights GetRarityWeights(EWarriorDungeonZone Zone, EWarriorGameDifficulty Difficulty) const;
 
 protected:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;

@@ -323,6 +323,26 @@ bool FWarriorRunChestGivesLootTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunDifficultyLootTest, "DungeonCrawler.Run.HarderDifficultyGivesRarerLoot",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorRunDifficultyLootTest::RunTest(const FString& Parameters)
+{
+	const AWarriorDungeonGameMode* GameMode = GetDefault<AWarriorDungeonGameMode>();
+	for (const EWarriorDungeonZone Zone : { EWarriorDungeonZone::Shallow, EWarriorDungeonZone::Middle, EWarriorDungeonZone::Deep })
+	{
+		float Previous = 0.f;
+		for (const EWarriorGameDifficulty Difficulty : { EWarriorGameDifficulty::Easy, EWarriorGameDifficulty::Normal, EWarriorGameDifficulty::Hard, EWarriorGameDifficulty::Challenge })
+		{
+			const FWarriorRarityWeights Weights = GameMode->GetRarityWeights(Zone, Difficulty);
+			const float RareShare = (Weights.Rare + Weights.Epic) / (Weights.Common + Weights.Uncommon + Weights.Rare + Weights.Epic);
+			TestTrue(FString::Printf(TEXT("zone %d, difficulty %d: rare share %.3f grows from %.3f"), static_cast<int32>(Zone), static_cast<int32>(Difficulty), RareShare, Previous), RareShare > Previous);
+			Previous = RareShare;
+		}
+	}
+	TestEqual(TEXT("epics stay out of the shallow zone"), GameMode->GetRarityWeights(EWarriorDungeonZone::Shallow, EWarriorGameDifficulty::Challenge).Epic, 0.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorRunPlacedPickupRollsItemTest, "DungeonCrawler.Run.PlacedPickupRollsItem",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorRunPlacedPickupRollsItemTest::RunTest(const FString& Parameters)
