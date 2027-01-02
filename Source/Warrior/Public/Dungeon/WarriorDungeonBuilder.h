@@ -85,6 +85,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AActor> ClosedDoorClass;
 
+	/** 막은 문 앞에 덧대 열 수 없는 문으로 보이게 하는 물건. 원점이 문 가운데 바닥이고 +Y가 통로 안쪽이다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AActor> ClosedDoorPropClass;
+
 	/** 막은 문 바로 뒤에 세우는 1m 정육면체 메시. 팩의 벽은 바깥에서 뚫려 보여 창살 사이로 다른 방이 비친다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TObjectPtr<UStaticMesh> GateBackdropMesh;
@@ -121,6 +125,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TMap<EWarriorDungeonRole, FWarriorDungeonDressings> Dressings;
 
+	/** 통로는 모양마다 길이와 옆문 자리가 달라 꾸밈을 따로 고른다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TMap<EWarriorDungeonPiece, FWarriorDungeonDressings> PassageDressings;
+
 	/** 길찾기까지 끝나 출정할 수 있는지 */
 	bool IsReady() const { return bReady; }
 
@@ -132,6 +140,7 @@ protected:
 private:
 	void Build();
 	void Clear();
+	void AddDressing(const FWarriorDungeonPlacement& Piece);
 	void BuildRoom(const FWarriorDungeonPlacement& Piece);
 	void CloseDoor(const FWarriorDungeonDoor& Door);
 	void AddLights(const FWarriorDungeonPlacement& Piece);

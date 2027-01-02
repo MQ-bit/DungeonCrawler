@@ -5,6 +5,7 @@
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -60,6 +61,18 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
+	// 조명을 등지면 등에 멘 방패와 갑옷이 까맣게 뭉개진다. 카메라 쪽에서 주인공만 약하게 비춘다
+	HeroFillLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeroFillLight"));
+	HeroFillLight->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	HeroFillLight->SetLightFColor(FColor(255, 178, 126));
+	HeroFillLight->SetAttenuationRadius(500.f);
+	HeroFillLight->SetCastShadows(false);
+	HeroFillLight->SetLightingChannels(false, true, false);
+	// 벽에 밀려 카메라가 다가와도 밝기가 튀지 않게 거리 제곱 감쇠를 쓰지 않는다
+	HeroFillLight->SetUseInverseSquaredFalloff(false);
+	HeroFillLight->SetLightFalloffExponent(1.f);
+	HeroFillLight->SetIntensity(0.6f);
+
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
 	GetCharacterMovement()->MaxWalkSpeed = 400.f;
@@ -102,6 +115,11 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 	ShieldCollisionBox->SetupAttachment(ShieldMesh);
 	ShieldCollisionBox->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ShieldCollisionBox->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::OnShieldCollisionBoxBeginOverlap);
+
+	for (UMeshComponent* HeroMesh : TInlineComponentArray<UMeshComponent*>(this))
+	{
+		HeroMesh->SetLightingChannels(true, true, false);
+	}
 }
 
 void AWarriorHeroCharacter::OnShieldCollisionBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
