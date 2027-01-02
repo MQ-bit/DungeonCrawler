@@ -98,6 +98,26 @@ bool FWarriorUIDescribeStatsTextTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUIBossBarRangeTest, "DungeonCrawler.UI.BossBarOnlyNearTheBoss",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUIBossBarRangeTest::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("giant notices at 32m"), UEnemyUIComponent::IsCloseEnoughForScreenWidget(3200.f));
+	TestFalse(TEXT("gone after running away"), UEnemyUIComponent::IsCloseEnoughForScreenWidget(5000.f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUIHideHeroNearCameraTest, "DungeonCrawler.UI.HeroHidesWhenCameraIsClose",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorUIHideHeroNearCameraTest::RunTest(const FString& Parameters)
+{
+	TestFalse(TEXT("normal camera distance"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 217.f));
+	TestTrue(TEXT("back against a wall"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 80.f));
+	TestTrue(TEXT("stays hidden at the edge"), AWarriorHeroCharacter::ShouldHideFromCamera(true, 120.f));
+	TestFalse(TEXT("stays visible at the edge"), AWarriorHeroCharacter::ShouldHideFromCamera(false, 120.f));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorUIStashSlotOptionsTest, "DungeonCrawler.UI.StashSlotOptions",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorUIStashSlotOptionsTest::RunTest(const FString& Parameters)

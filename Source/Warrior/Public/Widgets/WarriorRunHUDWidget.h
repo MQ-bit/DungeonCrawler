@@ -5,7 +5,9 @@
 #include "Widgets/WarriorControlHints.h"
 #include "WarriorRunHUDWidget.generated.h"
 
+class AWarriorHeroCharacter;
 class UHeroGameplayAbility_Skill;
+class UImage;
 class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
@@ -21,6 +23,9 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
+	/** 넣어 둔 무기도 무기 칸에 보인다. 블루프린트는 꺼낼 때만 그림을 넣고 넣을 때 지운다. */
+	void RefreshWeaponIcon(const AWarriorHeroCharacter& Hero);
+
 	/** 어둠 속에 있으면 참이다. */
 	bool UpdateDarkness();
 
@@ -59,7 +64,17 @@ private:
 	/** 아이콘 칸에 마지막으로 알린 기술. Q, R 순서 */
 	TWeakObjectPtr<const UHeroGameplayAbility_Skill> ShownSkills[2];
 
-	/** 포션과 가방 개수 */
+	/** 가방 칸과 무게 */
 	UPROPERTY()
 	TObjectPtr<UTextBlock> BeltText;
+
+	/** 체력, 마나 순서. 없으면 흐리게 */
+	UPROPERTY()
+	TObjectPtr<UTextBlock> PotionTexts[2];
+
+	UPROPERTY()
+	TObjectPtr<UImage> PotionIcons[2];
+
+	/** 무기 칸에 마지막으로 알린 무기와 그때 꺼내 들고 있었는지 */
+	TPair<FGuid, bool> ShownWeapon;
 };

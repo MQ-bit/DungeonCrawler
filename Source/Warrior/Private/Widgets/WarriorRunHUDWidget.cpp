@@ -7,6 +7,9 @@
 #include "WarriorGameplayTags.h"
 #include "Blueprint/WidgetTree.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/Combat/HeroCombatComponent.h"
+#include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/Image.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Items/WarriorEquipLoad.h"
 #include "SaveGame/WarriorSaveGame.h"
@@ -21,7 +24,9 @@
 #include "Dungeon/WarriorDarkness.h"
 #include "Dungeon/WarriorExtractionZone.h"
 #include "Dungeon/WarriorTreasureChest.h"
+#include "Engine/Texture2D.h"
 #include "EngineUtils.h"
+#include "Items/WarriorItemDefinition.h"
 #include "Widgets/WarriorUIHelpers.h"
 
 namespace
@@ -32,9 +37,11 @@ namespace
 	const FMargin SkillCostPadding(524.f, 0.f, 0.f, 80.f);
 	constexpr float SkillSlotSize = 80.f;
 	constexpr float SkillSlotGap = 12.f;
+	// 기술 칸 둘의 오른쪽
+	const FMargin PotionSlotsPadding(724.f, 0.f, 0.f, 80.f);
 
 	/** 판 없이 배경 위에 바로 쓰는 글자라 밝은 바닥에서도 읽히게 그림자를 넣는다. */
-	UTextBlock* MakeHUDText(UWidgetTree& Tree, int32 FontSize = 15)
+	UTextBlock* MakeHUDText(UWidgetTree& Tree, int32 FontSize = 17)
 	{
 		UTextBlock* Text = WarriorUI::MakeText(Tree, FText::GetEmpty(), FontSize, FLinearColor(0.80f, 0.72f, 0.56f));
 		Text->SetShadowOffset(FVector2D(1.f, 1.f));
@@ -60,12 +67,13 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	UOverlay* Root = Tree.ConstructWidget<UOverlay>();
 	Tree.RootWidget = Root;
 
+	// 보스 이름과 막대(WBP_DefaultBossHealthBar)의 바로 아래
 	DarknessText = MakeHUDText(Tree, 20);
 	DarknessText->SetJustification(ETextJustify::Center);
 	UOverlaySlot* DarknessSlot = Root->AddChildToOverlay(DarknessText);
 	DarknessSlot->SetHorizontalAlignment(HAlign_Center);
 	DarknessSlot->SetVerticalAlignment(VAlign_Top);
-	DarknessSlot->SetPadding(FMargin(0.f, 36.f, 0.f, 0.f));
+	DarknessSlot->SetPadding(FMargin(0.f, 112.f, 0.f, 0.f));
 
 	ProgressGroup = Tree.ConstructWidget<UVerticalBox>();
 	ProgressLabel = WarriorUI::MakeText(Tree, FText::GetEmpty());
@@ -89,7 +97,7 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 		UOverlaySlot* HintSlot = Root->AddChildToOverlay(ControlHintText);
 		HintSlot->SetHorizontalAlignment(HAlign_Center);
 		HintSlot->SetVerticalAlignment(VAlign_Bottom);
-		HintSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 300.f));
+		HintSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 210.f));
 	}
 
 	const auto AddBottomLeft = [Root](UWidget* Child, const FMargin& ScreenPadding)
@@ -118,6 +126,27 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 		SkillBox->SetContent(SkillText);
 		SkillRow->AddChildToHorizontalBox(SkillBox)->SetPadding(FMargin(0.f, 0.f, SkillSlotGap, 0.f));
 	}
+
+	UHorizontalBox* PotionRow = Tree.ConstructWidget<UHorizontalBox>();
+	AddBottomLeft(PotionRow, PotionSlotsPadding);
+	static const TCHAR* PotionNames[] = { TEXT("Health"), TEXT("Mana") };
+	for (int32 Index = 0; Index < 2; ++Index)
+	{
+		PotionTexts[Index] = MakeHUDText(Tree);
+		PotionIcons[Index] = Tree.ConstructWidget<UImage>();
+		UTexture2D* Icon = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/DungeonCrawler/Items/Icons/T_Icon_Potion_%s.T_Icon_Potion_%s"), PotionNames[Index], PotionNames[Index]));
+		PotionIcons[Index]->SetBrushFromTexture(Icon);
+		// 아이콘 폴더는 git에 없어 그림이 없을 수 있다
+		PotionIcons[Index]->SetVisibility(Icon ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		UVerticalBox* PotionBox = Tree.ConstructWidget<UVerticalBox>();
+		USizeBox* IconBox = Tree.ConstructWidget<USizeBox>();
+		IconBox->SetWidthOverride(SkillSlotSize);
+		IconBox->SetHeightOverride(SkillSlotSize);
+		IconBox->SetContent(PotionIcons[Index]);
+		PotionBox->AddChildToVerticalBox(IconBox);
+		PotionBox->AddChildToVerticalBox(PotionTexts[Index])->SetHorizontalAlignment(HAlign_Center);
+		PotionRow->AddChildToHorizontalBox(PotionBox)->SetPadding(FMargin(0.f, 0.f, SkillSlotGap, 0.f));
+	}
 }
 
 void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -127,9 +156,16 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (const AWarriorHeroCharacter* Hero = GetOwningPlayerPawn<AWarriorHeroCharacter>())
 	{
 		const UHeroInventoryComponent* Inventory = Hero->GetHeroInventoryComponent();
-		BeltText->SetText(FText::Format(INVTEXT("2 체력 ×{0}   3 마나 ×{1}   Tab 가방 {2}/{3}   무게 {4}%"), Inventory->GetPotionCount(EWarriorPotionType::Health),
-			Inventory->GetPotionCount(EWarriorPotionType::Mana), Inventory->GetUsedBagCells(),
+		BeltText->SetText(FText::Format(INVTEXT("Tab 가방 {0}/{1}   무게 {2}%"), Inventory->GetUsedBagCells(),
 			UHeroInventoryComponent::BagColumns * UHeroInventoryComponent::BagRows, WarriorEquipLoad::GetPercent(Inventory->GetCarriedWeight())));
+		for (const EWarriorPotionType Type : { EWarriorPotionType::Health, EWarriorPotionType::Mana })
+		{
+			const int32 Index = Type == EWarriorPotionType::Health ? 0 : 1;
+			const int32 Count = Inventory->GetPotionCount(Type);
+			PotionTexts[Index]->SetText(FText::Format(INVTEXT("{0}  ×{1}"), Index + 2, Count));
+			PotionIcons[Index]->SetOpacity(Count > 0 ? 1.f : 0.35f);
+		}
+		RefreshWeaponIcon(*Hero);
 
 		const UAbilitySystemComponent* ASC = Hero->GetAbilitySystemComponent();
 		const auto Ratio = [ASC](const FGameplayAttribute& Current, const FGameplayAttribute& Max)
@@ -206,6 +242,26 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	const APawn* Pawn = GetOwningPlayerPawn();
 	const bool bShowPrompt = Progress <= 0.f && Pawn && AWarriorTreasureChest::FindNearestOpenable(*Pawn);
 	ChestPrompt->SetVisibility(bShowPrompt ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (ControlHintText)
+	{
+		// 같은 자리에 뜨므로 지금 하는 일의 안내에 자리를 내준다
+		ControlHintText->SetVisibility(Progress > 0.f || bShowPrompt ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+}
+
+void UWarriorRunHUDWidget::RefreshWeaponIcon(const AWarriorHeroCharacter& Hero)
+{
+	const FWarriorItemInstance* Weapon = Hero.GetHeroEquipmentComponent()->FindEquippedItem(WarriorGameplayTags::Item_Slot_Weapon);
+	const TPair<FGuid, bool> Current(Weapon ? Weapon->InstanceId : FGuid(), Hero.GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid());
+	if (Current == ShownWeapon)
+	{
+		return;
+	}
+	ShownWeapon = Current;
+	const UWarriorItemDefinition* Definition = Weapon ? UWarriorItemDefinition::LoadDefinition(Weapon->DefinitionId) : nullptr;
+	// 받는 쪽이 비동기로 읽으므로, 먼저 읽어 두지 않으면 잇따라 바꿀 때 옛 그림이 나중에 도착한다
+	UTexture2D* Icon = Definition ? Definition->Icon.LoadSynchronous() : nullptr;
+	Hero.GetHeroUIComponent()->OnEquippedWeaponChanged.Broadcast(Icon);
 }
 
 bool UWarriorRunHUDWidget::UpdateDarkness()
