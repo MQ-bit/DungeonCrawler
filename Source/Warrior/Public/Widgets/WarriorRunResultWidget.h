@@ -15,7 +15,7 @@ class WARRIOR_API UWarriorRunResultWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	void Setup(bool bExtracted, TConstArrayView<FWarriorItemInstance> Items);
+	void Setup(bool bExtracted, TConstArrayView<FWarriorItemInstance> Items, const TMap<EWarriorPotionType, int32>& Potions);
 
 protected:
 	virtual void NativeOnInitialized() override;

@@ -118,10 +118,12 @@ void UWarriorStashWidget::RefreshRow(FSlotRow& Row) const
 {
 	const TOptional<FWarriorItemInstance>& Choice = Row.Options[Row.Index];
 	Row.IconBox->SetContent(WarriorUI::MakeItemSlot(*WidgetTree, Choice.GetPtrOrNull(), FVector2D(76.f), WarriorItemDisplay::GetSlotName(Row.SlotTag)));
+	Row.bAskingToSell = false;
 	UTextBlock* SellLabel = Cast<UTextBlock>(Row.SellButton->GetContent());
 	if (!Choice.IsSet())
 	{
-		Row.ItemText->SetText(Row.SlotTag == WarriorGameplayTags::Item_Slot_Weapon ? INVTEXT("기본 도끼") : INVTEXT("없음"));
+		Row.ItemText->SetText(Row.SlotTag == WarriorGameplayTags::Item_Slot_Weapon ? INVTEXT("기본 도끼")
+			: Row.SlotTag == WarriorGameplayTags::Item_Slot_Shield ? INVTEXT("기본 방패") : INVTEXT("없음"));
 		Row.ItemText->SetColorAndOpacity(FSlateColor(WarriorUI::DimTextColor));
 		Row.StatsText->SetVisibility(ESlateVisibility::Collapsed);
 		Row.SellButton->SetIsEnabled(false);
@@ -151,6 +153,12 @@ void UWarriorStashWidget::SellSelected(int32 RowIndex)
 {
 	const TOptional<FWarriorItemInstance>& Choice = Rows[RowIndex].Options[Rows[RowIndex].Index];
 	UWarriorStash* Stash = GetStash();
+	if (Choice.IsSet() && !Rows[RowIndex].bAskingToSell)
+	{
+		Rows[RowIndex].bAskingToSell = true;
+		Cast<UTextBlock>(Rows[RowIndex].SellButton->GetContent())->SetText(FText::Format(INVTEXT("정말? ({0}골드)"), UWarriorStash::GetSellPrice(Choice->Rarity)));
+		return;
+	}
 	if (Choice.IsSet() && Stash && Stash->SellItem(Choice->InstanceId))
 	{
 		// 다음 아이템이 골라진 채로 남으면 더블클릭의 두 번째 클릭이 그것까지 판다
