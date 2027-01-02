@@ -58,7 +58,7 @@ void UHeroGameplayAbility_TargetLock::OnTargetLockTick(float DeltaTime)
 
 	if (!IsValid(CurrentLockedActor) || UWarriorFunctionLibrary::NativeDoesActorHaveTag(CurrentLockedActor, WarriorGameplayTags::Shared_Status_Dead))
 	{
-		CurrentLockedActor = WarriorTargetLockRules::FindTarget(View);
+		CurrentLockedActor = WarriorTargetLockRules::FindTargetAfterKill(View);
 	}
 
 	const double Now = GetWorld()->GetTimeSeconds();

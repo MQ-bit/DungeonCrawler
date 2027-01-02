@@ -80,6 +80,11 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
 	FTransform ShieldBackOffset = FTransform(FRotator(25.41f, -166.6f, 8.9f), FVector(-25.35f, -19.56f, 5.43f));
 
+	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ToolTip = "적을 고정한 동안 카메라를 더 비키는 거리 (cm, Y는 오른쪽, Z는 위). 붙어 싸울 때 적이 주인공 몸에 가리지 않게 한다"))
+	FVector LockedCameraShift = FVector(0.f, 35.f, 25.f);
+
+	virtual void Tick(float DeltaSeconds) override;
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;

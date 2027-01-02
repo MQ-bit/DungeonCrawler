@@ -30,6 +30,9 @@ namespace WarriorTargetLockRules
 	/** 화면 가운데에 가까울수록, 같은 방향이면 가까울수록 먼저 잡는다 */
 	WARRIOR_API AWarriorEnemyCharacter* FindTarget(const FView& View);
 
+	/** 고정한 적이 죽은 뒤. 화면 안에서 지금 때릴 수 있는 적이 가운데의 먼 적보다 먼저다 */
+	WARRIOR_API AWarriorEnemyCharacter* FindTargetAfterKill(const FView& View);
+
 	/** 화면에서 Current 바로 옆에 있는 적. bToRight면 오른쪽, 아니면 왼쪽 */
 	WARRIOR_API AWarriorEnemyCharacter* FindNextTarget(const FView& View, const AWarriorEnemyCharacter& Current, bool bToRight);
 

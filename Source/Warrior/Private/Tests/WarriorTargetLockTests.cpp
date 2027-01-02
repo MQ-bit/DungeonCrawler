@@ -8,6 +8,7 @@
 #include "Components/BoxComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "Tests/WarriorTestEnemy.h"
 #include "Tests/WarriorTestRig.h"
 #include "WarriorFunctionLibrary.h"
@@ -66,6 +67,42 @@ bool FWarriorTargetLockPickTest::RunTest(const FString& Parameters)
 
 	UWarriorFunctionLibrary::AddGameplayTagToActorIfNone(Near, WarriorGameplayTags::Shared_Status_Dead);
 	TestEqual(TEXT("the dead are skipped"), WarriorTargetLockRules::FindTarget(Rig.View), Front);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorTargetLockAfterKillTest, "DungeonCrawler.TargetLock.AfterAKillTheNearOneComesFirst",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorTargetLockAfterKillTest::RunTest(const FString& Parameters)
+{
+	const FTargetLockRig Rig;
+	AWarriorEnemyCharacter* Far = Rig.SpawnEnemy(0.f, 900.f);
+	TestEqual(TEXT("with nobody near it falls back to the usual pick"), WarriorTargetLockRules::FindTargetAfterKill(Rig.View), Far);
+	AWarriorEnemyCharacter* Beside = Rig.SpawnEnemy(70.f, 200.f);
+	TestEqual(TEXT("the usual pick takes the far one in the middle"), WarriorTargetLockRules::FindTarget(Rig.View), Far);
+	TestEqual(TEXT("after a kill the near one wins"), WarriorTargetLockRules::FindTargetAfterKill(Rig.View), Beside);
+	Beside->Destroy();
+	Rig.SpawnEnemy(180.f, 300.f);
+	TestEqual(TEXT("one behind the camera does not turn the view around"), WarriorTargetLockRules::FindTargetAfterKill(Rig.View), Far);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorTargetLockCameraTest, "DungeonCrawler.TargetLock.CameraStepsAsideWhileLocked",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorTargetLockCameraTest::RunTest(const FString& Parameters)
+{
+	const FTargetLockRig Rig;
+	Rig.Hero->GetAbilitySystemComponent()->InitAbilityActorInfo(Rig.Hero, Rig.Hero);
+	const USpringArmComponent* Boom = Rig.Hero->FindComponentByClass<USpringArmComponent>();
+	const FVector Free = Boom->SocketOffset;
+	const auto TickFor = [&Rig](int32 Frames) { for (int32 Frame = 0; Frame < Frames; ++Frame) { Rig.Hero->Tick(1.f / 60.f); } };
+	UWarriorFunctionLibrary::AddGameplayTagToActorIfNone(Rig.Hero, WarriorGameplayTags::Player_Status_TargetLock);
+	TickFor(1);
+	TestTrue(TEXT("it does not jump"), FVector::Dist(Boom->SocketOffset, Free) < 10.f);
+	TickFor(180);
+	TestTrue(TEXT("aside while locked"), Boom->SocketOffset.Equals(Free + Rig.Hero->LockedCameraShift, 0.5f));
+	UWarriorFunctionLibrary::RemoveGameplayTagFromActorIfFound(Rig.Hero, WarriorGameplayTags::Player_Status_TargetLock);
+	TickFor(180);
+	TestTrue(TEXT("back after the lock"), Boom->SocketOffset.Equals(Free, 0.5f));
 	return true;
 }
 

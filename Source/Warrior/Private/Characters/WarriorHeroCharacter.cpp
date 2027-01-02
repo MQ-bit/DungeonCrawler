@@ -44,6 +44,8 @@
 
 AWarriorHeroCharacter::AWarriorHeroCharacter()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 
 	bUseControllerRotationPitch = false;
@@ -366,6 +368,15 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Started, this, &ThisClass::Input_SprintStarted);
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Completed, this, &ThisClass::Input_SprintCompleted);
 	WarriorInputComponent->BindAbilityInputAction(InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
+}
+
+void AWarriorHeroCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const bool bLocked = UWarriorFunctionLibrary::NativeDoesActorHaveTag(this, WarriorGameplayTags::Player_Status_TargetLock);
+	const FVector FreeOffset = GetClass()->GetDefaultObject<AWarriorHeroCharacter>()->CameraBoom->SocketOffset;
+	CameraBoom->SocketOffset = FMath::VInterpTo(CameraBoom->SocketOffset, FreeOffset + (bLocked ? LockedCameraShift : FVector::ZeroVector), DeltaSeconds, 5.f);
 }
 
 void AWarriorHeroCharacter::BeginPlay()

@@ -12,6 +12,7 @@ namespace WarriorTargetLockRules
 		constexpr float PickDegrees = 60.f;
 		constexpr float SwitchDegrees = 90.f;
 		constexpr float DegreesPerMeter = 3.f;
+		constexpr float AfterKillDistance = 400.f;
 		constexpr float FlickAmount = 8.f;
 		constexpr float FlickSeconds = 0.15f;
 
@@ -72,6 +73,16 @@ namespace WarriorTargetLockRules
 			const float Meters = FVector::Dist(View.Hero->GetActorLocation(), Enemy.GetActorLocation()) / 100.f;
 			return Degrees <= PickDegrees ? Degrees + Meters * DegreesPerMeter : TNumericLimits<float>::Max();
 		});
+	}
+
+	AWarriorEnemyCharacter* FindTargetAfterKill(const FView& View)
+	{
+		AWarriorEnemyCharacter* Nearest = FindLowest(View, [&View](const AWarriorEnemyCharacter& Enemy)
+		{
+			const float Distance = FVector::Dist(View.Hero->GetActorLocation(), Enemy.GetActorLocation());
+			return Distance <= AfterKillDistance && FMath::Abs(View.DegreesFromCenter(Enemy)) <= PickDegrees ? Distance : TNumericLimits<float>::Max();
+		});
+		return Nearest ? Nearest : FindTarget(View);
 	}
 
 	AWarriorEnemyCharacter* FindNextTarget(const FView& View, const AWarriorEnemyCharacter& Current, bool bToRight)
