@@ -22,6 +22,7 @@ AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 {
 	for (const TCHAR* Name : { TEXT("DA_Item_Helm_Leather"), TEXT("DA_Item_Helm_Iron"), TEXT("DA_Item_Chest_Padded"), TEXT("DA_Item_Chest_Plate"),
 		TEXT("DA_Item_Hands_Leather"), TEXT("DA_Item_Hands_Iron"), TEXT("DA_Item_Legs_Leather"), TEXT("DA_Item_Legs_Chain"),
+		TEXT("DA_Item_Helm_Cloth"), TEXT("DA_Item_Chest_Cloth"), TEXT("DA_Item_Hands_Cloth"), TEXT("DA_Item_Legs_Cloth"),
 		TEXT("DA_Item_Sword"), TEXT("DA_Item_Axe_Heavy"), TEXT("DA_Item_Axe_Swift"), TEXT("DA_Item_Greatsword"), TEXT("DA_Item_GreatAxe"),
 		TEXT("DA_Item_Spear_Short"), TEXT("DA_Item_Spear_Long"),
 		TEXT("DA_Item_Shield_Round"), TEXT("DA_Item_Shield_Runes"), TEXT("DA_Item_Shield_Eagle"), TEXT("DA_Item_Shield_Viking"), TEXT("DA_Item_Shield_Star") })

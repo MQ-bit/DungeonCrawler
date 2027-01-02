@@ -25,6 +25,7 @@
 #include "EnhancedPlayerInput.h"
 #include "InputAction.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/ScopeExit.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
@@ -339,6 +340,37 @@ bool FWarriorEquipmentGlovesSwapEmptyChestTest::RunTest(const FString& Parameter
 
 	TestTrue(TEXT("gloves unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Hands));
 	TestNull(TEXT("plain default without gloves"), Chest->GetSkeletalMeshAsset());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorEquipmentGlovesSwapWornChestTest, "DungeonCrawler.Equipment.GlovesSwapWornChest",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorEquipmentGlovesSwapWornChestTest::RunTest(const FString& Parameters)
+{
+	WarriorTests::FHeroTestRig Rig;
+	const FWarriorItemInstance ChestItem = MakeCommonItem(TEXT("DA_Item_Chest_Plate"));
+	UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(ChestItem.DefinitionId);
+	if (!TestNotNull(TEXT("chest definition"), Definition))
+	{
+		return false;
+	}
+	USkeletalMesh* GlovedMesh = LoadObject<USkeletalMesh>(nullptr, ArmorTestMeshPath);
+	const TArray<FWarriorArmorPart> SavedParts = Definition->ArmorPartsWithGloves;
+	ON_SCOPE_EXIT
+	{
+		Definition->ArmorPartsWithGloves = SavedParts;
+	};
+	Definition->ArmorPartsWithGloves.Reset();
+	Definition->ArmorPartsWithGloves.AddDefaulted_GetRef().Mesh = GlovedMesh;
+	const USkeletalMeshComponent* Chest = Rig.Hero->GetArmorPartComponents(WarriorGameplayTags::Item_Slot_Chest)[0];
+
+	TestTrue(TEXT("chest equipped"), Rig.Equipment()->Equip(ChestItem));
+	TestFalse(TEXT("plain chest without gloves"), Chest->GetSkeletalMeshAsset() == GlovedMesh);
+	TestTrue(TEXT("gloves equipped"), Rig.Equipment()->Equip(MakeCommonItem(TEXT("DA_Item_Hands_Test"))));
+	TestTrue(TEXT("worn chest swaps for gloves"), Chest->GetSkeletalMeshAsset() == GlovedMesh);
+
+	TestTrue(TEXT("gloves unequipped"), Rig.Equipment()->Unequip(WarriorGameplayTags::Item_Slot_Hands));
+	TestFalse(TEXT("plain chest again"), Chest->GetSkeletalMeshAsset() == GlovedMesh);
 	return true;
 }
 

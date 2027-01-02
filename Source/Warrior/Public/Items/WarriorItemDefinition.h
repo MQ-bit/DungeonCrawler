@@ -94,6 +94,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Armor")
 	TArray<FWarriorArmorPart> ArmorParts;
 
+	/** 몸통 아이템을 장갑과 함께 입었을 때 ArmorParts 대신 보일 부위. 소매가 장갑보다 굵은 옷에 쓰고, 비면 ArmorParts를 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Armor")
+	TArray<FWarriorArmorPart> ArmorPartsWithGloves;
+
 	/** 방패 부위 아이템이 막을 때 보여 줄 메시 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shield")
 	TSoftObjectPtr<UStaticMesh> ShieldMesh;
