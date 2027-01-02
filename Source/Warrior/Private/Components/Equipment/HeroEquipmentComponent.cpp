@@ -58,16 +58,17 @@ void UHeroEquipmentComponent::ApplySlotAppearance(FGameplayTag SlotTag) const
 		return;
 	}
 
+	const bool bChestWithGloves = SlotTag == WarriorGameplayTags::Item_Slot_Chest && EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Hands);
 	const TArray<FWarriorArmorPart>* Parts = nullptr;
 	if (const FWarriorItemInstance* Item = EquippedItems.Find(SlotTag))
 	{
 		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item->DefinitionId);
 		if (Definition && !Definition->ArmorParts.IsEmpty())
 		{
-			Parts = &Definition->ArmorParts;
+			Parts = bChestWithGloves && !Definition->ArmorPartsWithGloves.IsEmpty() ? &Definition->ArmorPartsWithGloves : &Definition->ArmorParts;
 		}
 	}
-	if (!Parts && SlotTag == WarriorGameplayTags::Item_Slot_Chest && EquippedItems.Contains(WarriorGameplayTags::Item_Slot_Hands) && !DefaultChestPartsWithGloves.Parts.IsEmpty())
+	if (!Parts && bChestWithGloves && !DefaultChestPartsWithGloves.Parts.IsEmpty())
 	{
 		Parts = &DefaultChestPartsWithGloves.Parts;
 	}

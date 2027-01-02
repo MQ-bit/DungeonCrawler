@@ -77,10 +77,10 @@ def _read(path):
     return mesh
 
 
-def _read_skin():
-    """살 메시를 표준 골격에 맞춰 읽는다. 표준에 없는 보정용 뼈의 무게는 가장 가까운 표준 조상에게 넘긴다."""
+def _read_standard(path):
+    """메시를 표준 골격에 맞춰 읽는다. 표준에 없는 보정용 뼈의 무게는 가장 가까운 표준 조상에게 넘긴다."""
     weights = unreal.GeometryScript_BoneWeights
-    frame, mesh = _read(FRAME), _read(SKIN)
+    frame, mesh = _read(FRAME), _read(path)
     standard = {str(b.name) for b in _first(weights.get_all_bones_info(frame), unreal.Array)}
     bones = {b.index: b for b in _first(weights.get_all_bones_info(mesh), unreal.Array)}
 
@@ -95,9 +95,19 @@ def _read_skin():
         for w in _first(weights.get_vertex_bone_weights(mesh, vertex), unreal.Array):
             merged[target[w.bone_index]] = merged.get(target[w.bone_index], 0.0) + w.weight
         weights.set_vertex_bone_weights(mesh, vertex, [_weight(index, value) for index, value in merged.items()])
+    _copy_bones(frame, mesh)
+    return mesh
+
+
+def _copy_bones(source, target):
+    """쓰는 뼈만 든 메시는 뼈 번호가 다르다. 맞추지 않고 합치면 엉뚱한 뼈를 따라간다."""
     options = unreal.GeometryScriptCopyBonesFromMeshOptions()
     options.set_editor_property('reindex_weights', True)
-    weights.copy_bones_from_mesh(frame, mesh, options)
+    unreal.GeometryScript_BoneWeights.copy_bones_from_mesh(source, target, options)
+
+
+def _read_skin():
+    mesh = _read_standard(SKIN)
     _sink_shoulders(mesh)
     return mesh
 
@@ -217,13 +227,13 @@ def _save(asset):
         raise RuntimeError('%s: 저장하지 못했다' % asset.get_name())
 
 
-def _write(name, mesh, materials, skeleton=None):
+def _write(name, mesh, materials, skeleton=None, folder=OUT):
     options = unreal.GeometryScriptCreateNewSkeletalMeshAssetOptions()
     options.set_editor_property('materials', materials)
     # 키트와 기사는 관절 위치가 조금 달라서, 키트의 비율을 남겨야 스킨이 틀어지지 않는다
     options.set_editor_property('use_mesh_bone_proportions', True)
     result = unreal.GeometryScript_NewAssetUtils.create_new_skeletal_mesh_asset_from_mesh(
-        mesh, skeleton or unreal.load_asset(KNIGHT).skeleton, OUT + name, options)
+        mesh, skeleton or unreal.load_asset(KNIGHT).skeleton, folder + name, options)
     asset = result[0] if isinstance(result, tuple) else result
     if not asset:
         raise RuntimeError('%s: 메시를 만들지 못했다' % name)
@@ -231,9 +241,9 @@ def _write(name, mesh, materials, skeleton=None):
     _save(asset)
 
 
-def _new_material(name):
+def _new_material(name, folder=OUT):
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    return tools.create_asset(name, OUT[:-1], unreal.Material, unreal.MaterialFactoryNew())
+    return tools.create_asset(name, folder[:-1], unreal.Material, unreal.MaterialFactoryNew())
 
 
 def _constant(material, value, prop):
@@ -384,10 +394,7 @@ def _tunic(skin, _cloth, tucked=False):
     neck = _keep(_copy(skin), (0.0, 0.0, bottom), (0.0, 0.0, 1.0))
     _narrow(neck, half_width)
     _keep(neck, NECK[0], _flip(NECK[1]))
-    # 튜닉은 쓰는 뼈만 들어 있어 번호가 다르다. 맞추지 않고 합치면 엉뚱한 뼈를 따라간다.
-    options = unreal.GeometryScriptCopyBonesFromMeshOptions()
-    options.set_editor_property('reindex_weights', True)
-    unreal.GeometryScript_BoneWeights.copy_bones_from_mesh(neck, tunic, options)
+    _copy_bones(neck, tunic)
     _append(neck, tunic)
     return neck, {**_skin_slot(), 'Tunic': _get_or_make('M_WornTunic', _tunic_material)}
 
@@ -417,12 +424,16 @@ def _feet(skin, _cloth):
     return _lower(skin, -10.0, ANKLE), _skin_slot()
 
 
-def _ground_gloves(*_skins):
-    mesh = _read(GAUNTLETS)
+def _bring_together(mesh, shift=GLOVE_SHIFT):
+    """두 팔 끝에 벌어져 있는 장갑 두 짝을 가운데로 모은다."""
     points = _vectors(unreal.GeometryScript_MeshQueries.get_all_vertex_positions(mesh, False))
-    moved = [p - unreal.Vector(GLOVE_SHIFT if p.x > 0.0 else -GLOVE_SHIFT, 0.0, 0.0) for p in points]
+    moved = [p - unreal.Vector(shift if p.x > 0.0 else -shift, 0.0, 0.0) for p in points]
     unreal.GeometryScript_MeshEdits.set_all_mesh_vertex_positions(mesh, unreal.GeometryScript_List.convert_array_to_vector_list(moved))
-    return mesh, {str(m.material_slot_name): m.material_interface for m in unreal.load_asset(GAUNTLETS).materials}
+    return mesh
+
+
+def _ground_gloves(*_skins):
+    return _bring_together(_read(GAUNTLETS)), {str(m.material_slot_name): m.material_interface for m in unreal.load_asset(GAUNTLETS).materials}
 
 
 def _make_body():
