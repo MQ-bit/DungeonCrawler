@@ -14,6 +14,10 @@ UWarriorHeroAnimInstance* UWarriorHeroLinkedAnimLayer::GetHeroAnimInstance() con
 
 bool UWarriorHeroLinkedAnimLayer::IsStrafing() const
 {
+	if (DoesOwnerHaveTag(WarriorGameplayTags::Player_Status_Blocking))
+	{
+		return true;
+	}
 	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(TryGetPawnOwner());
 	return Hero && DoesOwnerHaveTag(WarriorGameplayTags::Player_Status_TargetLock) && !Hero->GetHeroStaminaComponent()->WasSprinting();
 }

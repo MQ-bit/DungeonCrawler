@@ -6,6 +6,7 @@
 #include "Items/WarriorStash.h"
 #include "Kismet/GameplayStatics.h"
 #include "AbilitySystemBlueprintLibrary.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Tests/WarriorTestAbilities.h"
 #include "Tests/WarriorTestRig.h"
@@ -146,8 +147,15 @@ bool FWarriorDrinkHidesWeaponTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("starts drinking"), ASC->TryActivateAbility(ASC->GiveAbility(FGameplayAbilitySpec(UWarriorTestDrinkMotionAbility::StaticClass()))));
 	TestTrue(TEXT("weapon hidden while drinking"), Weapon->IsHidden());
+	const auto CountBottles = [&Rig]()
+	{
+		TInlineComponentArray<UStaticMeshComponent*> Meshes(Rig.Hero);
+		return Meshes.FilterByPredicate([](const UStaticMeshComponent* Mesh) { return Mesh->GetAttachSocketName() == TEXT("hand_r"); }).Num();
+	};
+	TestEqual(TEXT("bottle in hand while drinking"), CountBottles(), 1);
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Rig.Hero, WarriorGameplayTags::Shared_Event_HitReact, FGameplayEventData());
 	TestFalse(TEXT("weapon back when drinking stops"), Weapon->IsHidden());
+	TestEqual(TEXT("bottle gone when drinking stops"), CountBottles(), 0);
 	return true;
 }
 

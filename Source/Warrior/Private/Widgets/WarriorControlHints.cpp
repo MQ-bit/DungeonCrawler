@@ -19,7 +19,7 @@ namespace
 			{ INVTEXT("좌클릭  무기 꺼내기"), FGameplayTag() },
 			{ INVTEXT("좌클릭  공격     길게 누르면 강공격"), WarriorGameplayTags::Player_Ability_Attack },
 			{ INVTEXT("우클릭  막기"), WarriorGameplayTags::Player_Ability_Block },
-			{ INVTEXT("움직이면서 왼쪽 Ctrl  구르기"), WarriorGameplayTags::Player_Ability_Roll },
+			{ INVTEXT("왼쪽 Ctrl  구르기 (서서 누르면 물러나기)"), WarriorGameplayTags::Player_Ability_Roll },
 		};
 		return Steps;
 	}

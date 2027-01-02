@@ -44,12 +44,20 @@ public:
 	/** 재생 중인 공격이나 구르기가 다음 공격으로 넘어갈 수 있는 지점에 왔다. 조금 먼저 누른 공격 입력이 있으면 바로 잇는다. */
 	void OpenComboLink();
 
+	/** 무기 판정이 끝났다. 여기서부터 구르기와 막기가 남은 되돌림을 끊는다. 휘두르는 동안 구르기를 눌렀으면 바로 구른다. */
+	void OpenRecoveryCancel();
+
+	/** 누르고 있는 막기가 꺼져 있으면 켠다. 휘두르는 공격이나 무기 꺼내기는 끊지 않는다. 이번에 켜졌으면 true */
+	bool TryReactivateHeldAbility();
+
+	double GetHeldInputTime() const { return HeldInputTime; }
+
 	bool IsAttacking() const { return FindActiveAbility(GetAttackAbilityTags()) != nullptr; }
 
 	/** 마지막 공격을 누른 순간의 움직임. 공격이 켜지면 달리기가 멈추고 구르기가 끊겨서 그때는 알 수 없다. */
 	EWarriorMoveAttack GetMoveAttack() const { return MoveAttack; }
 
-	/** 넘어갈 수 있는 지점보다 이만큼 먼저 뗀 공격까지 받아 둔다(초) */
+	/** 넘어갈 수 있는 지점보다 이만큼 먼저 뗀 공격까지 받아 둔다(초). 공격 중에 누른 구르기는 때릴 때까지 기억한다. */
 	static constexpr float ComboInputBufferSeconds = 0.4f;
 
 private:
@@ -58,8 +66,18 @@ private:
 	/** 꺼낸 무기, 장비, 마나, 재사용 시간이 갖춰졌는지. 쓸 수 없는 기술이 하던 공격을 끊지 않게 먼저 본다. */
 	bool IsAttackReady(const FGameplayAbilitySpec& Spec) const;
 
+	void ReplayBufferedInput();
+
+	/** 공격을 시작했고 아직 때리지 않았다 */
+	bool IsSwingCommitted() const { return !bRecoveryCancelOpen && IsAttacking(); }
+
 	bool bComboLinkOpen = false;
+	bool bRecoveryCancelOpen = false;
 	EWarriorMoveAttack MoveAttack = EWarriorMoveAttack::None;
-	FGameplayTag BufferedAttackInput;
-	double BufferedAttackTime = 0.0;
+	FGameplayTag BufferedInput;
+	double BufferedInputTime = 0.0;
+
+	/** 누르고 있는 MustBeHeld 입력 */
+	FGameplayTag HeldInput;
+	double HeldInputTime = 0.0;
 };

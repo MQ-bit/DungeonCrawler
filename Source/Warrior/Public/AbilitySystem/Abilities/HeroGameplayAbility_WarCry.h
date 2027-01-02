@@ -23,4 +23,9 @@ public:
 protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Skill", meta = (ClampMin = "0"))
 	float Radius = 600.f;
+
+private:
+	/** 몽타주의 Player.Event.ActivateRage 알림에서 외친다. 그 전에 끊기면 효과도 없다. */
+	UFUNCTION()
+	void OnShout(FGameplayEventData Payload);
 };
