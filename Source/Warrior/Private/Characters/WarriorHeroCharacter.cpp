@@ -340,6 +340,9 @@ void AWarriorHeroCharacter::PlayBlockReaction(UAnimMontage* Montage) const
 
 void AWarriorHeroCharacter::OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount)
 {
+	// 걷는 쪽으로 몸이 돌면 옆으로 한 걸음만 가도 방패가 적을 벗어난다. 막는 동안은 카메라가 보는 쪽을 본다
+	GetCharacterMovement()->bOrientRotationToMovement = NewCount == 0;
+	GetCharacterMovement()->bUseControllerDesiredRotation = NewCount > 0;
 	if (NewCount > 0)
 	{
 		BlockStartTime = GetWorld()->GetTimeSeconds();
