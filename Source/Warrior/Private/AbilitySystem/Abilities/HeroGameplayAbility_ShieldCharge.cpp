@@ -7,6 +7,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/Equipment/HeroEquipmentComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Curves/CurveFloat.h"
 #include "EngineUtils.h"
 #include "Items/Weapons/WarriorHeroWeapon.h"
@@ -19,6 +20,8 @@ namespace
 {
 	constexpr float ChargeFlinchSeconds = 1.f;
 	constexpr float SweepInterval = 0.05f;
+	// 당긴 방패가 몸 앞으로 나올 때까지. 코앞의 적도 방패가 나온 뒤에 맞는다
+	constexpr float ShieldUpSeconds = 0.07f;
 	// 방패가 몸 앞으로 나와 있는 거리
 	constexpr float ShieldAhead = 25.f;
 
@@ -96,7 +99,7 @@ void UHeroGameplayAbility_ShieldCharge::StartCharge()
 		ERootMotionFinishVelocityMode::SetVelocity, FVector::ZeroVector, 0.f, true);
 	Charge->OnFinish.AddDynamic(this, &ThisClass::OnChargeFinished);
 	Charge->ReadyForActivation();
-	GetWorld()->GetTimerManager().SetTimer(SweepTimer, FTimerDelegate::CreateUObject(this, &ThisClass::SweepForTargets, false), SweepInterval, true, 0.f);
+	GetWorld()->GetTimerManager().SetTimer(SweepTimer, FTimerDelegate::CreateUObject(this, &ThisClass::SweepForTargets, false), SweepInterval, true, ShieldUpSeconds);
 }
 
 bool UHeroGameplayAbility_ShieldCharge::ShouldHitNow(float ForwardDistance, float ContactDistance, bool bChargeEnded)
@@ -126,10 +129,13 @@ void UHeroGameplayAbility_ShieldCharge::SweepForTargets(bool bChargeEnded)
 		}
 		HitActors.Add(Enemy);
 		bHitAny = true;
+		FVector Contact = Enemy->GetActorLocation() - Forward * Enemy->GetSimpleCollisionRadius();
+		Contact.Z = Hero->GetShieldMesh()->Bounds.Origin.Z;
 		if (SkillEffect)
 		{
-			UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Enemy->GetActorLocation() - Forward * Enemy->GetSimpleCollisionRadius());
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(Hero, SkillEffect, Contact);
 		}
+		Hero->GetHeroCombatComponent()->PlayShieldHit(*Enemy, Contact, true);
 
 		if (DamageEffectClass)
 		{

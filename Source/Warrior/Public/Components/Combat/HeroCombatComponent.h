@@ -52,6 +52,14 @@ public:
 	/** 든 무기의 처형 가운데 지금 Enemy에게 쓸 수 있는 것들 */
 	TArray<FWarriorExecution> FindExecutions(const AWarriorEnemyCharacter& Enemy) const;
 
+	/** 방패로 때리는 중인지. 그동안에는 무기가 아니라 방패가 적에게 닿는다. */
+	bool IsStrikingWithShield() const;
+
+	/** 지금 때리고 있는 것(방패나 무기)에서 적에게 가장 가까운 점 */
+	FVector GetHitPoint(const AActor& Target) const;
+
+	void PlayShieldHit(const AWarriorEnemyCharacter& Enemy, const FVector& Point, bool bHeavy) const;
+
 	virtual void ToggleWeaponCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType = EToggleDamageType::CurrentEquippedWeapon) override;
 	virtual void OnHitTargetActor(AActor* HitActor) override;
 	virtual void OnWeaponPulledFromTargetActor(AActor* InteractedActor) override;
@@ -81,6 +89,10 @@ private:
 	/** 한 손으로 드는 무기와 맨손의 물러나기. 두 손 무기는 무기 데이터에 따로 둔다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Warrior|Combat")
 	TObjectPtr<UAnimMontage> BackstepMontage;
+
+	/** 방패로 맞힐 때 나는 소리. 맞은 몸의 재질 소리와 겹쳐 난다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Warrior|Combat")
+	TObjectPtr<USoundBase> ShieldHitSound;
 
 	FTSTicker::FDelegateHandle HitStopHandle;
 };
