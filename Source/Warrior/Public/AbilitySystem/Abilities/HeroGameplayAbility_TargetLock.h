@@ -73,6 +73,9 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
 	float TargetLockRotationInterpSpeed = 5.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Target Lock", meta = (ClampMin = "0", ToolTip = "몸이 적 쪽으로 도는 속도 (도/초)"))
+	float BodyTurnSpeed = 1080.f;
+
 
 	UPROPERTY()
 	AActor* CurrentLockedActor;

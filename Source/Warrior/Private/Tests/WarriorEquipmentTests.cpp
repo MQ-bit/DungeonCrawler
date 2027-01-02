@@ -21,6 +21,10 @@
 #include "Materials/MaterialInterface.h"
 #include "Engine/LatentActionManager.h"
 #include "TimerManager.h"
+#include "DataAssets/Input/DataAsset_InputConfig.h"
+#include "EnhancedPlayerInput.h"
+#include "InputAction.h"
+#include "GameFramework/PlayerController.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
@@ -608,10 +612,30 @@ bool FWarriorRollDirectionTest::RunTest(const FString& Parameters)
 	const WarriorTests::FHeroTestRig Rig;
 	Rig.Hero->SetActorRotation(FRotator(0.f, 90.f, 0.f));
 	TestTrue(TEXT("no key: where the body faces"), Rig.Hero->GetRollDirection().Equals(FVector::YAxisVector, 0.01f));
-	Rig.Hero->AddMovementInput(FVector(-0.5f, 0.f, 0.f));
-	TestTrue(TEXT("key pressed in this very frame"), Rig.Hero->GetRollDirection().Equals(-FVector::XAxisVector, 0.01f));
+
+	UDataAsset_InputConfig* InputConfig = LoadObject<UDataAsset_InputConfig>(nullptr, TEXT("/Game/DungeonCrawler/Characters/Hero/DA_InputConfig.DA_InputConfig"));
+	FindFProperty<FObjectProperty>(AWarriorHeroCharacter::StaticClass(), TEXT("InputConfigDataAsset"))->SetObjectPropertyValue_InContainer(Rig.Hero, InputConfig);
+	const UInputAction* MoveAction = InputConfig->FindNativeInputActionByTag(WarriorGameplayTags::InputTag_Move);
+	APlayerController* Controller = Rig.World->SpawnActor<APlayerController>();
+	UEnhancedPlayerInput* PlayerInput = NewObject<UEnhancedPlayerInput>(Controller);
+	Controller->PlayerInput = PlayerInput;
+	Controller->SetControlRotation(FRotator(-20.f, 90.f, 0.f));
+	Rig.Hero->Controller = Controller;
+	const auto PressMoveKey = [&](const FVector2D& Key)
+	{
+		++GFrameCounter;
+		PlayerInput->InjectInputForAction(MoveAction, FInputActionValue(Key));
+		PlayerInput->ProcessInputStack({}, 1.f / 30.f, false);
+	};
+
+	PressMoveKey(FVector2D(0.f, -1.f));
+	TestTrue(TEXT("back key: away from the camera's facing"), Rig.Hero->GetRollDirection().Equals(-FVector::YAxisVector, 0.01f));
+
+	// 앞으로 걷던 프레임의 이동이 남아 있어도 지금 눌린 키를 따른다
+	Rig.Hero->AddMovementInput(FVector::YAxisVector);
 	Rig.Hero->ConsumeMovementInputVector();
-	TestTrue(TEXT("key already used for walking"), Rig.Hero->GetRollDirection().Equals(-FVector::XAxisVector, 0.01f));
+	PressMoveKey(FVector2D(1.f, 0.f));
+	TestTrue(TEXT("right key pressed together with the roll"), Rig.Hero->GetRollDirection().Equals(-FVector::XAxisVector, 0.01f));
 	return true;
 }
 

@@ -12,6 +12,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputSubsystems.h"
+#include "EnhancedPlayerInput.h"
 #include "DataAssets/Input/DataAsset_InputConfig.h"
 #include "Components/Input/WarriorInputComponent.h"
 #include "WarriorGameplayTags.h"
@@ -412,9 +413,14 @@ void AWarriorHeroCharacter::UpdateCamera(float DeltaSeconds)
 
 FVector AWarriorHeroCharacter::GetRollDirection() const
 {
-	// 이동 키와 같은 프레임에 누르면 입력이 아직 이동에 쓰이지 않았다
-	const FVector Input = GetLastMovementInputVector().IsNearlyZero() ? GetPendingMovementInputVector() : GetLastMovementInputVector();
-	return Input.IsNearlyZero() ? GetActorForwardVector() : Input.GetSafeNormal2D();
+	// 구르기 콜백은 Input_Move보다 먼저 불릴 수 있어 이동 입력 벡터에는 이전 프레임의 방향이 남아 있다
+	FVector2D Key = FVector2D::ZeroVector;
+	const APlayerController* PlayerController = GetController<APlayerController>();
+	if (const UEnhancedPlayerInput* PlayerInput = PlayerController ? Cast<UEnhancedPlayerInput>(PlayerController->PlayerInput) : nullptr)
+	{
+		Key = PlayerInput->GetActionValue(InputConfigDataAsset->FindNativeInputActionByTag(WarriorGameplayTags::InputTag_Move)).Get<FVector2D>();
+	}
+	return Key.IsNearlyZero() ? GetActorForwardVector() : FRotator(0.f, GetControlRotation().Yaw, 0.f).RotateVector(FVector(Key.Y, Key.X, 0.f)).GetSafeNormal2D();
 }
 
 float AWarriorHeroCharacter::ComputeMontageReach(const UAnimMontage* Montage)
