@@ -10,6 +10,8 @@
 namespace
 {
 	constexpr float GroggyDamageMultiplier = 2.f;
+	// 공격력에 곱하면 공격력이 0인 시작 장비에서는 늘지 않아 피해에 곱한다
+	constexpr float WarCryDamageMultiplier = 1.2f;
 }
 
 struct FWarriorDamageCapture
@@ -117,6 +119,10 @@ void UGEExecCalc_DamageTaken::Execute_Implementation(const FGameplayEffectCustom
 	if (EvaluateParameters.TargetTags->HasTagExact(WarriorGameplayTags::Enemy_Status_Groggy))
 	{
 		FinalDamageDone *= GroggyDamageMultiplier;
+	}
+	if (EvaluateParameters.SourceTags->HasTagExact(WarriorGameplayTags::Player_Status_WarCry))
+	{
+		FinalDamageDone *= WarCryDamageMultiplier;
 	}
 	//Debug::Print(TEXT("FinalDamageDone"), FinalDamageDone);
 

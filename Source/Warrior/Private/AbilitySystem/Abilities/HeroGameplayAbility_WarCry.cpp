@@ -13,7 +13,6 @@ namespace
 {
 	constexpr float FlinchSeconds = 1.5f;
 	constexpr float BuffSeconds = 8.f;
-	constexpr float AttackPowerMultiplier = 1.2f;
 }
 
 UHeroGameplayAbility_WarCry::UHeroGameplayAbility_WarCry()
@@ -44,10 +43,6 @@ int32 UHeroGameplayAbility_WarCry::ApplyWarCry(AWarriorHeroCharacter* Hero, floa
 	}
 
 	UGameplayEffect* Buff = UWarriorFunctionLibrary::MakeTimedStatusEffect(WarriorGameplayTags::Player_Status_WarCry, BuffSeconds);
-	FGameplayModifierInfo& Modifier = Buff->Modifiers.AddDefaulted_GetRef();
-	Modifier.Attribute = UWarriorAttributeSet::GetAttackPowerAttribute();
-	Modifier.ModifierOp = EGameplayModOp::MultiplyAdditive;
-	Modifier.ModifierMagnitude = FScalableFloat(AttackPowerMultiplier);
 	UAbilitySystemComponent* ASC = Hero->GetAbilitySystemComponent();
 	ASC->ApplyGameplayEffectToSelf(Buff, 1.f, ASC->MakeEffectContext());
 	return FlinchedCount;
