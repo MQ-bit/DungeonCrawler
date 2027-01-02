@@ -5,6 +5,7 @@
 #include "AbilitySystem/WarriorTargetLockRules.h"
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "Widgets/WarriorWidgetBase.h"
 #include "Controllers/WarriorHeroController.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
@@ -84,7 +85,8 @@ void UHeroGameplayAbility_TargetLock::OnTargetLockTick(float DeltaTime)
 	const FRotator NewRotation = ControlRotation + Remaining * (1.f - FMath::Exp(-TargetLockRotationInterpSpeed * DeltaTime));
 	HeroController->SetControlRotation(FRotator(NewRotation.Pitch, NewRotation.Yaw, 0.f));
 
-	if (!UWarriorFunctionLibrary::NativeDoesActorHaveTag(HeroCharacter, WarriorGameplayTags::Player_Status_Rolling))
+	// 전력 질주하는 동안은 이동 컴포넌트가 달리는 쪽으로 몸을 돌린다
+	if (!UWarriorFunctionLibrary::NativeDoesActorHaveTag(HeroCharacter, WarriorGameplayTags::Player_Status_Rolling) && !HeroCharacter->GetHeroStaminaComponent()->IsSprinting())
 	{
 		// 카메라는 부드럽게 뒤따르므로 몸은 카메라가 아니라 적을 바로 향한다
 		HeroCharacter->SetActorRotation(FMath::RInterpConstantTo(HeroCharacter->GetActorRotation(), FRotator(0.f, ToTarget.Yaw, 0.f), DeltaTime, BodyTurnSpeed));

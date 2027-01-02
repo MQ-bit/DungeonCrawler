@@ -209,7 +209,8 @@ void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 {
 	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute())
 		* WarriorEquipLoad::GetMoveSpeedScale(HeroCombatComponent->GetEquipLoad());
-	if (HeroStaminaComponent->IsSprinting())
+	const bool bSprinting = HeroStaminaComponent->IsSprinting();
+	if (bSprinting)
 	{
 		Scale *= WarriorStaminaMath::SprintSpeedScale;
 	}
@@ -218,7 +219,8 @@ void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 	{
 		Scale *= WarriorStaminaMath::BlockingSpeedScale;
 	}
-	GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeedBase * Scale;
+	// 적을 고정해도 전력 질주는 제 속도를 낸다
+	GetCharacterMovement()->MaxWalkSpeed = (bSprinting ? DefaultWalkSpeedBase : CurrentWalkSpeedBase) * Scale;
 }
 
 namespace
