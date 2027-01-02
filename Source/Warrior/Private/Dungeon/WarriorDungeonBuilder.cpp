@@ -308,6 +308,7 @@ void AWarriorDungeonBuilder::AddLights(const FWarriorDungeonPlacement& Piece)
 	{
 		// 긴 직선에서 먼 방의 그림자까지 그리면 프레임이 두 배로 걸린다
 		AddLight(Piece.GetTransform().TransformPosition(Spot), Intensity, FColor(255, 178, 126), 1600.f, 6500.f);
+		MakeStatic(SpawnPiece(LampClass, FTransform(Spot) * Piece.GetTransform()));
 	}
 }
 

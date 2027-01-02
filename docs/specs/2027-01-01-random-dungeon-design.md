@@ -44,10 +44,12 @@
 
 - `WarriorDungeonLayout::Generate(Seed)`: 월드 없이 배치만 계산한다. 같은 시드는 같은 던전이다.
 - `AWarriorDungeonBuilder`: 배치대로 조각, 문, 조명, 꾸밈, 적 생성기, 상자, 출구를 놓는다. 길찾기가 끝나면 입구에서 모든 방과 상자까지 갈 수 있는지 확인하고, 안 되면 다음 시드로 다시 짓는다(최대 5번).
-- `BP_DungeonBuilder`: 조각 블루프린트, 적 구성, 방 꾸밈 목록, 횃불(`TorchClass`), 출구(`ExitClass`). 꾸밈은 쓰임새마다 세 벌이고(가장 깊은 방은 한 벌), 한 판에서 같은 쓰임새의 방에는 차례로 다른 벌이 나온다.
+- `BP_DungeonBuilder`: 조각 블루프린트, 적 구성, 방 꾸밈 목록, 횃불(`TorchClass`), 천장 화로(`LampClass`), 출구(`ExitClass`). 꾸밈은 쓰임새마다 세 벌이고(가장 깊은 방은 한 벌), 한 판에서 같은 쓰임새의 방에는 차례로 다른 벌이 나온다.
 - `BP_ExtractionLadder`: 안쪽 벽에 붙은 사다리와 천장 문, 위에서 내려오는 푸른 빛. 주황 조명 사이에서 출구만 색이 달라 멀리서도 보인다. 손으로 놓은 `DungeonMap`의 출구는 그대로 선 상자다.
 - `BP_Room_*`: 방 하나를 통째로 꾸민 블루프린트. 원점은 조각의 원점이다.
 - `BP_Way_*`: 통로 8m를 꾸민 블루프린트. 빌더의 `PassageDressings`가 통로 모양마다 여섯 벌을 갖고, 긴 통로에는 둘을 이어 놓는다.
+- `BP_Top_*`: 방, 홀, 작은 방의 천장 들보. 그 모양의 꾸밈 벌마다 하나씩 들어 있다.
+- `BP_HangingBrazier`: 쇠사슬에 매단 화로. 빌더가 천장 조명 자리마다 하나씩 걸어 빛이 나오는 곳을 보여 준다.
 - `BP_Gate_Boarded`: 막힌 갈림길의 창살문에 덧댄 판자와 벽돌(`ClosedDoorPropClass`). 열 수 있는 문으로 보이지 않게 한다.
 - `RandomDungeonMap`: 시작 자리, 길찾기 범위, 후처리, 빌더만 있다. 길찾기는 실행 중에 만든다(Runtime Generation = Dynamic).
 - 메인 메뉴의 던전은 이 맵을 연다. `DungeonMap`은 그대로 남겨 두었다. 되돌리려면 `BP_WarriorGameInstance`의 `GameData.Level.DungeonMap`을 바꾼다.
@@ -61,10 +63,11 @@
 | 옆방 | 감옥(`Prison`), 묘실(`Tomb`), 창고 |
 | 홀 | 기둥 홀(`PillarHall`), 모닥불 홀(`CampHall`), 짐이 흩어진 홀 |
 | 작은 방 | 독방(`Cell`), 통과 상자, 자루와 상자 |
+| 입구 방 | 파수대(`Watch`) |
 | 가장 깊은 방 | 뼈 더미(`Ossuary`) |
 | 통로 | 새장(`Cages`), 짐(`Stores`), 관(`Coffins`), 무너진 벽(`Collapse`), 석상(`Gargoyles`), 뼈(`Bones`) |
 
-철창, 석관, 석상, 기둥은 Fab의 무료 팩 Medieval Dungeon(Infuse Studio)이다. `Content/MedievalDungeon`에 넣고 레포에는 올리지 않는다.
+철창, 석관, 석상, 기둥, 촛대는 Fab의 무료 팩 Medieval Dungeon(Infuse Studio)이고, 들보, 화로, 쇠사슬, 큰 새장, 탁자, 무기 걸이는 무료 팩 Dungeon Environment(PackDev)다. 각각 `Content/MedievalDungeon`과 `Content/Dungeon`에 넣고 레포에는 올리지 않는다.
 
 ## 꾸밈을 더할 때
 
@@ -72,6 +75,8 @@
 - 소품과 벽, 소품끼리의 틈은 75cm보다 좁거나 1.5m보다 넓게 한다. 길찾기는 반지름 35cm로 계산해서, 그 사이의 틈에는 몸이 굵은 글레이서(반지름 67.5cm)가 낀다.
 - 거인(반지름 170cm)이 있는 홀은 벽과 구석에만 놓는다.
 - 통로 소품은 양쪽 벽에서 1.7m 안의 턱(바닥보다 30cm 높다)에 놓는다. 오른쪽 벽의 가운데(로컬 y -150~-650)는 옆문 자리라 비운다.
+- 천장에 매다는 것은 바닥에서 2.7m 위로만 내려오게 하고 충돌을 끈다. 화면 위쪽에 들어오려면 3~4m 높이까지는 내려와야 한다.
+- 들보와 화로는 그림자를 끈다. 바로 옆의 불빛이 천장 전체를 가린다.
 - 열린 문은 철창에 붙인다. 방 쪽으로 열어 두면 상자 앞을 막는다.
 - 해골 같은 팩 재질은 인스턴스 메시를 지원하지 않는다. 낱개 메시로 놓는다.
 - 바꾼 뒤에는 시드를 20개 넘게 지어 로그에 `cannot reach`가 없는지 본다.

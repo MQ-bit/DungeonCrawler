@@ -103,6 +103,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AActor> TorchClass;
 
+	/** 천장 조명 자리에 매다는 등. 원점이 불꽃 높이이고 쇠사슬이 천장 너머까지 올라간다. 비우면 빛만 켠다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSubclassOf<AActor> LampClass;
+
 	/** 입구 방과 가장 깊은 방의 출구. -Y 쪽 1.6m 뒤에 벽이 있다. 비우면 선 상자만 보인다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TSubclassOf<AWarriorExtractionZone> ExitClass;
