@@ -29,6 +29,12 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 	if (InInputTag.MatchesTag(WarriorGameplayTags::InputTag_MustBeHeld))
 	{
 		HeldInput = InInputTag;
+		HeldInputTime = GetWorld()->GetTimeSeconds();
+		if (IsSwingCommitted())
+		{
+			// 누르고 있으면 때린 뒤에 TryReactivateHeldAbility가 켠다
+			return;
+		}
 	}
 
 	for (const FGameplayAbilitySpec& AbilitySpec : GetActivatableAbilities())
@@ -48,7 +54,7 @@ void UWarriorAbilitySystemComponent::OnAbilityInputPressed(const FGameplayTag& I
 				}
 				const bool bRoll = AbilitySpec.Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Roll);
 				const FGameplayAbilitySpec* Interrupted = bAttack ? FindActiveAbility(GetAttackOrRollTags()) : nullptr;
-				if (Interrupted ? !bComboLinkOpen : bRoll && !bRollCancelOpen && IsAttacking())
+				if (Interrupted ? !bComboLinkOpen : bRoll && IsSwingCommitted())
 				{
 					BufferedInput = InInputTag;
 					// 강공격 입력은 누르고 있는 동안 한 번만 오므로, 뗄 때까지는 잊지 않는다
@@ -77,9 +83,9 @@ void UWarriorAbilitySystemComponent::OpenComboLink()
 	ReplayBufferedInput();
 }
 
-void UWarriorAbilitySystemComponent::OpenRollCancel()
+void UWarriorAbilitySystemComponent::OpenRecoveryCancel()
 {
-	bRollCancelOpen = true;
+	bRecoveryCancelOpen = true;
 	// 받아 둔 공격은 이음 지점까지 기다린다
 	if (BufferedInput == WarriorGameplayTags::InputTag_Roll)
 	{
@@ -97,9 +103,9 @@ void UWarriorAbilitySystemComponent::ReplayBufferedInput()
 
 bool UWarriorAbilitySystemComponent::TryReactivateHeldAbility()
 {
-	static const FGameplayTagContainer CutByBlock = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
-		WarriorGameplayTags::Player_Ability_Attack, WarriorGameplayTags::Player_Ability_Equip_Axe, WarriorGameplayTags::Player_Ability_Unequip_Axe });
-	if (!HeldInput.IsValid() || HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead) || FindActiveAbility(CutByBlock))
+	static const FGameplayTagContainer WeaponSwapTags = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{
+		WarriorGameplayTags::Player_Ability_Equip_Axe, WarriorGameplayTags::Player_Ability_Unequip_Axe });
+	if (!HeldInput.IsValid() || HasMatchingGameplayTag(WarriorGameplayTags::Shared_Status_Dead) || IsSwingCommitted() || FindActiveAbility(WeaponSwapTags))
 	{
 		return false;
 	}
@@ -116,7 +122,7 @@ void UWarriorAbilitySystemComponent::NotifyAbilityActivated(const FGameplayAbili
 	if (Ability->GetAssetTags().HasAny(GetAttackOrRollTags()))
 	{
 		bComboLinkOpen = false;
-		bRollCancelOpen = false;
+		bRecoveryCancelOpen = false;
 		BufferedInput = FGameplayTag();
 	}
 }

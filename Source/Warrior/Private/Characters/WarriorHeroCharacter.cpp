@@ -428,8 +428,8 @@ void AWarriorHeroCharacter::Tick(float DeltaSeconds)
 	UpdateCamera(DeltaSeconds);
 	if (WarriorAbilitySystemComponent->TryReactivateHeldAbility())
 	{
-		// 버튼을 새로 누른 것이 아니므로, 누르고만 있어도 맞을 때마다 패링 기회가 생기지 않게 한다
-		BlockStartTime = -1000.f;
+		// 패링은 버튼을 누른 때부터 잰다. 누르고만 있어도 맞을 때마다 패링 기회가 생기지 않게 한다
+		BlockStartTime = WarriorAbilitySystemComponent->GetHeldInputTime();
 	}
 }
 

@@ -44,11 +44,13 @@ public:
 	/** 재생 중인 공격이나 구르기가 다음 공격으로 넘어갈 수 있는 지점에 왔다. 조금 먼저 누른 공격 입력이 있으면 바로 잇는다. */
 	void OpenComboLink();
 
-	/** 무기 판정이 끝났다. 여기서부터 구르기가 남은 되돌림을 끊는다. 휘두르는 동안 구르기를 눌렀으면 바로 구른다. */
-	void OpenRollCancel();
+	/** 무기 판정이 끝났다. 여기서부터 구르기와 막기가 남은 되돌림을 끊는다. 휘두르는 동안 구르기를 눌렀으면 바로 구른다. */
+	void OpenRecoveryCancel();
 
-	/** 누르고 있는 막기가 꺼져 있으면 다시 켠다. 하던 공격이나 무기 꺼내기는 끊지 않는다. 이번에 켜졌으면 true */
+	/** 누르고 있는 막기가 꺼져 있으면 켠다. 휘두르는 공격이나 무기 꺼내기는 끊지 않는다. 이번에 켜졌으면 true */
 	bool TryReactivateHeldAbility();
+
+	double GetHeldInputTime() const { return HeldInputTime; }
 
 	bool IsAttacking() const { return FindActiveAbility(GetAttackAbilityTags()) != nullptr; }
 
@@ -66,12 +68,16 @@ private:
 
 	void ReplayBufferedInput();
 
+	/** 공격을 시작했고 아직 때리지 않았다 */
+	bool IsSwingCommitted() const { return !bRecoveryCancelOpen && IsAttacking(); }
+
 	bool bComboLinkOpen = false;
-	bool bRollCancelOpen = false;
+	bool bRecoveryCancelOpen = false;
 	EWarriorMoveAttack MoveAttack = EWarriorMoveAttack::None;
 	FGameplayTag BufferedInput;
 	double BufferedInputTime = 0.0;
 
 	/** 누르고 있는 MustBeHeld 입력 */
 	FGameplayTag HeldInput;
+	double HeldInputTime = 0.0;
 };

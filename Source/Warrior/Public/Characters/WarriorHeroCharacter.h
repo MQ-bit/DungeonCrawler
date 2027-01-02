@@ -62,7 +62,7 @@ public:
 
 	bool IsHoldingMoveKey() const { return !GetHeldMoveKey().IsNearlyZero(); }
 
-	/** 지금 막으면 패링이 되는지. 막기를 누른 직후의 짧은 동안만 그렇고, 저절로 다시 든 막기는 아니다. */
+	/** 지금 막으면 패링이 되는지. 막기를 누른 직후의 짧은 동안만 그렇다. 계속 누르고 있어서 다시 든 막기는 아니다. */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsInParryWindow() const;
 
@@ -144,7 +144,7 @@ private:
 	/** 구르기의 앞부분은 맞지 않는다. 길이는 장비 무게가 정한다. 물러나기는 거리만 벌고 그대로 맞는다. */
 	void OnRollingTagChanged(const FGameplayTag Tag, int32 NewCount);
 
-	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각 */
+	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각. 누르고 있어서 저절로 든 막기는 버튼을 누른 시각 */
 	float BlockStartTime = -1000.f;
 
 	/** 막는 중에 막기 몽타주 위로 겹쳐 튼다. 막기 몽타주(UpperBodySlot)와 다른 슬롯을 써야 반반 섞이지 않는다. */

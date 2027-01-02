@@ -89,6 +89,7 @@ public:
 	{
 		SetAssetTags(FGameplayTagContainer(WarriorGameplayTags::Player_Ability_Block));
 		ActivationOwnedTags.AddTag(WarriorGameplayTags::Player_Status_Blocking);
+		CancelAbilitiesWithTag.AddTag(WarriorGameplayTags::Player_Ability_Attack);
 		InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	}
 };

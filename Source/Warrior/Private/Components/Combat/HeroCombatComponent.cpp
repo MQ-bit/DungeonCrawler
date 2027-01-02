@@ -83,7 +83,7 @@ void UHeroCombatComponent::ToggleWeaponCollision(bool bShouldEnable, EToggleDama
 	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
 	if (!bShouldEnable && Hero)
 	{
-		Hero->GetWarriorAbilitySystemComponent()->OpenRollCancel();
+		Hero->GetWarriorAbilitySystemComponent()->OpenRecoveryCancel();
 	}
 }
 

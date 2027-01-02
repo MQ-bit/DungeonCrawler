@@ -223,6 +223,12 @@ bool FWarriorBlockReraisedTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a fresh press can parry"), Rig.Hero->IsInParryWindow());
 
 	ASC->CancelAbilityHandle(Block);
+	Rig.World->TimeSeconds = 10.1f;
+	Rig.Hero->Tick(0.01f);
+	TestTrue(TEXT("still within the press: can parry"), Rig.Hero->IsInParryWindow());
+
+	ASC->CancelAbilityHandle(Block);
+	Rig.World->TimeSeconds = 10.5f;
 	Rig.Hero->Tick(0.01f);
 	TestTrue(TEXT("the held guard is back up"), ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_Blocking));
 	TestTrue(TEXT("but it only blocks"), Rig.Hero->ReceiveBlockedAttack(Rig.Enemy, 30.f) == EWarriorBlockResult::Blocked);
