@@ -32,6 +32,11 @@ class WARRIOR_API AWarriorHeroCharacter : public AWarriorBaseCharacter
 public:
 	AWarriorHeroCharacter();
 
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** 맞아서 밀리는 루트 모션 소스의 이름 */
+	static const FName HitPushName;
+
 	/** 몽타주의 루트 모션이 시작점에서 가장 멀리 나가는 수평 거리. 나갔다가 돌아오는 휘두름은 끝 위치만으로는 알 수 없다. */
 	static float ComputeMontageReach(const UAnimMontage* Montage);
 	//~ Begin IPawnCombatInterface Interface.
@@ -50,6 +55,16 @@ public:
 
 	FORCEINLINE UStaticMeshComponent* GetShieldMesh() const { return ShieldMesh; }
 	FORCEINLINE UBoxComponent* GetShieldCollisionBox() const { return ShieldCollisionBox; }
+
+	/** 누르고 있는 이동 키의 방향. 누르지 않았으면 물러나는 쪽(몸의 뒤) */
+	UFUNCTION(BlueprintPure, Category = "Movement")
+	FVector GetRollDirection() const;
+
+	bool IsHoldingMoveKey() const { return !GetHeldMoveKey().IsNearlyZero(); }
+
+	/** 지금 막으면 패링이 되는지. 막기를 누른 직후의 짧은 동안만 그렇다. 계속 누르고 있어서 다시 든 막기는 아니다. */
+	UFUNCTION(BlueprintPure, Category = "Combat")
+	bool IsInParryWindow() const;
 
 	/** 타겟 락처럼 걷기 속도 기준을 바꾸는 쪽이 부른다. 장비의 이동 속도 배율은 그 위에 곱해진다. */
 	void SetWalkSpeedBase(float NewBase);
@@ -87,12 +102,33 @@ protected:
 
 
 private:
+	/** 구르거나 죽어서 몸이 낮아지면 카메라도 따라 내려간다. 죽으면 더 멀어진다. */
+	void UpdateCamera(float DeltaSeconds);
+
 	UPROPERTY(EditDefaultsOnly, Category = "Movement")
 	float DefaultWalkSpeedBase = 400.f;
 
 	float CurrentWalkSpeedBase = 400.f;
 
+	FVector2D GetHeldMoveKey() const;
+
 	void OnHitReactEvent(const FGameplayEventData* Payload);
+	void KnockBack(const AActor& Attacker);
+
+	/** 맞은 뒤 이동이 느려지는 시간(초) */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0.0"))
+	float HitSlowSeconds = 0.25f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float HitSlowScale = 0.5f;
+
+	/** 맞은 순간 때린 쪽의 반대로 밀리는 거리(cm) */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat", meta = (ClampMin = "0.0"))
+	float HitPushDistance = 25.f;
+
+	bool bHitSlowed = false;
+	FTimerHandle HitSlowTimerHandle;
+
 	void ClearHitFlash();
 
 	/** 맞았을 때 부위 메시 위에 잠깐 덮는 재질. 피격 능력의 HitFxSwitch는 숨긴 강의 메시에만 걸린다. */
@@ -105,10 +141,10 @@ private:
 	FTimerHandle HitFlashTimerHandle;
 	void OnMovementSpeedChanged(const FOnAttributeChangeData& Data);
 	void OnBlockingTagChanged(const FGameplayTag Tag, int32 NewCount);
-	/** 구르기의 앞부분은 맞지 않는다. 길이는 장비 무게가 정한다. */
+	/** 구르기의 앞부분은 맞지 않는다. 길이는 장비 무게가 정한다. 물러나기는 거리만 벌고 그대로 맞는다. */
 	void OnRollingTagChanged(const FGameplayTag Tag, int32 NewCount);
 
-	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각 */
+	/** 패링 판정용: Player.Status.Blocking이 붙은 월드 시각. 누르고 있어서 저절로 든 막기는 버튼을 누른 시각 */
 	float BlockStartTime = -1000.f;
 
 	/** 막는 중에 막기 몽타주 위로 겹쳐 튼다. 막기 몽타주(UpperBodySlot)와 다른 슬롯을 써야 반반 섞이지 않는다. */

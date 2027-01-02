@@ -4,6 +4,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/Combat/HeroCombatComponent.h"
 #include "Components/Inventory/HeroInventoryComponent.h"
 #include "Items/Weapons/WarriorWeaponBase.h"
@@ -52,6 +53,16 @@ void UHeroGameplayAbility_DrinkPotion::ActivateAbility(const FGameplayAbilitySpe
 			HiddenWeapon->SetActorHiddenInGame(true);
 		}
 	}
+	if (BottleMesh)
+	{
+		AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo();
+		Bottle = NewObject<UStaticMeshComponent>(Hero);
+		Bottle->SetStaticMesh(BottleMesh);
+		Bottle->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Bottle->SetupAttachment(Hero->GetMesh(), TEXT("hand_r"));
+		Bottle->SetRelativeTransform(BottleTransform);
+		Bottle->RegisterComponent();
+	}
 	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, WarriorGameplayTags::Shared_Event_HitReact, nullptr, true);
 	WaitHit->EventReceived.AddDynamic(this, &ThisClass::OnHitWhileDrinking);
 	WaitHit->ReadyForActivation();
@@ -91,6 +102,11 @@ void UHeroGameplayAbility_DrinkPotion::EndAbility(const FGameplayAbilitySpecHand
 		HiddenWeapon->SetActorHiddenInGame(false);
 	}
 	HiddenWeapon.Reset();
+	if (Bottle)
+	{
+		Bottle->DestroyComponent();
+		Bottle = nullptr;
+	}
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 

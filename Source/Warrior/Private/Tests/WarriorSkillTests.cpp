@@ -81,6 +81,7 @@ bool FWarriorSkillManaTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("activates"), Rig.ASC->TryActivateAbility(Handle));
 	TestEqual(TEXT("mana paid"), Rig.ASC->GetNumericAttribute(UWarriorAttributeSet::GetCurrentManaAttribute()), 10.f);
 	TestTrue(TEXT("cooldown running"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Cooldown_Skill_WarCry));
+	TestFalse(TEXT("no buff until the shout in the montage"), Rig.ASC->HasMatchingGameplayTag(WarriorGameplayTags::Player_Status_WarCry));
 	return true;
 }
 

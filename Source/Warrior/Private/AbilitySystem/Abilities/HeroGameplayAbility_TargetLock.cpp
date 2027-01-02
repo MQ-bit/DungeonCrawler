@@ -73,7 +73,8 @@ void UHeroGameplayAbility_TargetLock::OnTargetLockTick(float DeltaTime)
 		const FRotator TargetRot = FMath::RInterpTo(CurrentControlRot, LookAtRot, DeltaTime, TargetLockRotationInterpSpeed);
 
 		HeroController->SetControlRotation(FRotator(TargetRot.Pitch, TargetRot.Yaw, 0.f));
-		HeroCharacter->SetActorRotation(FRotator(0.f, TargetRot.Yaw, 0.f));
+		// 구른 직후에는 몸이 구른 쪽을 보고 있다. 바로 덮어쓰면 한 프레임에 돌아간다
+		HeroCharacter->SetActorRotation(FMath::RInterpConstantTo(HeroCharacter->GetActorRotation(), FRotator(0.f, TargetRot.Yaw, 0.f), DeltaTime, BodyTurnSpeed));
 	}
 }
 
