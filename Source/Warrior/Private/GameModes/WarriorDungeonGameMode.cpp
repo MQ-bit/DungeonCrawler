@@ -49,6 +49,8 @@ AWarriorDungeonGameMode::AWarriorDungeonGameMode()
 	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Shallow, MakeWeights(70.f, 25.f, 5.f, 0.f));
 	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Middle, MakeWeights(50.f, 35.f, 13.f, 2.f));
 	LootSettings.RarityWeightsByZone.Add(EWarriorDungeonZone::Deep, MakeWeights(30.f, 40.f, 24.f, 6.f));
+	LootSettings.RareWeightScaleByDifficulty = { { EWarriorGameDifficulty::Easy, 1.f }, { EWarriorGameDifficulty::Normal, 1.5f },
+		{ EWarriorGameDifficulty::Hard, 2.f }, { EWarriorGameDifficulty::Challenge, 3.f } };
 }
 
 void AWarriorDungeonGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -166,6 +168,15 @@ float AWarriorDungeonGameMode::GetDropChance(const UClass* EnemyClass) const
 	return 0.f;
 }
 
+FWarriorRarityWeights AWarriorDungeonGameMode::GetRarityWeights(EWarriorDungeonZone Zone, EWarriorGameDifficulty Difficulty) const
+{
+	FWarriorRarityWeights Weights = LootSettings.RarityWeightsByZone.FindRef(Zone);
+	const float* Scale = LootSettings.RareWeightScaleByDifficulty.Find(Difficulty);
+	Weights.Rare *= Scale ? *Scale : 1.f;
+	Weights.Epic *= Scale ? *Scale : 1.f;
+	return Weights;
+}
+
 AWarriorHeroCharacter* AWarriorDungeonGameMode::FindHero() const
 {
 	// 싱글플레이라 주인공은 하나다.
@@ -246,11 +257,10 @@ void AWarriorDungeonGameMode::HandleChestOpened(const AWarriorTreasureChest& Che
 
 void AWarriorDungeonGameMode::RollDropAt(float Chance, EWarriorDungeonZone Zone, const FVector& Location)
 {
-	const FWarriorRarityWeights* Weights = LootSettings.RarityWeightsByZone.Find(Zone);
 	const UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>();
 	const TConstArrayView<FWarriorAffixRangeRow> AffixRanges = GameInstance ? TConstArrayView<FWarriorAffixRangeRow>(GameInstance->GetAffixRanges()) : TConstArrayView<FWarriorAffixRangeRow>();
 
-	const TOptional<FWarriorItemInstance> Drop = WarriorLoot::RollDrop(Chance, Weights ? *Weights : FWarriorRarityWeights(),
+	const TOptional<FWarriorItemInstance> Drop = WarriorLoot::RollDrop(Chance, GetRarityWeights(Zone, CurrentGameDifficulty),
 		LootSettings.ItemPool, AffixRanges, LootStream);
 	if (Drop.IsSet())
 	{

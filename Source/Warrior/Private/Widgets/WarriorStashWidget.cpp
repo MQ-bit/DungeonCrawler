@@ -16,6 +16,20 @@
 #include "Widgets/WarriorStashSelection.h"
 #include "Widgets/WarriorUIHelpers.h"
 
+namespace
+{
+	FText GetDifficultyName(EWarriorGameDifficulty Difficulty)
+	{
+		switch (Difficulty)
+		{
+		case EWarriorGameDifficulty::Normal:    return INVTEXT("보통");
+		case EWarriorGameDifficulty::Hard:      return INVTEXT("어려움");
+		case EWarriorGameDifficulty::Challenge: return INVTEXT("도전");
+		default:                                return INVTEXT("쉬움");
+		}
+	}
+}
+
 void UWarriorStashWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
@@ -83,6 +97,13 @@ void UWarriorStashWidget::NativeOnInitialized()
 	StartButton = WarriorUI::MakeButton(Tree, INVTEXT("출정"), [this]() { StartRun(); }, true);
 	StartButton->SetIsEnabled(false);
 	Supplies->AddChildToVerticalBox(StartButton)->SetPadding(FMargin(0.f, 48.f, 0.f, 8.f));
+	if (const AWarriorDungeonGameMode* GameMode = GetWorld()->GetAuthGameMode<AWarriorDungeonGameMode>())
+	{
+		UTextBlock* DifficultyText = WarriorUI::MakeText(Tree, FText::Format(INVTEXT("난이도 {0}\n높을수록 희귀와 영웅 장비가 더 잘 나옵니다"),
+			GetDifficultyName(GameMode->GetCurrentGameDifficulty())), 14, WarriorUI::DimTextColor);
+		DifficultyText->SetAutoWrapText(true);
+		WarriorUI::AddPadded(Supplies, DifficultyText);
+	}
 	MessageText = WarriorUI::MakeText(Tree, FText::GetEmpty(), 14, WarriorUI::WarningColor);
 	WarriorUI::AddPadded(Supplies, MessageText);
 
