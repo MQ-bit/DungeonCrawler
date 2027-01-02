@@ -2,6 +2,7 @@
 
 
 #include "AbilitySystem/GEExecCalc/GEExecCalc_DamageTaken.h"
+#include "Abilities/GameplayAbility.h"
 #include "AbilitySystem/WarriorAttributeSet.h"
 #include "AbilitySystem/WarriorDamageMath.h"
 #include "WarriorGameplayTags.h"
@@ -10,6 +11,8 @@
 namespace
 {
 	constexpr float GroggyDamageMultiplier = 2.f;
+	constexpr float HeavyAttackDamageMultiplier = 1.6f;
+	constexpr float HeavySkillDamageMultiplier = 1.15f;
 }
 
 struct FWarriorDamageCapture
@@ -110,7 +113,10 @@ void UGEExecCalc_DamageTaken::Execute_Implementation(const FGameplayEffectCustom
 	}
 	if (UsedHeavyAttackComboCount != 0)
 	{
-		ComboMultiplier *= UsedHeavyAttackComboCount * 0.15f + 1.f;
+		// 방패 돌진과 무기 기술도 강공격 표시를 쓰므로, 길게 눌러 치는 강공격은 능력 태그로 가린다
+		const UGameplayAbility* Ability = EffectSpec.GetContext().GetAbility();
+		const bool bHeavyAttack = Ability && Ability->GetAssetTags().HasTag(WarriorGameplayTags::Player_Ability_Attack_Heavy);
+		ComboMultiplier *= (UsedHeavyAttackComboCount - 1) * 0.15f + (bHeavyAttack ? HeavyAttackDamageMultiplier : HeavySkillDamageMultiplier);
 	}
 
 	float FinalDamageDone = WarriorDamageMath::ComputeFinalDamage(BaseDamage, SourceAttackPower, ComboMultiplier, TargetDefensePower);
