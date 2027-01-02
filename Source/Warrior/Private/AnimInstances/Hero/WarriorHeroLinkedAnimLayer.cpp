@@ -3,6 +3,8 @@
 
 #include "AnimInstances/Hero/WarriorHeroLinkedAnimLayer.h"
 #include "AnimInstances/Hero/WarriorHeroAnimInstance.h"
+#include "Characters/WarriorHeroCharacter.h"
+#include "Components/Stamina/HeroStaminaComponent.h"
 #include "WarriorGameplayTags.h"
 
 UWarriorHeroAnimInstance* UWarriorHeroLinkedAnimLayer::GetHeroAnimInstance() const
@@ -12,5 +14,10 @@ UWarriorHeroAnimInstance* UWarriorHeroLinkedAnimLayer::GetHeroAnimInstance() con
 
 bool UWarriorHeroLinkedAnimLayer::IsStrafing() const
 {
-	return DoesOwnerHaveTag(WarriorGameplayTags::Player_Status_TargetLock) || DoesOwnerHaveTag(WarriorGameplayTags::Player_Status_Blocking);
+	if (DoesOwnerHaveTag(WarriorGameplayTags::Player_Status_Blocking))
+	{
+		return true;
+	}
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(TryGetPawnOwner());
+	return Hero && DoesOwnerHaveTag(WarriorGameplayTags::Player_Status_TargetLock) && !Hero->GetHeroStaminaComponent()->WasSprinting();
 }

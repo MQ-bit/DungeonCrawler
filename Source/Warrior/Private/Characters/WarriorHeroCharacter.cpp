@@ -48,7 +48,6 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
-
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 
 	bUseControllerRotationPitch = false;
@@ -241,7 +240,8 @@ void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 {
 	float Scale = WarriorAbilitySystemComponent->GetNumericAttribute(UWarriorAttributeSet::GetMovementSpeedAttribute())
 		* WarriorEquipLoad::GetMoveSpeedScale(HeroCombatComponent->GetEquipLoad());
-	if (HeroStaminaComponent->IsSprinting())
+	const bool bSprinting = HeroStaminaComponent->IsSprinting();
+	if (bSprinting)
 	{
 		Scale *= WarriorStaminaMath::SprintSpeedScale;
 	}
@@ -254,7 +254,8 @@ void AWarriorHeroCharacter::RefreshMaxWalkSpeed()
 	{
 		Scale *= HitSlowScale;
 	}
-	GetCharacterMovement()->MaxWalkSpeed = CurrentWalkSpeedBase * Scale;
+	// 적을 고정해도 전력 질주는 제 속도를 낸다
+	GetCharacterMovement()->MaxWalkSpeed = (bSprinting ? DefaultWalkSpeedBase : CurrentWalkSpeedBase) * Scale;
 }
 
 namespace
@@ -406,13 +407,21 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Look, ETriggerEvent::Triggered, this, &ThisClass::Input_Look);
 
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_SwitchTarget, ETriggerEvent::Triggered, this, &ThisClass::Input_SwitchTargetTriggered);
-	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_SwitchTarget, ETriggerEvent::Completed, this, &ThisClass::Input_SwitchTargetCompleted);
 
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset,WarriorGameplayTags::InputTag_PickUp_Potion,ETriggerEvent::Started,this,&ThisClass::Input_PickUpPotionStarted);
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Inventory, ETriggerEvent::Started, this, &ThisClass::Input_ToggleInventory);
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Started, this, &ThisClass::Input_SprintStarted);
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Completed, this, &ThisClass::Input_SprintCompleted);
 	WarriorInputComponent->BindAbilityInputAction(InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
+}
+
+void AWarriorHeroCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const bool bLocked = UWarriorFunctionLibrary::NativeDoesActorHaveTag(this, WarriorGameplayTags::Player_Status_TargetLock);
+	const FVector FreeOffset = GetClass()->GetDefaultObject<AWarriorHeroCharacter>()->CameraBoom->SocketOffset;
+	CameraBoom->SocketOffset = FMath::VInterpTo(CameraBoom->SocketOffset, FreeOffset + (bLocked ? LockedCameraShift : FVector::ZeroVector), DeltaSeconds, 5.f);
 }
 
 void AWarriorHeroCharacter::BeginPlay()
@@ -609,18 +618,12 @@ void AWarriorHeroCharacter::Input_Look(const FInputActionValue& InputActionValue
 
 void AWarriorHeroCharacter::Input_SwitchTargetTriggered(const FInputActionValue& InputActionValue)
 {
-	SwitchDirection = InputActionValue.Get<FVector2D>();
-}
-
-void AWarriorHeroCharacter::Input_SwitchTargetCompleted(const FInputActionValue& InputActionValue)
-{
-	FGameplayEventData Data;
-
-	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
-		this,
-		SwitchDirection.X > 0.f ? WarriorGameplayTags::Player_Event_SwitchTarget_Right : WarriorGameplayTags::Player_Event_SwitchTarget_Left,
-		Data
-	);
+	const int32 Side = SwitchTargetFlick.Add(InputActionValue.Get<FVector2D>().X, GetWorld()->GetTimeSeconds());
+	if (Side != 0)
+	{
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(
+			this, Side > 0 ? WarriorGameplayTags::Player_Event_SwitchTarget_Right : WarriorGameplayTags::Player_Event_SwitchTarget_Left, FGameplayEventData());
+	}
 }
 
 void AWarriorHeroCharacter::Input_SprintStarted(const FInputActionValue& InputActionValue)

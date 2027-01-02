@@ -79,6 +79,25 @@ bool FWarriorStaminaSprintLockTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStaminaLockedSprintTest, "DungeonCrawler.Stamina.SprintKeepsFullSpeedWhileLocked",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorStaminaLockedSprintTest::RunTest(const FString& Parameters)
+{
+	const FStaminaRig Rig;
+	const UCharacterMovementComponent* Movement = Rig.Hero->GetCharacterMovement();
+	Rig.Hero->SetWalkSpeedBase(300.f);
+	Rig.Hero->GetCharacterMovement()->Velocity = FVector(300.f, 0.f, 0.f);
+	Rig.Stamina()->SetSprintHeld(true);
+	Rig.Tick(0.1f);
+	TestEqual(TEXT("sprinting while locked"), Movement->MaxWalkSpeed, 400.f * WarriorStaminaMath::SprintSpeedScale);
+	TestTrue(TEXT("the animation sees it"), Rig.Stamina()->WasSprinting());
+
+	Rig.Stamina()->SetSprintHeld(false);
+	Rig.Tick(0.1f);
+	TestEqual(TEXT("walking while locked"), Movement->MaxWalkSpeed, 300.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorStaminaLoadTest, "DungeonCrawler.Stamina.LoadSlowsAndTires",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorStaminaLoadTest::RunTest(const FString& Parameters)

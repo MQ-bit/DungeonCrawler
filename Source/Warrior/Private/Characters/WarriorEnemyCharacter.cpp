@@ -48,6 +48,8 @@ AWarriorEnemyCharacter::AWarriorEnemyCharacter()
 
 	EnemyHealthWidgetComponent = CreateDefaultSubobject<UWidgetComponent>("EnemyHealthWidgetComponent");
 	EnemyHealthWidgetComponent->SetupAttachment(GetMesh());
+	// 위젯 기본 충돌은 시야(Visibility)를 막아, 체력 막대가 뒤에 선 적을 가린다
+	EnemyHealthWidgetComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	LeftHandCollisionBox = CreateDefaultSubobject<UBoxComponent>("LeftHandCollisionBox");
 	LeftHandCollisionBox->SetupAttachment(GetMesh());

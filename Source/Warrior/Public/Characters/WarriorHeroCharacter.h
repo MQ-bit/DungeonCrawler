@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AbilitySystem/WarriorTargetLockRules.h"
 #include "Characters/WarriorBaseCharacter.h"
 #include "GameplayTagContainer.h"
 #include "WarriorTypes/WarriorEnumTypes.h"
@@ -93,6 +94,11 @@ public:
 	/** 손 소켓 기준 방패 자리를 ShieldBackBone 기준으로 옮기는 오프셋. 방패마다 손에 맞춘 ShieldMeshTransform 위에 곱하므로 방패를 갈아도 등에 같은 식으로 업힌다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
 	FTransform ShieldBackOffset = FTransform(FRotator(25.41f, -166.6f, 8.9f), FVector(-25.35f, -19.56f, 5.43f));
+
+	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ToolTip = "적을 고정한 동안 카메라를 더 비키는 거리 (cm, Y는 오른쪽, Z는 위). 붙어 싸울 때 적이 주인공 몸에 가리지 않게 한다"))
+	FVector LockedCameraShift = FVector(0.f, 35.f, 25.f);
+
+	virtual void Tick(float DeltaSeconds) override;
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -219,14 +225,12 @@ private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "CharacterData", meta = (AllowPrivateAccess = "true"))
 	UDataAsset_InputConfig* InputConfigDataAsset;
 
-	UPROPERTY()
-	FVector2D SwitchDirection = FVector2D::ZeroVector;
+	WarriorTargetLockRules::FFlick SwitchTargetFlick;
 
 	void Input_Move(const FInputActionValue& InputActionValue);
 	void Input_Look(const FInputActionValue& InputActionValue);
 
 	void Input_SwitchTargetTriggered(const FInputActionValue& InputActionValue);
-	void Input_SwitchTargetCompleted(const FInputActionValue& InputActionValue);
 
 	void Input_PickUpPotionStarted(const FInputActionValue& InputActionValue);
 	void Input_ToggleInventory(const FInputActionValue& InputActionValue);
