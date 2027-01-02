@@ -153,6 +153,10 @@ struct FWarriorHeroWeaponData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UAnimMontage> HeavyRollMontage;
 
+	/** 이동 키 없이 구르기를 눌렀을 때 뒤로 물러나는 동작. 비어 있으면 한손 무기의 동작을 쓴다. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UAnimMontage> BackstepMontage;
+
 	/** 이 무기의 처형들. 적에게 짝 모션이 있는 것 가운데 무작위로 하나를 쓴다. 비어 있으면 이 무기로는 처형하지 않는다. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TArray<FWarriorExecution> Executions;

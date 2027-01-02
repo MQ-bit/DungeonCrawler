@@ -46,6 +46,10 @@ UAnimMontage* UHeroCombatComponent::GetGuardMontageOr(UAnimMontage* Fallback) co
 
 UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback, UAnimMontage* LightFallback, UAnimMontage* HeavyFallback) const
 {
+	if (UAnimMontage* Backstep = GetBackstepMontage())
+	{
+		return Backstep;
+	}
 	const auto Pick = [Tier = GetEquipLoad()](UAnimMontage* Medium, UAnimMontage* Light, UAnimMontage* Heavy)
 	{
 		UAnimMontage* Montage = Tier == EWarriorEquipLoad::Light ? Light : Tier == EWarriorEquipLoad::Heavy ? Heavy : Medium;
@@ -58,7 +62,29 @@ UAnimMontage* UHeroCombatComponent::GetRollMontageOr(UAnimMontage* Fallback, UAn
 
 float UHeroCombatComponent::GetRollDistance() const
 {
-	return WarriorEquipLoad::GetRollDistance(GetEquipLoad());
+	return IsBackstep() ? WarriorEquipLoad::GetBackstepDistance(GetEquipLoad()) : WarriorEquipLoad::GetRollDistance(GetEquipLoad());
+}
+
+UAnimMontage* UHeroCombatComponent::GetBackstepMontage() const
+{
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	if (!Hero || Hero->IsHoldingMoveKey())
+	{
+		return nullptr;
+	}
+	const AWarriorHeroWeapon* Weapon = GetHeroCurrentEquippedWeapon();
+	return Weapon && Weapon->HeroWeaponData.BackstepMontage ? Weapon->HeroWeaponData.BackstepMontage : BackstepMontage;
+}
+
+void UHeroCombatComponent::ToggleWeaponCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)
+{
+	Super::ToggleWeaponCollision(bShouldEnable, ToggleDamageType);
+
+	const AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(GetOwningPawn());
+	if (!bShouldEnable && Hero)
+	{
+		Hero->GetWarriorAbilitySystemComponent()->OpenRecoveryCancel();
+	}
 }
 
 EWarriorEquipLoad UHeroCombatComponent::GetEquipLoad() const
@@ -127,10 +153,30 @@ void UHeroCombatComponent::OnHitTargetActor(AActor* HitActor)
 		return Spec.IsActive() && Spec.Ability && Spec.Ability->GetAssetTags().HasAny(HeavyTags);
 	});
 	StartHitStop(bHeavy ? HeavyHitStopSeconds : LightHitStopSeconds);
-	if (Enemy && Weapon)
+	if (Enemy && IsStrikingWithShield())
 	{
-		Enemy->GetFeedbackComponent()->PlayHit(ClosestPointInBox(*Weapon->GetWeaponCollisionBox(), Enemy->GetActorLocation()), bHeavy, Weapon->HeroWeaponData.HitSound, Weapon->HeroWeaponData.HitSoundPitch);
+		PlayShieldHit(*Enemy, GetHitPoint(*Enemy), bHeavy);
 	}
+	else if (Enemy && Weapon)
+	{
+		Enemy->GetFeedbackComponent()->PlayHit(GetHitPoint(*Enemy), bHeavy, Weapon->HeroWeaponData.HitSound, Weapon->HeroWeaponData.HitSoundPitch);
+	}
+}
+
+bool UHeroCombatComponent::IsStrikingWithShield() const
+{
+	return GetOwningPawn<AWarriorHeroCharacter>()->GetShieldCollisionBox()->IsQueryCollisionEnabled();
+}
+
+FVector UHeroCombatComponent::GetHitPoint(const AActor& Target) const
+{
+	const UBoxComponent* Box = IsStrikingWithShield() ? GetOwningPawn<AWarriorHeroCharacter>()->GetShieldCollisionBox() : GetHeroCurrentEquippedWeapon()->GetWeaponCollisionBox();
+	return ClosestPointInBox(*Box, Target.GetActorLocation());
+}
+
+void UHeroCombatComponent::PlayShieldHit(const AWarriorEnemyCharacter& Enemy, const FVector& Point, bool bHeavy) const
+{
+	Enemy.GetFeedbackComponent()->PlayHit(Point, bHeavy, ShieldHitSound);
 }
 
 void UHeroCombatComponent::ToggleBodyCollsionBoxCollision(bool bShouldEnable, EToggleDamageType ToggleDamageType)

@@ -42,7 +42,8 @@ namespace
 			{
 				return Event.Notify && Event.Notify->IsA<UAnimNotify_ComboLink>();
 			});
-			Seconds += Link ? Link->GetTriggerTime() / Montage->RateScale : Montage->GetPlayLength() / Montage->RateScale - Montage->BlendOut.GetBlendTime();
+			const float BlendOutLead = Montage->BlendOutTriggerTime >= 0.f ? Montage->BlendOutTriggerTime : Montage->BlendOut.GetBlendTime();
+			Seconds += Link ? Link->GetTriggerTime() / Montage->RateScale : Montage->GetPlayLength() / Montage->RateScale - BlendOutLead;
 		}
 		return Seconds;
 	}
