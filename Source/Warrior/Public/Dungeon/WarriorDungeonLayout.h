@@ -80,4 +80,7 @@ namespace WarriorDungeonLayout
 
 	/** 같은 시드는 늘 같은 배치를 만든다. 정해진 횟수 안에 못 만들면 비어 있다. */
 	WARRIOR_API TOptional<FWarriorDungeonLayout> Generate(int32 Seed);
+
+	/** Chance의 확률로 중간 구역의 홀이나 옆방 하나를 고른다. 같은 시드는 늘 같은 답이고, 안 나오는 판은 INDEX_NONE이다. */
+	WARRIOR_API int32 PickMiddleRoom(const FWarriorDungeonLayout& Layout, int32 Seed, float Chance);
 }

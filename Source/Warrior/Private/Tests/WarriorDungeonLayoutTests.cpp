@@ -170,6 +170,37 @@ bool FWarriorDungeonLayoutSameSeedTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDungeonLayoutMiddleRoomTest, "DungeonCrawler.DungeonLayout.RareEnemyStaysInTheMiddleZone",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FWarriorDungeonLayoutMiddleRoomTest::RunTest(const FString& Parameters)
+{
+	int32 Picked = 0;
+	int32 WrongRooms = 0;
+	int32 Missing = 0;
+	for (int32 Seed = 1; Seed <= SweepSeedCount; ++Seed)
+	{
+		const TOptional<FWarriorDungeonLayout> Layout = WarriorDungeonLayout::Generate(Seed);
+		if (!Layout)
+		{
+			continue;
+		}
+		const int32 Room = WarriorDungeonLayout::PickMiddleRoom(*Layout, Seed, 0.5f);
+		if (Room != INDEX_NONE)
+		{
+			++Picked;
+			const FWarriorDungeonPlacement& Piece = Layout->Pieces[Room];
+			const bool bFightRoom = Piece.Role == EWarriorDungeonRole::Hall || Piece.Role == EWarriorDungeonRole::SideRoom;
+			WrongRooms += Piece.Zone != EWarriorDungeonZone::Middle || !bFightRoom ? 1 : 0;
+		}
+		Missing += WarriorDungeonLayout::PickMiddleRoom(*Layout, Seed, 1.f) == INDEX_NONE ? 1 : 0;
+	}
+	AddInfo(FString::Printf(TEXT("picked in %d, no middle room in %d"), Picked, Missing));
+	TestEqual(TEXT("always a fighting room of the middle zone"), WrongRooms, 0);
+	TestEqual(TEXT("every dungeon has such a room"), Missing, 0);
+	TestTrue(TEXT("about half of the dungeons"), FMath::Abs(Picked - SweepSeedCount / 2) < SweepSeedCount / 20);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWarriorDungeonLayoutEntranceTest, "DungeonCrawler.DungeonLayout.EntranceStaysAtPlayerStart",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FWarriorDungeonLayoutEntranceTest::RunTest(const FString& Parameters)

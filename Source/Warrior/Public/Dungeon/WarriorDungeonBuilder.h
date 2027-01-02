@@ -102,6 +102,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	TMap<EWarriorDungeonZone, FWarriorDungeonEnemySet> RoomEnemies;
 
+	/** 중간 구역의 방 하나에 가끔 더해지는 적. 한 판에 많아야 하나다. */
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
+	TSoftClassPtr<AWarriorEnemyCharacter> RareMiddleEnemy;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "1"))
+	float RareMiddleEnemyChance = 0.5f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Dungeon")
 	FWarriorDungeonEnemySet GiantHallEnemies;
 
