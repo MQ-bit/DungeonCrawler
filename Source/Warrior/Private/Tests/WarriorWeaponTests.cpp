@@ -376,7 +376,12 @@ bool FWarriorWeaponControlHintsTest::RunTest(const FString& Parameters)
 {
 	const FDrawnWeaponRig Rig(AxeClassPath);
 	FWarriorControlHints Hints;
+	const FText Goal = Hints.GetText();
+	Hints.Update(*Rig.Hero, FWarriorControlHints::GoalSeconds - 0.1f);
+	TestTrue(TEXT("the goal stays long enough to read"), Hints.GetText().EqualTo(Goal));
+	Hints.Update(*Rig.Hero, 0.2f);
 	const FText Draw = Hints.GetText();
+	TestFalse(TEXT("then the controls"), Draw.EqualTo(Goal));
 
 	Rig.Combat()->CurrentEquippedWeaponTag = FGameplayTag();
 	Hints.Update(*Rig.Hero, FWarriorControlHints::StepSeconds * 3.f);
@@ -394,7 +399,7 @@ bool FWarriorWeaponControlHintsTest::RunTest(const FString& Parameters)
 	Hints.Update(*Rig.Hero, 0.1f);
 	TestFalse(TEXT("attacking moves on"), Hints.GetText().EqualTo(Attack));
 
-	for (int32 Left = 0; Left < 2; ++Left)
+	for (int32 Left = 0; Left < 3; ++Left)
 	{
 		TestFalse(TEXT("not finished yet"), Hints.IsFinished());
 		Hints.Update(*Rig.Hero, FWarriorControlHints::StepSeconds);

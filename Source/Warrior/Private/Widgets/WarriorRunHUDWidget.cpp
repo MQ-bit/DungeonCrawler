@@ -27,6 +27,7 @@
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 #include "Items/WarriorItemDefinition.h"
+#include "Widgets/WarriorLambdaButton.h"
 #include "Widgets/WarriorUIHelpers.h"
 
 namespace
@@ -37,8 +38,8 @@ namespace
 	const FMargin SkillCostPadding(524.f, 0.f, 0.f, 80.f);
 	constexpr float SkillSlotSize = 80.f;
 	constexpr float SkillSlotGap = 12.f;
-	// 기술 칸 둘의 오른쪽
-	const FMargin PotionSlotsPadding(724.f, 0.f, 0.f, 80.f);
+	// 기술 칸 옆에 두면 주인공 다리와 겹친다
+	const FMargin PotionSlotsPadding(0.f, 0.f, 56.f, 52.f);
 
 	/** 판 없이 배경 위에 바로 쓰는 글자라 밝은 바닥에서도 읽히게 그림자를 넣는다. */
 	UTextBlock* MakeHUDText(UWidgetTree& Tree, int32 FontSize = 17)
@@ -96,8 +97,9 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 		ControlHintText = MakeHUDText(Tree, 22);
 		UOverlaySlot* HintSlot = Root->AddChildToOverlay(ControlHintText);
 		HintSlot->SetHorizontalAlignment(HAlign_Center);
-		HintSlot->SetVerticalAlignment(VAlign_Bottom);
-		HintSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 210.f));
+		HintSlot->SetVerticalAlignment(VAlign_Top);
+		// 어둠 시계 바로 아래. 화면 아래쪽은 주인공과 기술 칸이, 가운데는 적이 쓴다
+		HintSlot->SetPadding(FMargin(0.f, 156.f, 0.f, 0.f));
 	}
 
 	const auto AddBottomLeft = [Root](UWidget* Child, const FMargin& ScreenPadding)
@@ -112,7 +114,7 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	AddBottomLeft(ResourceBox, ResourceBarsPadding);
 	StaminaBar = WarriorUI::AddBar(Tree, *ResourceBox, WarriorUI::StaminaColor, ResourceBarSize);
 	ManaBar = WarriorUI::AddBar(Tree, *ResourceBox, WarriorUI::ManaColor, ResourceBarSize);
-	BeltText = MakeHUDText(Tree);
+	BeltText = MakeHUDText(Tree, 19);
 	ResourceBox->AddChildToVerticalBox(BeltText)->SetPadding(FMargin(2.f, 8.f, 0.f, 0.f));
 
 	UHorizontalBox* SkillRow = Tree.ConstructWidget<UHorizontalBox>();
@@ -128,7 +130,10 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 	}
 
 	UHorizontalBox* PotionRow = Tree.ConstructWidget<UHorizontalBox>();
-	AddBottomLeft(PotionRow, PotionSlotsPadding);
+	UOverlaySlot* PotionRowSlot = Root->AddChildToOverlay(PotionRow);
+	PotionRowSlot->SetHorizontalAlignment(HAlign_Right);
+	PotionRowSlot->SetVerticalAlignment(VAlign_Bottom);
+	PotionRowSlot->SetPadding(PotionSlotsPadding);
 	static const TCHAR* PotionNames[] = { TEXT("Health"), TEXT("Mana") };
 	for (int32 Index = 0; Index < 2; ++Index)
 	{
@@ -139,13 +144,15 @@ void UWarriorRunHUDWidget::NativeOnInitialized()
 		// 아이콘 폴더는 git에 없어 그림이 없을 수 있다
 		PotionIcons[Index]->SetVisibility(Icon ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 		UVerticalBox* PotionBox = Tree.ConstructWidget<UVerticalBox>();
-		USizeBox* IconBox = Tree.ConstructWidget<USizeBox>();
-		IconBox->SetWidthOverride(SkillSlotSize);
-		IconBox->SetHeightOverride(SkillSlotSize);
-		IconBox->SetContent(PotionIcons[Index]);
+		UOverlay* IconBox = Tree.ConstructWidget<UOverlay>();
+		IconBox->AddChildToOverlay(WarriorUI::MakeItemSlot(Tree, nullptr, FVector2D(SkillSlotSize)));
+		UOverlaySlot* IconSlot = IconBox->AddChildToOverlay(PotionIcons[Index]);
+		IconSlot->SetHorizontalAlignment(HAlign_Fill);
+		IconSlot->SetVerticalAlignment(VAlign_Fill);
+		IconSlot->SetPadding(FMargin(8.f));
 		PotionBox->AddChildToVerticalBox(IconBox);
 		PotionBox->AddChildToVerticalBox(PotionTexts[Index])->SetHorizontalAlignment(HAlign_Center);
-		PotionRow->AddChildToHorizontalBox(PotionBox)->SetPadding(FMargin(0.f, 0.f, SkillSlotGap, 0.f));
+		PotionRow->AddChildToHorizontalBox(PotionBox)->SetPadding(FMargin(SkillSlotGap, 0.f, 0.f, 0.f));
 	}
 }
 
@@ -242,11 +249,6 @@ void UWarriorRunHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	const APawn* Pawn = GetOwningPlayerPawn();
 	const bool bShowPrompt = Progress <= 0.f && Pawn && AWarriorTreasureChest::FindNearestOpenable(*Pawn);
 	ChestPrompt->SetVisibility(bShowPrompt ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	if (ControlHintText)
-	{
-		// 같은 자리에 뜨므로 지금 하는 일의 안내에 자리를 내준다
-		ControlHintText->SetVisibility(Progress > 0.f || bShowPrompt ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	}
 }
 
 void UWarriorRunHUDWidget::RefreshWeaponIcon(const AWarriorHeroCharacter& Hero)

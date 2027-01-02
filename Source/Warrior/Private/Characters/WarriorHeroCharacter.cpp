@@ -375,6 +375,7 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 void AWarriorHeroCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	LiftCameraNearWall(DeltaSeconds);
 
 	const bool bHide = ShouldHideFromCamera(bHiddenFromCamera, FVector::Dist(FollowCamera->GetComponentLocation(), GetActorLocation()));
 	// 숨은 동안 꺼낸 무기도 숨기려고 매번 다시 건다
@@ -384,11 +385,23 @@ void AWarriorHeroCharacter::Tick(float DeltaSeconds)
 	}
 }
 
+void AWarriorHeroCharacter::LiftCameraNearWall(float DeltaSeconds)
+{
+	constexpr float LiftSpeed = 8.f;
+
+	const FVector Pivot = CameraBoom->GetComponentLocation() + CameraBoom->TargetOffset;
+	const float Wanted = FVector::Dist(CameraBoom->GetUnfixedCameraPosition(), Pivot);
+	const float Blocked = Wanted > 0.f ? 1.f - FVector::Dist(FollowCamera->GetComponentLocation(), Pivot) / Wanted : 0.f;
+	FVector Location = CameraBoom->GetRelativeLocation();
+	Location.Z = FMath::FInterpTo(Location.Z, WallCameraLift * FMath::Clamp(Blocked, 0.f, 1.f), DeltaSeconds, LiftSpeed);
+	CameraBoom->SetRelativeLocation(Location);
+}
+
 bool AWarriorHeroCharacter::ShouldHideFromCamera(bool bHiddenNow, float CameraDistance)
 {
-	// 등에 멘 방패가 화면을 거의 덮는 거리. 경계에서 깜빡이지 않게 나타나는 거리는 더 멀다
-	constexpr float HideDistance = 110.f;
-	constexpr float ShowDistance = 130.f;
+	// 머리나 방패가 화면을 거의 덮는 거리. 경계에서 깜빡이지 않게 나타나는 거리는 더 멀다
+	constexpr float HideDistance = 70.f;
+	constexpr float ShowDistance = 85.f;
 	return CameraDistance < (bHiddenNow ? ShowDistance : HideDistance);
 }
 

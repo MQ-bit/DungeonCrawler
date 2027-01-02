@@ -84,6 +84,9 @@ public:
 	/** 벽을 등져 카메라가 몸에 붙으면 주인공과 장비가 화면을 덮으므로 숨긴다. CameraDistance는 몸 가운데까지의 거리 */
 	static bool ShouldHideFromCamera(bool bHiddenNow, float CameraDistance);
 
+	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0.0", ToolTip = "벽에 막혀 카메라가 몸까지 다가왔을 때 위로 올리는 거리 (cm). 등 대신 머리 너머로 보게 한다"))
+	float WallCameraLift = 90.f;
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
@@ -97,6 +100,7 @@ private:
 
 	float CurrentWalkSpeedBase = 400.f;
 
+	void LiftCameraNearWall(float DeltaSeconds);
 	void SetHiddenFromCamera(bool bHide);
 	bool bHiddenFromCamera = false;
 
