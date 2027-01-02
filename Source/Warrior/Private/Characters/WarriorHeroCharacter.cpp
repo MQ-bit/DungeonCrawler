@@ -4,6 +4,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Components/BoxComponent.h"
+#include "Components/MeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -44,6 +45,8 @@
 
 AWarriorHeroCharacter::AWarriorHeroCharacter()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 
 	bUseControllerRotationPitch = false;
@@ -367,6 +370,38 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Started, this, &ThisClass::Input_SprintStarted);
 	WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Sprint, ETriggerEvent::Completed, this, &ThisClass::Input_SprintCompleted);
 	WarriorInputComponent->BindAbilityInputAction(InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
+}
+
+void AWarriorHeroCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const bool bHide = ShouldHideFromCamera(bHiddenFromCamera, FVector::Dist(FollowCamera->GetComponentLocation(), GetActorLocation()));
+	// 숨은 동안 꺼낸 무기도 숨기려고 매번 다시 건다
+	if (bHide || bHiddenFromCamera)
+	{
+		SetHiddenFromCamera(bHide);
+	}
+}
+
+bool AWarriorHeroCharacter::ShouldHideFromCamera(bool bHiddenNow, float CameraDistance)
+{
+	// 등에 멘 방패가 화면을 거의 덮는 거리. 경계에서 깜빡이지 않게 나타나는 거리는 더 멀다
+	constexpr float HideDistance = 110.f;
+	constexpr float ShowDistance = 130.f;
+	return CameraDistance < (bHiddenNow ? ShowDistance : HideDistance);
+}
+
+void AWarriorHeroCharacter::SetHiddenFromCamera(bool bHide)
+{
+	bHiddenFromCamera = bHide;
+	TArray<AActor*> Actors;
+	GetAttachedActors(Actors, true, true);
+	Actors.Add(this);
+	for (const AActor* Actor : Actors)
+	{
+		Actor->ForEachComponent<UMeshComponent>(false, [bHide](UMeshComponent* MeshPart) { MeshPart->SetOwnerNoSee(bHide); });
+	}
 }
 
 void AWarriorHeroCharacter::BeginPlay()

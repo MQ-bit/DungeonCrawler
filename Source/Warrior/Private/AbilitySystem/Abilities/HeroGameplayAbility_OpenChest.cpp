@@ -5,6 +5,7 @@
 #include "AbilitySystem/WarriorAbilitySystemComponent.h"
 #include "Characters/WarriorHeroCharacter.h"
 #include "Components/Combat/HeroCombatComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dungeon/WarriorTreasureChest.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Items/Weapons/WarriorWeaponBase.h"
@@ -74,8 +75,8 @@ void UHeroGameplayAbility_OpenChest::ActivateAbility(const FGameplayAbilitySpecH
 		{
 			HiddenWeapon->SetActorHiddenInGame(true);
 		}
-		// 팔에 찬 채 웅크리면 방패가 다리와 상자를 뚫는다
-		Hero->SetShieldOnBack(true);
+		// 웅크리면 팔에 찬 방패는 다리를 뚫고, 등에 멘 방패는 머리를 덮는다
+		Hero->GetShieldMesh()->SetVisibility(false);
 	}
 	UAbilityTask_WaitGameplayEvent* WaitHit = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, WarriorGameplayTags::Shared_Event_HitReact, nullptr, true);
 	WaitHit->EventReceived.AddDynamic(this, &ThisClass::OnHitWhileOpening);
@@ -100,7 +101,7 @@ void UHeroGameplayAbility_OpenChest::EndAbility(const FGameplayAbilitySpecHandle
 	HiddenWeapon.Reset();
 	if (AWarriorHeroCharacter* Hero = GetHeroCharacterFromActorInfo())
 	{
-		Hero->SetShieldOnBack(!Hero->GetHeroCombatComponent()->CurrentEquippedWeaponTag.IsValid());
+		Hero->GetShieldMesh()->SetVisibility(true);
 	}
 	StandLocation.Reset();
 	if (const UWorld* World = GetWorld())

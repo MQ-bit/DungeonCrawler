@@ -77,7 +77,12 @@ public:
 
 	/** 손 소켓 기준 방패 자리를 ShieldBackBone 기준으로 옮기는 오프셋. 방패마다 손에 맞춘 ShieldMeshTransform 위에 곱하므로 방패를 갈아도 등에 같은 식으로 업힌다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
-	FTransform ShieldBackOffset = FTransform(FRotator(25.41f, -166.6f, 8.9f), FVector(-25.35f, -19.56f, 5.43f));
+	FTransform ShieldBackOffset = FTransform(FRotator(-64.39f, -163.03f, 1.33f), FVector(-17.09f, -18.08f, -13.6f));
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** 벽을 등져 카메라가 몸에 붙으면 주인공과 장비가 화면을 덮으므로 숨긴다. CameraDistance는 몸 가운데까지의 거리 */
+	static bool ShouldHideFromCamera(bool bHiddenNow, float CameraDistance);
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -91,6 +96,9 @@ private:
 	float DefaultWalkSpeedBase = 400.f;
 
 	float CurrentWalkSpeedBase = 400.f;
+
+	void SetHiddenFromCamera(bool bHide);
+	bool bHiddenFromCamera = false;
 
 	void OnHitReactEvent(const FGameplayEventData* Payload);
 	void ClearHitFlash();
