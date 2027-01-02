@@ -51,7 +51,7 @@
 
 ## 방패 공격
 
-방패로 공격하는 동작이 어색하다는 말을 듣고 방패 연타와 Q 돌진을 고쳤다. 내용은 [검 설계](2026-12-30-weapon-families-sword.md)의 "고른 동작"에 있다. 돌진 클립 `Animations/Human/Shield/Hero_Shield_Charge`는 서드파티 클립을 구운 것이라 git에 없다.
+방패로 공격하는 동작이 어색하다는 말을 듣고 방패 든 검의 연타를 칼로만 베게 바꾸고 Q 돌진을 고쳤다. 내용은 [검 설계](2026-12-30-weapon-families-sword.md)의 "고른 동작"에 있다. 돌진 클립 `Animations/Human/Shield/Hero_Shield_Charge`와 연타 클립 `Animations/Human/OneHand/Hero_1Hand_Base_Attack_C_2_Combo`, `C_5_Combo`는 서드파티 클립이라 git에 없다.
 
 ## 사용자가 정한 규칙 다섯
 
