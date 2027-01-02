@@ -22,6 +22,9 @@ public:
 	virtual ETeamAttitude::Type GetTeamAttitudeTowards(const AActor& Other) const override;
 	//~ End IGenericTeamAgentInterface Interface
 
+	/** 이미 노리는 상대가 있으면 그대로 둔다. */
+	void AcquireTarget(AActor& Target);
+
 protected:
 	virtual void BeginPlay() override;
 

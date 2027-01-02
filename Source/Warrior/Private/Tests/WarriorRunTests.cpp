@@ -248,7 +248,7 @@ bool FWarriorRunZoneCompletionExtractsTest::RunTest(const FString& Parameters)
 	AWarriorExtractionZone* Zone = Rig.World->SpawnActor<AWarriorExtractionZone>(Rig.Hero->GetActorLocation(), FRotator::ZeroRotator);
 	Rig.GameMode->StartRun({});
 
-	Zone->AdvanceHold(3.1f);
+	Zone->AdvanceHold(Zone->HoldSeconds + 0.1f);
 
 	TestTrue(TEXT("extracted"), Rig.GameMode->GetRunState() == EWarriorRunState::Extracted);
 	return true;
