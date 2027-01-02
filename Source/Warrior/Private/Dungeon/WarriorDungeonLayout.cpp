@@ -297,3 +297,18 @@ TOptional<FWarriorDungeonLayout> WarriorDungeonLayout::Generate(int32 Seed)
 	}
 	return {};
 }
+
+int32 WarriorDungeonLayout::PickMiddleRoom(const FWarriorDungeonLayout& Layout, int32 Seed, float Chance)
+{
+	TArray<int32> Rooms;
+	for (int32 Index = 0; Index < Layout.Pieces.Num(); ++Index)
+	{
+		const FWarriorDungeonPlacement& Piece = Layout.Pieces[Index];
+		if (Piece.Zone == EWarriorDungeonZone::Middle && (Piece.Role == EWarriorDungeonRole::Hall || Piece.Role == EWarriorDungeonRole::SideRoom))
+		{
+			Rooms.Add(Index);
+		}
+	}
+	FRandomStream Random(static_cast<int32>(HashCombine(GetTypeHash(Seed), 0x52415245)));
+	return !Rooms.IsEmpty() && Random.FRand() < Chance ? Rooms[Random.RandHelper(Rooms.Num())] : INDEX_NONE;
+}

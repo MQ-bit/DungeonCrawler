@@ -57,6 +57,7 @@ AWarriorDungeonBuilder::AWarriorDungeonBuilder()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+	RareMiddleEnemy = TSoftClassPtr<AWarriorEnemyCharacter>(FSoftObjectPath(TEXT("/Game/DungeonCrawler/Characters/Enemies/Werewolf/BP_Werewolf.BP_Werewolf_C")));
 }
 
 void AWarriorDungeonBuilder::BeginPlay()
@@ -231,6 +232,12 @@ void AWarriorDungeonBuilder::BuildRoom(const FWarriorDungeonPlacement& Piece)
 		{
 			Spawner->Zone = Piece.Zone;
 			Spawner->Enemies = Enemies->Enemies;
+			if (&Piece - Layout.Pieces.GetData() == WarriorDungeonLayout::PickMiddleRoom(Layout, Seed, RareMiddleEnemyChance))
+			{
+				FWarriorEnemyWaveSpawnerInfo& Rare = Spawner->Enemies.AddDefaulted_GetRef();
+				Rare.SoftEnemyClassToSpawn = RareMiddleEnemy;
+				Rare.MinPerSpawnCount = Rare.MaxPerSpawnCount = 1;
+			}
 			Spawner->SpawnRadius = bHall ? 600.f : 500.f;
 		}
 		Goals.Add(Transform.TransformPosition(Center));
