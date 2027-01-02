@@ -8,6 +8,13 @@
 
 class UWarriorWidgetBase;
 class UInputMappingContext;
+class AWarriorEnemyCharacter;
+
+namespace WarriorTargetLockRules
+{
+	struct FView;
+}
+
 /**
  * 
  */
@@ -29,13 +36,9 @@ protected:
 	void SwitchTarget(const FGameplayTag& InSwitchDirectionTag);
 
 private:
-	void TryLockOnTarget();
-	void GetAvailableActorsToLock();
-
-	AActor* GetNearestTargetFromAvailableActors(const TArray<AActor*>& InAvailableActors);
-	void GetAvailableActorsAroundTarget(TArray<AActor*>& OutActorsOnLeft, TArray<AActor*>& OutActorsOnRight);
+	bool GetView(WarriorTargetLockRules::FView& OutView);
 	void DrawTargetLockWidget();
-	void SetTargetLockWidgetPosition();
+	void SetTargetLockWidgetPosition(bool bSeen);
 	void InitTargetLockMovement();
 	void InitTargetLockMappingContext();
 
@@ -45,37 +48,30 @@ private:
 	void ResetTargetLockMappingContext();
 
 	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
-	float BoxTraceDistance = 5000.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
-	FVector TraceBoxSize = FVector(5000.f, 5000.f, 300.f);
-
-	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
-	TArray< TEnumAsByte < EObjectTypeQuery > > BoxTraceChannel;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
-	bool bShowPersistentDebugShape = false;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
 	float TargetLockMaxWalkSpeed = 150.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
 	UInputMappingContext* TargetLockMappingContext;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
+	UPROPERTY(EditDefaultsOnly, Category = "Target Lock", meta = (ToolTip = "적이 3m 안에 있을 때 내려다보는 각도 (도)"))
 	float TargetLockCameraOffsetDistance = 20.f;
 
-	UPROPERTY()
-	TArray<AActor*> AvailableActorsToLock;
+	UPROPERTY(EditDefaultsOnly, Category = "Target Lock", meta = (ToolTip = "적이 10m 밖에 있을 때 내려다보는 각도 (도)"))
+	float TargetLockFarCameraOffsetDistance = 10.f;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
 	TSubclassOf<UWarriorWidgetBase> TargetLockWidgetClass;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Target Lock")
-	float TargetLockRotationInterpSpeed = 5.f;
+	UPROPERTY(EditDefaultsOnly, Category = "Target Lock", meta = (ClampMin = "0", ToolTip = "카메라가 적 쪽으로 도는 빠르기. 클수록 바짝 따라간다"))
+	float TargetLockRotationInterpSpeed = 8.f;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Target Lock", meta = (ClampMin = "0", ToolTip = "몸이 적 쪽으로 도는 속도 (도/초)"))
+	float BodyTurnSpeed = 1080.f;
 
 	UPROPERTY()
-	AActor* CurrentLockedActor;
+	AWarriorEnemyCharacter* CurrentLockedActor;
+
+	double LastSeenTime = 0.0;
 
 	UPROPERTY()
 	UWarriorWidgetBase* DrawnTargetLockWidget;

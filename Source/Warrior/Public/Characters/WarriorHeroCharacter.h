@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AbilitySystem/WarriorTargetLockRules.h"
 #include "Characters/WarriorBaseCharacter.h"
 #include "GameplayTagContainer.h"
 #include "WarriorTypes/WarriorEnumTypes.h"
@@ -183,14 +184,12 @@ private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "CharacterData", meta = (AllowPrivateAccess = "true"))
 	UDataAsset_InputConfig* InputConfigDataAsset;
 
-	UPROPERTY()
-	FVector2D SwitchDirection = FVector2D::ZeroVector;
+	WarriorTargetLockRules::FFlick SwitchTargetFlick;
 
 	void Input_Move(const FInputActionValue& InputActionValue);
 	void Input_Look(const FInputActionValue& InputActionValue);
 
 	void Input_SwitchTargetTriggered(const FInputActionValue& InputActionValue);
-	void Input_SwitchTargetCompleted(const FInputActionValue& InputActionValue);
 
 	void Input_PickUpPotionStarted(const FInputActionValue& InputActionValue);
 	void Input_ToggleInventory(const FInputActionValue& InputActionValue);
