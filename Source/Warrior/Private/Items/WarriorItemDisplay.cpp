@@ -17,6 +17,16 @@ namespace
 	{
 		return StatTag == WarriorGameplayTags::Stat_MovementSpeed || StatTag == WarriorGameplayTags::Stat_AttackSpeed;
 	}
+
+	TMap<FGameplayTag, float> SumStats(const UWarriorItemDefinition& Definition, const FWarriorItemInstance& Item)
+	{
+		TMap<FGameplayTag, float> Totals = Definition.BaseStats;
+		for (const FWarriorItemAffix& Affix : Item.Affixes)
+		{
+			Totals.FindOrAdd(Affix.StatTag) += Affix.Value;
+		}
+		return Totals;
+	}
 }
 
 namespace WarriorItemDisplay
@@ -70,42 +80,55 @@ namespace WarriorItemDisplay
 		return Definition && !Definition->DisplayName.IsEmpty() ? Definition->DisplayName : FText::FromName(Item.DefinitionId.PrimaryAssetName);
 	}
 
-	FText DescribeStats(const FWarriorItemInstance& Item)
+	TArray<FWarriorStatLine> GetStatLines(const FWarriorItemInstance& Item, const FWarriorItemInstance* Against)
 	{
+		TArray<FWarriorStatLine> Lines;
 		const UWarriorItemDefinition* Definition = UWarriorItemDefinition::LoadDefinition(Item.DefinitionId);
 		if (!Definition)
 		{
-			return FText::GetEmpty();
+			return Lines;
 		}
+		const UWarriorItemDefinition* Other = Against ? UWarriorItemDefinition::LoadDefinition(Against->DefinitionId) : nullptr;
+		const auto AddLine = [&Lines, Other](const FString& Text, float Change, const TCHAR* Unit, bool bMoreIsBetter = true)
+		{
+			FWarriorStatLine& Line = Lines.AddDefaulted_GetRef();
+			Line.Text = FText::FromString(Text);
+			if (Other && !FMath::IsNearlyZero(Change, 0.05f))
+			{
+				Line.Change = FText::FromString(FString::Printf(TEXT("%s %s%s"), Change > 0.f ? TEXT("▲") : TEXT("▼"), *FormatDisplayNumber(FMath::Abs(Change)), Unit));
+				Line.bBetter = (Change > 0.f) == bMoreIsBetter;
+			}
+		};
 
-		TArray<FString> Lines;
 		if (Definition->SlotTag == WarriorGameplayTags::Item_Slot_Weapon)
 		{
-			Lines.Add(FString::Printf(TEXT("기본 데미지 %s"), *FormatDisplayNumber(Definition->WeaponBaseDamage)));
+			AddLine(FString::Printf(TEXT("기본 데미지 %s"), *FormatDisplayNumber(Definition->WeaponBaseDamage)), Definition->WeaponBaseDamage - (Other ? Other->WeaponBaseDamage : 0.f), TEXT(""));
 		}
 
-		TMap<FGameplayTag, float> Totals = Definition->BaseStats;
-		for (const FWarriorItemAffix& Affix : Item.Affixes)
-		{
-			Totals.FindOrAdd(Affix.StatTag) += Affix.Value;
-		}
-
+		const TMap<FGameplayTag, float> Totals = SumStats(*Definition, Item);
+		const TMap<FGameplayTag, float> OtherTotals = Other ? SumStats(*Other, *Against) : TMap<FGameplayTag, float>();
 		const FGameplayTag StatOrder[] = { WarriorGameplayTags::Stat_MaxHealth, WarriorGameplayTags::Stat_AttackPower, WarriorGameplayTags::Stat_DefensePower,
 			WarriorGameplayTags::Stat_MovementSpeed, WarriorGameplayTags::Stat_AttackSpeed };
 		for (const FGameplayTag& StatTag : StatOrder)
 		{
-			const float* Value = Totals.Find(StatTag);
-			if (!Value)
+			if (!Totals.Contains(StatTag) && !OtherTotals.Contains(StatTag))
 			{
 				continue;
 			}
 			const bool bPercent = IsPercentStat(StatTag);
-			const float Shown = bPercent ? *Value * 100.f : *Value;
-			Lines.Add(FString::Printf(TEXT("%s %s%s%s"), *GetStatLabel(StatTag).ToString(), Shown < 0.f ? TEXT("-") : TEXT("+"),
-				*FormatDisplayNumber(FMath::Abs(Shown)), bPercent ? TEXT("%") : TEXT("")));
+			const TCHAR* Unit = bPercent ? TEXT("%") : TEXT("");
+			const float Scale = bPercent ? 100.f : 1.f;
+			const float Shown = Totals.FindRef(StatTag) * Scale;
+			AddLine(FString::Printf(TEXT("%s %s%s%s"), *GetStatLabel(StatTag).ToString(), Shown < 0.f ? TEXT("-") : TEXT("+"), *FormatDisplayNumber(FMath::Abs(Shown)), Unit),
+				Shown - OtherTotals.FindRef(StatTag) * Scale, Unit);
 		}
-		Lines.Add(FString::Printf(TEXT("무게 %s"), *FormatDisplayNumber(Definition->Weight)));
-		return FText::FromString(FString::Join(Lines, TEXT("\n")));
+		AddLine(FString::Printf(TEXT("무게 %s"), *FormatDisplayNumber(Definition->Weight)), Definition->Weight - (Other ? Other->Weight : 0.f), TEXT(""), false);
+		return Lines;
+	}
+
+	FText DescribeStats(const FWarriorItemInstance& Item)
+	{
+		return FText::FromString(FString::JoinBy(GetStatLines(Item), TEXT("\n"), [](const FWarriorStatLine& Line) { return Line.Text.ToString(); }));
 	}
 
 	FText DescribeEquipLoad(float Weight)

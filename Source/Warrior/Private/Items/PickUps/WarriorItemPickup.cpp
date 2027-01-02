@@ -40,8 +40,9 @@ AWarriorItemPickup::AWarriorItemPickup()
 	RarityLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("RarityLight"));
 	RarityLight->SetupAttachment(PickUpCollisionSphere);
 	RarityLight->SetIntensityUnits(ELightUnits::Candelas);
-	RarityLight->SetIntensity(0.54f);
-	RarityLight->SetAttenuationRadius(120.f);
+	// 낮고 좁게 둬 바닥만 물들인다. 넓히면 옆에 선 주인공의 다리까지 등급 색이 된다
+	RarityLight->SetIntensity(0.2f);
+	RarityLight->SetAttenuationRadius(75.f);
 	RarityLight->SetCastShadows(false);
 }
 
@@ -82,7 +83,7 @@ void AWarriorItemPickup::SetItem(const FWarriorItemInstance& InItem)
 	RarityLight->SetLightColor(RarityColor);
 	// 같은 세기로 켜면 파랑과 보라가 어두워서 높은 등급이 덜 띈다
 	RarityLight->SetIntensity(Defaults->RarityLight->Intensity / RarityColor.GetLuminance());
-	RarityLight->SetRelativeLocation(FloorOffset + FVector(0.f, 0.f, 50.f));
+	RarityLight->SetRelativeLocation(FloorOffset + FVector(0.f, 0.f, 30.f));
 
 	// shortcut: 모델을 동기 로드한다. 떨어질 때 끊김이 보이면 비동기 로드로 바꾼다
 	UStaticMesh* Mesh = Definition ? (Definition->WeaponMesh.IsNull() ? Definition->ShieldMesh : Definition->WeaponMesh).LoadSynchronous() : nullptr;

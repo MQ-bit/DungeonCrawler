@@ -283,19 +283,7 @@ void UWarriorFunctionLibrary::SaveCurrentGameDifficulty(EWarriorGameDifficulty I
 
 bool UWarriorFunctionLibrary::TryLoadSavedGameDifficulty(EWarriorGameDifficulty& OutSavedDifficulty)
 {
-    if (UGameplayStatics::DoesSaveGameExist(WarriorGameplayTags::GameData_SaveGame_Slot_1.GetTag().ToString(), 0))
-    {
-        USaveGame* SaveGameObject = UGameplayStatics::LoadGameFromSlot(WarriorGameplayTags::GameData_SaveGame_Slot_1.GetTag().ToString(),0);
-
-		if (UWarriorSaveGame* WarriorSaveGameObject = Cast<UWarriorSaveGame>(SaveGameObject))
-		{
-            OutSavedDifficulty = WarriorSaveGameObject->SavedCurrentGameDifficulty;
-
- 
-
-            return true;
-		}
-    }
-
-    return false;
+	// 세이브가 없어도 새 세이브의 값을 준다. 실패로 끝내면 설정 창이 실제와 다른 난이도를 보여 준다
+	OutSavedDifficulty = UWarriorSaveGame::LoadOrCreate(UWarriorSaveGame::GetDefaultSlotName())->SavedCurrentGameDifficulty;
+	return true;
 }

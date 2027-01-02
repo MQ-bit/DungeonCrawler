@@ -26,6 +26,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void RemoveEnemyDrawnWidgetsIfAny();
 
+	static bool IsCloseEnoughForScreenWidget(float Distance);
+
 private:
+	void HideScreenWidgetsWhenFar();
+
 	TArray<UWarriorWidgetBase*> EnemyDrawnWidgets;
+	FTimerHandle ScreenWidgetTimer;
 };

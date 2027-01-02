@@ -71,7 +71,8 @@ void AWarriorProjectileBase::OnProjectileHit(UPrimitiveComponent* HitComponent, 
 
 	const bool bIsPlayerBlocking = UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitPawn, WarriorGameplayTags::Player_Status_Blocking);
 
-	if (bIsPlayerBlocking)
+	// 방패 돌진 중에는 정면의 투사체를 비용 없이 막는다
+	if (bIsPlayerBlocking || UWarriorFunctionLibrary::NativeDoesActorHaveTag(HitPawn, WarriorGameplayTags::Player_Status_Charging))
 	{
 		bIsValidBlock = UWarriorFunctionLibrary::IsValidBlock(this, HitPawn);
 	}
@@ -82,7 +83,7 @@ void AWarriorProjectileBase::OnProjectileHit(UPrimitiveComponent* HitComponent, 
 
 	if (bIsValidBlock)
 	{
-		if (AWarriorHeroCharacter* Hero = Cast<AWarriorHeroCharacter>(HitPawn))
+		if (AWarriorHeroCharacter* Hero = bIsPlayerBlocking ? Cast<AWarriorHeroCharacter>(HitPawn) : nullptr)
 		{
 			Hero->ReceiveBlockedAttack(this, BlockStaminaDamage);
 		}

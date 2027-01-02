@@ -28,16 +28,22 @@ void UWarriorRunResultWidget::NativeOnInitialized()
 	ItemBox->SetContent(WarriorUI::MakeScrollBox(Tree, ItemList));
 	Panel->AddChildToVerticalBox(TitleText)->SetHorizontalAlignment(HAlign_Center);
 	Panel->AddChildToVerticalBox(ItemBox)->SetPadding(FMargin(0.f, 12.f, 0.f, 24.f));
-	Panel->AddChildToVerticalBox(WarriorUI::MakeButton(Tree, INVTEXT("메인 메뉴로"), [this]()
+	UHorizontalBox* Buttons = Tree.ConstructWidget<UHorizontalBox>();
+	Panel->AddChildToVerticalBox(Buttons)->SetHorizontalAlignment(HAlign_Center);
+	WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("다시 출정"), [this]()
+	{
+		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+	}, true));
+	WarriorUI::AddPadded(Buttons, WarriorUI::MakeButton(Tree, INVTEXT("메인 메뉴로"), [this]()
 	{
 		if (const UWarriorGameInstance* GameInstance = GetGameInstance<UWarriorGameInstance>())
 		{
 			UGameplayStatics::OpenLevelBySoftObjectPtr(this, GameInstance->GetGameLevelByTag(WarriorGameplayTags::GameData_Level_MainMenuMap));
 		}
-	}, true))->SetHorizontalAlignment(HAlign_Center);
+	}));
 }
 
-void UWarriorRunResultWidget::Setup(bool bExtracted, TConstArrayView<FWarriorItemInstance> Items)
+void UWarriorRunResultWidget::Setup(bool bExtracted, TConstArrayView<FWarriorItemInstance> Items, const TMap<EWarriorPotionType, int32>& Potions)
 {
 	TitleText->SetText(bExtracted ? INVTEXT("탈출 성공") : INVTEXT("사망"));
 	TitleText->SetColorAndOpacity(FSlateColor(bExtracted ? WarriorUI::TextColor : WarriorUI::WarningColor));
@@ -45,7 +51,9 @@ void UWarriorRunResultWidget::Setup(bool bExtracted, TConstArrayView<FWarriorIte
 	UWidgetTree& Tree = *WidgetTree;
 	ItemList->ClearChildren();
 	WarriorUI::AddPadded(ItemList, WarriorUI::MakeHeader(Tree, bExtracted ? INVTEXT("가져온 것") : INVTEXT("잃은 것")));
-	if (Items.IsEmpty())
+	const int32 HealthPotions = Potions.FindRef(EWarriorPotionType::Health);
+	const int32 ManaPotions = Potions.FindRef(EWarriorPotionType::Mana);
+	if (Items.IsEmpty() && HealthPotions + ManaPotions == 0)
 	{
 		WarriorUI::AddPadded(ItemList, WarriorUI::MakeText(Tree, INVTEXT("없음"), 16, WarriorUI::DimTextColor));
 	}
@@ -59,5 +67,13 @@ void UWarriorRunResultWidget::Setup(bool bExtracted, TConstArrayView<FWarriorIte
 		NameSlot->SetVerticalAlignment(VAlign_Center);
 		NameSlot->SetPadding(FMargin(12.f, 0.f, 0.f, 0.f));
 		WarriorUI::AddPadded(ItemList, Row);
+	}
+	if (HealthPotions > 0)
+	{
+		WarriorUI::AddPadded(ItemList, WarriorUI::MakeText(Tree, FText::Format(INVTEXT("체력 포션 ×{0}"), HealthPotions), 18));
+	}
+	if (ManaPotions > 0)
+	{
+		WarriorUI::AddPadded(ItemList, WarriorUI::MakeText(Tree, FText::Format(INVTEXT("마나 포션 ×{0}"), ManaPotions), 18));
 	}
 }

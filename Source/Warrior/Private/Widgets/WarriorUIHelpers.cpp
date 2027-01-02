@@ -3,6 +3,7 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Components/Border.h"
 #include "Components/ButtonSlot.h"
+#include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/Overlay.h"
@@ -236,7 +237,15 @@ namespace WarriorUI
 			? FText::Format(INVTEXT("{0} {1}   {2}×{3}칸"), WarriorItemDisplay::GetRarityName(Item.Rarity), WarriorItemDisplay::GetSlotName(Definition->SlotTag),
 				Definition->BagSize.X, Definition->BagSize.Y)
 			: WarriorItemDisplay::GetRarityName(Item.Rarity), 14, DimTextColor));
-		AddPadded(&Box, MakeText(Tree, WarriorItemDisplay::DescribeStats(Item)));
+		UVerticalBox* Stats = Tree.ConstructWidget<UVerticalBox>();
+		for (const FWarriorStatLine& Line : WarriorItemDisplay::GetStatLines(Item, bCompare ? Worn : nullptr))
+		{
+			UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
+			Row->AddChildToHorizontalBox(MakeText(Tree, Line.Text));
+			Row->AddChildToHorizontalBox(MakeText(Tree, Line.Change, 16, Line.bBetter ? BetterColor : WarningColor))->SetPadding(FMargin(12.f, 0.f, 0.f, 0.f));
+			Stats->AddChildToVerticalBox(Row);
+		}
+		AddPadded(&Box, Stats);
 		if (!bCompare)
 		{
 			return;

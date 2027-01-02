@@ -93,12 +93,16 @@ public:
 
 	/** 손 소켓 기준 방패 자리를 ShieldBackBone 기준으로 옮기는 오프셋. 방패마다 손에 맞춘 ShieldMeshTransform 위에 곱하므로 방패를 갈아도 등에 같은 식으로 업힌다. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shield")
-	FTransform ShieldBackOffset = FTransform(FRotator(25.41f, -166.6f, 8.9f), FVector(-25.35f, -19.56f, 5.43f));
+	FTransform ShieldBackOffset = FTransform(FRotator(-64.39f, -163.03f, 1.33f), FVector(-17.09f, -18.08f, -13.6f));
+
+	/** 벽을 등져 카메라가 몸에 붙으면 주인공과 장비가 화면을 덮으므로 숨긴다. CameraDistance는 몸 가운데까지의 거리 */
+	static bool ShouldHideFromCamera(bool bHiddenNow, float CameraDistance);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ToolTip = "적을 고정한 동안 카메라를 더 비키는 거리 (cm, Y는 오른쪽, Z는 위). 붙어 싸울 때 적이 주인공 몸에 가리지 않게 한다"))
 	FVector LockedCameraShift = FVector(0.f, 35.f, 25.f);
 
-	virtual void Tick(float DeltaSeconds) override;
+	UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "0.0", ToolTip = "벽에 막혀 카메라가 몸까지 다가왔을 때 위로 올리는 거리 (cm). 등 대신 머리 너머로 보게 한다"))
+	float WallCameraLift = 90.f;
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -117,6 +121,9 @@ private:
 	float CurrentWalkSpeedBase = 400.f;
 
 	FVector2D GetHeldMoveKey() const;
+	void LiftCameraNearWall(float DeltaSeconds);
+	void SetHiddenFromCamera(bool bHide);
+	bool bHiddenFromCamera = false;
 
 	void OnHitReactEvent(const FGameplayEventData* Payload);
 	void KnockBack(const AActor& Attacker);

@@ -18,7 +18,7 @@ class WARRIOR_API UWarriorSaveGame : public USaveGame
 	
 public:
 	UPROPERTY(BlueprintReadOnly)
-	EWarriorGameDifficulty SavedCurrentGameDifficulty;
+	EWarriorGameDifficulty SavedCurrentGameDifficulty = EWarriorGameDifficulty::Easy;
 
 	UPROPERTY(SaveGame)
 	TArray<FWarriorItemInstance> StashItems;

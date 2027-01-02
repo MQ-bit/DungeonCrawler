@@ -4,6 +4,7 @@
 #include "Characters/WarriorHeroCharacter.h"
 #include "Characters/WarriorEnemyCharacter.h"
 #include "Components/BoxComponent.h"
+#include "Components/MeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -48,6 +49,7 @@ AWarriorHeroCharacter::AWarriorHeroCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
+
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
 
 	bUseControllerRotationPitch = false;
@@ -415,13 +417,36 @@ void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 	WarriorInputComponent->BindAbilityInputAction(InputConfigDataAsset, this, &ThisClass::Input_AbilityInputPressed, &ThisClass::Input_AbilityInputReleased);
 }
 
-void AWarriorHeroCharacter::Tick(float DeltaSeconds)
+void AWarriorHeroCharacter::LiftCameraNearWall(float DeltaSeconds)
 {
-	Super::Tick(DeltaSeconds);
+	constexpr float LiftSpeed = 8.f;
 
-	const bool bLocked = UWarriorFunctionLibrary::NativeDoesActorHaveTag(this, WarriorGameplayTags::Player_Status_TargetLock);
-	const FVector FreeOffset = GetClass()->GetDefaultObject<AWarriorHeroCharacter>()->CameraBoom->SocketOffset;
-	CameraBoom->SocketOffset = FMath::VInterpTo(CameraBoom->SocketOffset, FreeOffset + (bLocked ? LockedCameraShift : FVector::ZeroVector), DeltaSeconds, 5.f);
+	const FVector Pivot = CameraBoom->GetComponentLocation() + CameraBoom->TargetOffset;
+	const float Wanted = FVector::Dist(CameraBoom->GetUnfixedCameraPosition(), Pivot);
+	const float Blocked = Wanted > 0.f ? 1.f - FVector::Dist(FollowCamera->GetComponentLocation(), Pivot) / Wanted : 0.f;
+	FVector Location = CameraBoom->GetRelativeLocation();
+	Location.Z = FMath::FInterpTo(Location.Z, WallCameraLift * FMath::Clamp(Blocked, 0.f, 1.f), DeltaSeconds, LiftSpeed);
+	CameraBoom->SetRelativeLocation(Location);
+}
+
+bool AWarriorHeroCharacter::ShouldHideFromCamera(bool bHiddenNow, float CameraDistance)
+{
+	// 머리나 방패가 화면을 거의 덮는 거리. 경계에서 깜빡이지 않게 나타나는 거리는 더 멀다
+	constexpr float HideDistance = 70.f;
+	constexpr float ShowDistance = 85.f;
+	return CameraDistance < (bHiddenNow ? ShowDistance : HideDistance);
+}
+
+void AWarriorHeroCharacter::SetHiddenFromCamera(bool bHide)
+{
+	bHiddenFromCamera = bHide;
+	TArray<AActor*> Actors;
+	GetAttachedActors(Actors, true, true);
+	Actors.Add(this);
+	for (const AActor* Actor : Actors)
+	{
+		Actor->ForEachComponent<UMeshComponent>(false, [bHide](UMeshComponent* MeshPart) { MeshPart->SetOwnerNoSee(bHide); });
+	}
 }
 
 void AWarriorHeroCharacter::BeginPlay()
@@ -442,6 +467,19 @@ void AWarriorHeroCharacter::Tick(float DeltaSeconds)
 	{
 		// 패링은 버튼을 누른 때부터 잰다. 누르고만 있어도 맞을 때마다 패링 기회가 생기지 않게 한다
 		BlockStartTime = WarriorAbilitySystemComponent->GetHeldInputTime();
+	}
+
+	const bool bLocked = UWarriorFunctionLibrary::NativeDoesActorHaveTag(this, WarriorGameplayTags::Player_Status_TargetLock);
+	const FVector FreeOffset = GetClass()->GetDefaultObject<AWarriorHeroCharacter>()->CameraBoom->SocketOffset;
+	CameraBoom->SocketOffset = FMath::VInterpTo(CameraBoom->SocketOffset, FreeOffset + (bLocked ? LockedCameraShift : FVector::ZeroVector), DeltaSeconds, 5.f);
+
+	LiftCameraNearWall(DeltaSeconds);
+
+	const bool bHide = ShouldHideFromCamera(bHiddenFromCamera, FVector::Dist(FollowCamera->GetComponentLocation(), GetActorLocation()));
+	// 숨은 동안 꺼낸 무기도 숨기려고 매번 다시 건다
+	if (bHide || bHiddenFromCamera)
+	{
+		SetHiddenFromCamera(bHide);
 	}
 }
 
